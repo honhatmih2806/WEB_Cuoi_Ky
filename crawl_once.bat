@@ -1,7 +1,8 @@
 @echo off
 setlocal
 chcp 65001 >nul
-title UteTechStore — Cao Data 1-Click (nguyencongpc.vn)
+set PYTHONIOENCODING=utf-8
+title UteTechStore - Cao Data 1-Click (nguyencongpc.vn)
 color 0A
 
 set "SCRIPT_DIR=%~dp0"
@@ -14,7 +15,7 @@ if exist "%SCRIPT_DIR%.venv\Scripts\python.exe" (
 )
 
 echo ==============================================================================
-echo   UTETECHSTORE - CAO DATA SAN PHAM & LINH KIEN TU NGUYENCONGPC.VN (1-CLICK)
+echo   UTETECHSTORE - CAO DATA SAN PHAM VA LINH KIEN (NGUYENCONGPC.VN)
 echo ==============================================================================
 echo.
 

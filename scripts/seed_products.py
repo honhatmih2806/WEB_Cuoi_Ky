@@ -6,6 +6,8 @@ from datetime import datetime
 
 # Disable Cython C-extension for SQLAlchemy compatibility on Windows
 os.environ["DISABLE_SQLALCHEMY_CEXT"] = "1"
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 DATASET_PATH = os.path.join(ROOT_DIR, "data", "products_dataset.json")
@@ -13,6 +15,7 @@ sys.path.append(os.path.join(ROOT_DIR, "apps", "api"))
 
 from core.database import SessionLocal, engine, Base
 from models.entities import Brand, Category, Product, ProductSpecification, BundleItem, Review
+from sqlalchemy import text
 
 
 def seed():
@@ -24,6 +27,18 @@ def seed():
 
     print(f"📦 [seed_products] Đang nạp dữ liệu từ {DATASET_PATH} ...")
     Base.metadata.create_all(bind=engine)
+    with engine.begin() as conn:
+        existing_columns = {row[1] for row in conn.execute(text("PRAGMA table_info(products)"))}
+        for column, sql_type in {
+            "seller_name": "VARCHAR(255)",
+            "source_url": "VARCHAR(1000)",
+            "source_type": "VARCHAR(50)",
+            "source_note": "TEXT",
+            "availability": "VARCHAR(30)",
+            "observed_at": "DATETIME",
+        }.items():
+            if column not in existing_columns:
+                conn.execute(text(f"ALTER TABLE products ADD COLUMN {column} {sql_type}"))
     db = SessionLocal()
 
     try:
@@ -90,6 +105,12 @@ def seed():
                 is_featured=p_item.get("is_featured", False),
                 is_bundle=(p_item.get("category_slug") == "bundles"),
                 badge=p_item.get("badge"),
+                seller_name=p_item.get("seller_name"),
+                source_url=p_item.get("source_url"),
+                source_type=p_item.get("source_type"),
+                source_note=p_item.get("source_note"),
+                availability=p_item.get("availability"),
+                observed_at=datetime.strptime(p_item["observed_at"], "%Y-%m-%d") if p_item.get("observed_at") else None,
                 created_at=datetime.utcnow(),
             )
             db.add(p)
@@ -106,23 +127,6 @@ def seed():
                 )
                 db.add(s)
 
-            r1 = Review(
-                id=str(uuid.uuid4()),
-                product_id=p.id,
-                author_name="Nguyễn Hoàng Nam",
-                rating=5,
-                comment="Sản phẩm nguyên seal chính hãng, đầy đủ hóa đơn VAT. Giao hàng nhanh và đóng gói rất cẩn thận.",
-                verified_purchase=True,
-            )
-            r2 = Review(
-                id=str(uuid.uuid4()),
-                product_id=p.id,
-                author_name="Trần Thảo Ly",
-                rating=5,
-                comment="Hỗ trợ tư vấn rõ ràng, máy chạy ổn định và đúng thông số như mô tả.",
-                verified_purchase=True,
-            )
-            db.add_all([r1, r2])
             created_count += 1
 
         db.commit()

@@ -11,6 +11,11 @@ from urllib.parse import urljoin
 import requests
 from bs4 import BeautifulSoup
 
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+if hasattr(sys.stderr, "reconfigure"):
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+
 ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 DATASET_PATH = os.path.join(ROOT_DIR, "data", "products_dataset.json")
 SEED_SCRIPT = os.path.join(ROOT_DIR, "scripts", "seed_products.py")

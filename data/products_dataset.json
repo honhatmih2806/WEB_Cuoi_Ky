@@ -3,10 +3,10 @@
     "name": "UteTechStore Official Electronics Catalog Dataset",
     "version": "1.1.0",
     "currency": "VND",
-    "last_crawled_at": "2026-12-02 03:47:31",
-    "total_brands": 10,
+    "last_crawled_at": "2026-12-02 04:00:17",
+    "total_brands": 15,
     "total_categories": 4,
-    "total_products": 23
+    "total_products": 35
   },
   "brands": [
     {
@@ -58,6 +58,31 @@
       "slug": "fuhlen",
       "name": "FUHLEN",
       "description": "Thiết bị chính hãng từ thương hiệu FUHLEN."
+    },
+    {
+      "slug": "creative",
+      "name": "CREATIVE",
+      "description": "Thiết bị chính hãng từ thương hiệu CREATIVE."
+    },
+    {
+      "slug": "aoc",
+      "name": "AOC",
+      "description": "Thiết bị chính hãng từ thương hiệu AOC."
+    },
+    {
+      "slug": "powercolor",
+      "name": "POWERCOLOR",
+      "description": "Thiết bị chính hãng từ thương hiệu POWERCOLOR."
+    },
+    {
+      "slug": "adata",
+      "name": "ADATA",
+      "description": "Thiết bị chính hãng từ thương hiệu ADATA."
+    },
+    {
+      "slug": "ch-nh-h-ng",
+      "name": "Chính Hãng",
+      "description": "Thiết bị chính hãng từ thương hiệu Chính Hãng."
     }
   ],
   "categories": [
@@ -496,7 +521,7 @@
         }
       ],
       "source_url": "https://nguyencongpc.vn/laptop-asus-tuf-gaming-a15-fa506ncg-hn390w",
-      "crawled_at": "2026-12-02 03:47:17"
+      "crawled_at": "2026-12-02 03:59:53"
     },
     {
       "title": "Laptop MSI Prestige N16 Flip AI+ C1XMT-016VN (RTX Spark N1X | Blackwell RTX 6144 nhân | 16 inch UHD+ OLED cảm ứng 120Hz | 128GB | 2TB | Win 11 Pro)",
@@ -561,7 +586,7 @@
         }
       ],
       "source_url": "https://nguyencongpc.vn/laptop-msi-prestige-n16-flip-ai-c1xmt-016vn",
-      "crawled_at": "2026-12-02 03:47:18"
+      "crawled_at": "2026-12-02 03:59:54"
     },
     {
       "title": "Màn hình ViewSonic VX2757-2K-PRO-4 (27 inch, 2K, 425Hz, 1ms)",
@@ -626,7 +651,7 @@
         }
       ],
       "source_url": "https://nguyencongpc.vn/man-hinh-viewsonic-vx2757-2k-pro-4-27-inch-2k-425hz-1ms",
-      "crawled_at": "2026-12-02 03:47:19"
+      "crawled_at": "2026-12-02 03:59:55"
     },
     {
       "title": "CPU AMD Ryzen 5 3400G 3.7 GHz (4.2 GHz with boost) / 6MB / 4 cores 8 threads / Radeon Vega 11 / 65W)",
@@ -691,7 +716,7 @@
         }
       ],
       "source_url": "https://nguyencongpc.vn/cpu-amd-ryzen-5-3400g",
-      "crawled_at": "2026-12-02 03:47:20"
+      "crawled_at": "2026-12-02 03:59:58"
     },
     {
       "title": "CPU AMD Ryzen 5 5600GT (3.6 GHz Boost 4.6 GHz | 6 Cores / 12 Threads | 16 MB Cache)",
@@ -756,7 +781,7 @@
         }
       ],
       "source_url": "https://nguyencongpc.vn/cpu-amd-ryzen-5-5600gt",
-      "crawled_at": "2026-12-02 03:47:21"
+      "crawled_at": "2026-12-02 03:59:59"
     },
     {
       "title": "Card Màn Hình Gigabyte RTX 3050 Windforce 6GB OC V2 (N3050WF2OC V2-6GD)",
@@ -821,7 +846,7 @@
         }
       ],
       "source_url": "https://nguyencongpc.vn/card-man-hinh-gigabyte-rtx-3050-windforce-6gb-oc-v2",
-      "crawled_at": "2026-12-02 03:47:22"
+      "crawled_at": "2026-12-02 04:00:03"
     },
     {
       "title": "Card Màn Hình ASUS Dual GeForce RTX 5060 Ti 16GB GDDR7 OC Edition (DUAL-RTX5060TI-O16G)",
@@ -886,7 +911,7 @@
         }
       ],
       "source_url": "https://nguyencongpc.vn/card-man-hinh-asus-dual-geforce-rtx-5060-ti-16gb-gddr7-oc",
-      "crawled_at": "2026-12-02 03:47:23"
+      "crawled_at": "2026-12-02 04:00:04"
     },
     {
       "title": "RAM GSKILL RIPJAWS V 16GB DDR4 3200MHZ (F4-3200C16S-16GVK)",
@@ -951,7 +976,7 @@
         }
       ],
       "source_url": "https://nguyencongpc.vn/ram-gskill-ripjaws-v-16gb-ddr4-3200mhz",
-      "crawled_at": "2026-12-02 03:47:24"
+      "crawled_at": "2026-12-02 04:00:06"
     },
     {
       "title": "RAM GSkill Ripjaws S5 32GB DDR5 5200MHz (1x32GB, CL40, Black, F5-5200J4040A32GX1-RS5K)",
@@ -1016,7 +1041,7 @@
         }
       ],
       "source_url": "https://nguyencongpc.vn/ram-gskill-ripjaws-s5-32gb-ddr5-5200mhz-1x32gb-cl40-black-f5-5200j4040a32gx1-rs5k",
-      "crawled_at": "2026-12-02 03:47:25"
+      "crawled_at": "2026-12-02 04:00:07"
     },
     {
       "title": "Màn Hình Gaming Gigabyte GS25F14 (24.5 inch, IPS, FHD, 144Hz, 1ms)",
@@ -1081,7 +1106,7 @@
         }
       ],
       "source_url": "https://nguyencongpc.vn/man-hinh-gaming-gigabyte-gs25f14",
-      "crawled_at": "2026-12-02 03:47:27"
+      "crawled_at": "2026-12-02 04:00:10"
     },
     {
       "title": "Màn Hình ASUS VA259HGA (24.5 inch | FHD | IPS | 120Hz | 1m | Loa)",
@@ -1146,7 +1171,7 @@
         }
       ],
       "source_url": "https://nguyencongpc.vn/man-hinh-asus-va259hga-245-inch-fhd-ips-120hz-1m-loa",
-      "crawled_at": "2026-12-02 03:47:28"
+      "crawled_at": "2026-12-02 04:00:11"
     },
     {
       "title": "Bàn phím Logitech K120",
@@ -1211,7 +1236,7 @@
         }
       ],
       "source_url": "https://nguyencongpc.vn/ban-phim-logitech-k120",
-      "crawled_at": "2026-12-02 03:47:29"
+      "crawled_at": "2026-12-02 04:00:14"
     },
     {
       "title": "Bàn phím Fuhlen L411 USB Black",
@@ -1276,7 +1301,746 @@
         }
       ],
       "source_url": "https://nguyencongpc.vn/ban-phim-fuhlen-l411-usb-black",
-      "crawled_at": "2026-12-02 03:47:30"
+      "crawled_at": "2026-12-02 04:00:15"
+    },
+    {
+      "title": "Loa CREATIVE Sound Blaster Katana V2X",
+      "slug": "loa-creative-sound-blaster-katana-v2x",
+      "sku": "LOA000050",
+      "brand_slug": "creative",
+      "category_slug": "laptops",
+      "price": 8690000,
+      "original_price": 10500000,
+      "discount_percent": 17,
+      "stock": 12,
+      "rating": 4.7,
+      "review_count": 211,
+      "is_featured": true,
+      "badge": "GIẢM 17%",
+      "thumbnail": "https://nguyencongpc.vn/media/product/250-29369-loa-creative-sound-blaster-katana-v2x.jpg",
+      "gallery": [
+        "https://nguyencongpc.vn/media/product/250-29369-loa-creative-sound-blaster-katana-v2x.jpg"
+      ],
+      "brief_desc": "Kênh âm thanh: 2.1, Dải tần đáp ứng: 50 – 20.000 Hz, Cổng kết nối: DC-in, AC Power, Subwoofer-out, HDMI 2.1, USB-in, Optical (TOSLINK), AUX-in, Headset-out, SXFI-out",
+      "full_desc": "Đánh giá Sound Blaster Katana V2X: Bản nâng cấp gọn gàng với Subwoofer nhỏ hơn 40%. Công nghệ Super X-Fi, LED RGB, công suất 180W đỉnh cao cho góc máy nhỏ. Sản phẩm mới 100% nguyên hộp, đầy đủ hóa đơn VAT và chế độ bảo hành theo tiêu chuẩn nhà sản xuất.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Kênh âm thanh",
+          "spec_value": "2.1"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Dải tần đáp ứng",
+          "spec_value": "50 – 20.000 Hz"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Cổng kết nối",
+          "spec_value": "DC-in, AC Power, Subwoofer-out, HDMI 2.1, USB-in, Optical (TOSLINK), AUX-in, Headset-out, SXFI-out"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Bluetooth",
+          "spec_value": "5.0"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Tần số hoạt động",
+          "spec_value": "2402 – 2480 MHz"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Phạm vi kết nối",
+          "spec_value": "Tối đa 10 m"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Kích thước Soundbar",
+          "spec_value": "600 × 95 × 62 mm"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Kích thước Subwoofer",
+          "spec_value": "116 × 250 × 423 mm"
+        }
+      ],
+      "source_url": "https://nguyencongpc.vn/loa-creative-sound-blaster-katana-v2x",
+      "crawled_at": "2026-12-02 03:59:56"
+    },
+    {
+      "title": "Màn hình AOC Graphic Pro U27U3CV/74 (27 inch, Nano IPS, UHD, 60Hz, 4ms, Loa, RJ45, HDR400, USB-C 96W)",
+      "slug": "man-hinh-aoc-graphic-pro-u27u3cv74-27-inch-nano-ips-uhd-60hz-4ms-loa-rj45-hdr400-usb-c-96w",
+      "sku": "MH0000486",
+      "brand_slug": "aoc",
+      "category_slug": "laptops",
+      "price": 7700000,
+      "original_price": 9500000,
+      "discount_percent": 19,
+      "stock": 12,
+      "rating": 4.8,
+      "review_count": 45,
+      "is_featured": true,
+      "badge": "GIẢM 19%",
+      "thumbnail": "https://nguyencongpc.vn/media/product/250-29634-m--n-h--nh-aoc-graphic-pro-u27u3cv_74.jpg",
+      "gallery": [
+        "https://nguyencongpc.vn/media/product/250-29634-m--n-h--nh-aoc-graphic-pro-u27u3cv_74.jpg"
+      ],
+      "brief_desc": "Tên sản phẩm: AOC U27U3CV/74, Kích thước màn hình: 27 inch, Độ phân giải: 4K UHD (3840 x 2160)",
+      "full_desc": "Đánh giá màn hình AOC Graphic Pro U27U3CV/74 27 inch UHD 4K Nano IPS. Đạt chứng nhận Calman Verified, cổng USB-C 96W và cổng mạng RJ45 tại Nguyễn Công PC. Sản phẩm mới 100% nguyên hộp, đầy đủ hóa đơn VAT và chế độ bảo hành theo tiêu chuẩn nhà sản xuất.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Tên sản phẩm",
+          "spec_value": "AOC U27U3CV/74"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Kích thước màn hình",
+          "spec_value": "27 inch"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Độ phân giải",
+          "spec_value": "4K UHD (3840 x 2160)"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Tấm nền",
+          "spec_value": "Nano IPS"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Tần số quét",
+          "spec_value": "60Hz"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Thời gian phản hồi",
+          "spec_value": "4ms (GtG)"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Độ sáng",
+          "spec_value": "400 cd/m²"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Độ tương phản tĩnh",
+          "spec_value": "1300:1"
+        }
+      ],
+      "source_url": "https://nguyencongpc.vn/man-hinh-aoc-graphic-pro-u27u3cv74-27-inch-nano-ips-uhd-60hz-4ms-loa-rj45-hdr400-usb-c-96w",
+      "crawled_at": "2026-12-02 03:59:57"
+    },
+    {
+      "title": "CPU AMD Ryzen 5 7500F Tray Chính Hãng (3.7 GHz Upto 5.0 GHz / 38MB / 6 Cores, 12 Threads / 65W / AM5)",
+      "slug": "cpu-amd-ryzen-5-7500f-tray-new",
+      "sku": "CPU000079TH",
+      "brand_slug": "amd",
+      "category_slug": "pc-components",
+      "price": 2990000,
+      "original_price": 4280000,
+      "discount_percent": 30,
+      "stock": 12,
+      "rating": 4.7,
+      "review_count": 56,
+      "is_featured": true,
+      "badge": "GIẢM 30%",
+      "thumbnail": "https://nguyencongpc.vn/media/product/250-27071-amd-ryzen-5-7500f-tray.jpg",
+      "gallery": [
+        "https://nguyencongpc.vn/media/product/250-27071-amd-ryzen-5-7500f-tray.jpg"
+      ],
+      "brief_desc": "Hãng sản xuất: AMD, Model: AMD Ryzen 5 7500F, Số nhân: 6",
+      "full_desc": "CPU AMD Ryzen 5 7500F TRAY NEW chính hãng với 6 nhân 12 luồng, xung Boost 5.0GHz và 32MB cache, mang lại hiệu năng mạnh mẽ cho gaming và làm việc, lựa chọn tối ưu trong tầm giá tại Nguyễn Công PC. Sản phẩm mới 100% nguyên hộp, đầy đủ hóa đơn VAT và chế độ bảo hành theo tiêu chuẩn nhà sản xuất.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Hãng sản xuất",
+          "spec_value": "AMD"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Model",
+          "spec_value": "AMD Ryzen 5 7500F"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Số nhân",
+          "spec_value": "6"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Số luồng",
+          "spec_value": "12"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Tốc độ cơ bản",
+          "spec_value": "3.7 Ghz"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Tốc độ tối đa (Max Boost)",
+          "spec_value": "5.0 GHz"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Bộ nhớ đệm",
+          "spec_value": "6MB (L2) + 32MB (L3)"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Công nghệ ép xung bộ nhớ AMD EXPO",
+          "spec_value": "Có"
+        }
+      ],
+      "source_url": "https://nguyencongpc.vn/cpu-amd-ryzen-5-7500f-tray-new",
+      "crawled_at": "2026-12-02 04:00:01"
+    },
+    {
+      "title": "CPU AMD Ryzen 5 5500GT (Up to 4.4 GHz | 6 Cores / 12 Threads | 19 MB Cache)",
+      "slug": "cpu-amd-ryzen-5-5500gt",
+      "sku": "CPU000098H",
+      "brand_slug": "amd",
+      "category_slug": "pc-components",
+      "price": 3490000,
+      "original_price": 4500000,
+      "discount_percent": 22,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 34,
+      "is_featured": true,
+      "badge": "GIẢM 22%",
+      "thumbnail": "https://nguyencongpc.vn/media/product/250-26291-cpu-amd-ryzen-5-5500gt-001.jpg",
+      "gallery": [
+        "https://nguyencongpc.vn/media/product/250-26291-cpu-amd-ryzen-5-5500gt-001.jpg"
+      ],
+      "brief_desc": "Loại sản phẩm: CPU - Bộ vi xử lý, Hãng sản xuất: AMD, Tên sản phẩm: Ryzen 5 5500GT",
+      "full_desc": "Mua ngay CPU AMD Ryzen 5 5500GT (Up to 4.4 GHz | 6 Cores / 12 Threads | 19 MB Cache) 🔹 bảo hành dài 36 Tháng 🔹 chính hãng tại Nguyễn Công PC 🔹 Bảo hành lỗi 1 đổi 1... Sản phẩm mới 100% nguyên hộp, đầy đủ hóa đơn VAT và chế độ bảo hành theo tiêu chuẩn nhà sản xuất.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Loại sản phẩm",
+          "spec_value": "CPU - Bộ vi xử lý"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Hãng sản xuất",
+          "spec_value": "AMD"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Tên sản phẩm",
+          "spec_value": "Ryzen 5 5500GT"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Số nhân",
+          "spec_value": "6"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Số luồng",
+          "spec_value": "12"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Tốc độ cơ bản",
+          "spec_value": "3.6 Ghz"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Tốc độ tối đa (Max Boost)",
+          "spec_value": "4.4 GHz"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Socket",
+          "spec_value": "AM4"
+        }
+      ],
+      "source_url": "https://nguyencongpc.vn/cpu-amd-ryzen-5-5500gt",
+      "crawled_at": "2026-12-02 04:00:02"
+    },
+    {
+      "title": "Card màn hình Gigabyte GeForce RTX 5060 WINDFORCE MAX OC 8G (GV-N5060WF2MAX OC-8GD)",
+      "slug": "card-man-hinh-gigabyte-geforce-rtx-5060-windforce-max-oc-8g-gv-n5060wf2max-oc-8gd",
+      "sku": "VG000614",
+      "brand_slug": "gigabyte",
+      "category_slug": "pc-components",
+      "price": 12500000,
+      "original_price": 15070000,
+      "discount_percent": 17,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 25,
+      "is_featured": true,
+      "badge": "GIẢM 17%",
+      "thumbnail": "https://nguyencongpc.vn/media/product/250-27952-gigabyte-geforce-rtx-5060-windforce-max-oc-8g-0-1.jpg",
+      "gallery": [
+        "https://nguyencongpc.vn/media/product/250-27952-gigabyte-geforce-rtx-5060-windforce-max-oc-8g-0-1.jpg"
+      ],
+      "brief_desc": "Chipset: GeForce RTX™ 5060, Core Clock: 2512 MHz (Reference: 2497 MHz), CUDA® Cores: 3840",
+      "full_desc": "Mua ngay Card màn hình Gigabyte GeForce RTX 5060 WINDFORCE MAX OC 8G (GV-N5060WF2MAX OC-8GD)... giá tốt, cân tất mọi game... chính hãng tại Nguyễn Công PC Sản phẩm mới 100% nguyên hộp, đầy đủ hóa đơn VAT và chế độ bảo hành theo tiêu chuẩn nhà sản xuất.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Chipset",
+          "spec_value": "GeForce RTX™ 5060"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Core Clock",
+          "spec_value": "2512 MHz (Reference: 2497 MHz)"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "CUDA® Cores",
+          "spec_value": "3840"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Memory Clock",
+          "spec_value": "28 Gbps"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Dung lượng bộ nhớ",
+          "spec_value": "8 GB"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Loại bộ nhớ",
+          "spec_value": "GDDR7"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Bus bộ nhớ",
+          "spec_value": "128-bit"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Chuẩn giao tiếp",
+          "spec_value": "PCI-E 5.0"
+        }
+      ],
+      "source_url": "https://nguyencongpc.vn/card-man-hinh-gigabyte-geforce-rtx-5060-windforce-max-oc-8g-gv-n5060wf2max-oc-8gd",
+      "crawled_at": "2026-12-02 04:00:05"
+    },
+    {
+      "title": "Card màn hình Powercolor Fighter RX 7600 8GB GDDR6 (RX7600 8G-F V2)",
+      "slug": "card-man-hinh-powercolor-fighter-rx-7600-8gb-gddr6",
+      "sku": "VG000750",
+      "brand_slug": "powercolor",
+      "category_slug": "pc-components",
+      "price": 7700000,
+      "original_price": 7700000,
+      "discount_percent": 0,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 25,
+      "is_featured": false,
+      "badge": "CHÍNH HÃNG",
+      "thumbnail": "https://nguyencongpc.vn/media/product/250-30315-card-m--n-h--nh-powercolor-fighter-rx-7600-8gb-gddr6.jpg",
+      "gallery": [
+        "https://nguyencongpc.vn/media/product/250-30315-card-m--n-h--nh-powercolor-fighter-rx-7600-8gb-gddr6.jpg"
+      ],
+      "brief_desc": "Thương hiệu: PowerColor, Dòng sản phẩm: Fighter, Model: RX7600 8G-F",
+      "full_desc": "Đánh giá VGA Powercolor Fighter RX 7600 8GB GDDR6 (RX7600 8G-F) tại Nguyễn Công PC: kiến trúc RDNA 3, 2 quạt 90mm mát mẻ, bảo hành 36 tháng VAT chính hãng. Sản phẩm mới 100% nguyên hộp, đầy đủ hóa đơn VAT và chế độ bảo hành theo tiêu chuẩn nhà sản xuất.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Thương hiệu",
+          "spec_value": "PowerColor"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Dòng sản phẩm",
+          "spec_value": "Fighter"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Model",
+          "spec_value": "RX7600 8G-F"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "GPU",
+          "spec_value": "AMD Radeon RX 7600"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Kiến trúc GPU",
+          "spec_value": "AMD RDNA 3"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Stream Processors",
+          "spec_value": "2.048"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Tiến trình",
+          "spec_value": "6nm"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Game Clock",
+          "spec_value": "Lên đến 2.250 MHz"
+        }
+      ],
+      "source_url": "https://nguyencongpc.vn/card-man-hinh-powercolor-fighter-rx-7600-8gb-gddr6",
+      "crawled_at": "2026-12-02 04:00:06"
+    },
+    {
+      "title": "RAM G.Skill Aegis 16GB DDR4 3200MHz (1x16GB, CL16, F4-3200C16S-16GIS)",
+      "slug": "ram-gskill-aegis-16gb-ddr4-3200mhz-1x16gb-cl16-f4-3200c16s-16gis",
+      "sku": "RAM00000102",
+      "brand_slug": "g-skill",
+      "category_slug": "pc-components",
+      "price": 2490000,
+      "original_price": 3180000,
+      "discount_percent": 22,
+      "stock": 12,
+      "rating": 4.8,
+      "review_count": 23,
+      "is_featured": true,
+      "badge": "GIẢM 22%",
+      "thumbnail": "https://nguyencongpc.vn/media/product/250-29512-ram-g-skill-aegis-16gb-ddr4-3200mhz--1x16gb--cl16--f4-3200c16s-16gis-_2.jpg",
+      "gallery": [
+        "https://nguyencongpc.vn/media/product/250-29512-ram-g-skill-aegis-16gb-ddr4-3200mhz--1x16gb--cl16--f4-3200c16s-16gis-_2.jpg"
+      ],
+      "brief_desc": "Loại bộ nhớ: DDR4, Dung lượng: 16GB (1 x 16GB), Chuẩn kit: Single Channel Kit",
+      "full_desc": "Đánh giá RAM G.Skill Aegis 16GB DDR4 3200MHz (F4-3200C16S-16GIS). Độ trễ CL16 cực thấp, hoạt động bền bỉ, giá tốt nhất thị trường tại Nguyễn Công PC. Sản phẩm mới 100% nguyên hộp, đầy đủ hóa đơn VAT và chế độ bảo hành theo tiêu chuẩn nhà sản xuất.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Loại bộ nhớ",
+          "spec_value": "DDR4"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Dung lượng",
+          "spec_value": "16GB (1 x 16GB)"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Chuẩn kit",
+          "spec_value": "Single Channel Kit"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Hỗ trợ OC",
+          "spec_value": "Intel XMP 2.0"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Tốc độ XMP tối đa",
+          "spec_value": "3200 MT/s"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Độ trễ XMP",
+          "spec_value": "CL16-18-18-38"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Điện áp XMP",
+          "spec_value": "1.35V"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Tốc độ mặc định (SPD)",
+          "spec_value": "2133 MT/s"
+        }
+      ],
+      "source_url": "https://nguyencongpc.vn/ram-gskill-aegis-16gb-ddr4-3200mhz-1x16gb-cl16-f4-3200c16s-16gis",
+      "crawled_at": "2026-12-02 04:00:08"
+    },
+    {
+      "title": "RAM Adata Lancer Blade RGB 16GB DDR5 5600MHz Black (AX5U5600C4616G-SLABRBK)",
+      "slug": "ram-adata-lancer-blade-rgb-16gb-ddr5-5600mhz-black-ax5u5600c4616g-slabrbk",
+      "sku": "RAM00000455",
+      "brand_slug": "adata",
+      "category_slug": "pc-components",
+      "price": 5190000,
+      "original_price": 6150000,
+      "discount_percent": 16,
+      "stock": 12,
+      "rating": 4.8,
+      "review_count": 51,
+      "is_featured": true,
+      "badge": "GIẢM 16%",
+      "thumbnail": "https://nguyencongpc.vn/media/product/250-28681-ram-adata-lancer-blade-rgb-16gb-ddr5-5600mhz-black-01.jpg",
+      "gallery": [
+        "https://nguyencongpc.vn/media/product/250-28681-ram-adata-lancer-blade-rgb-16gb-ddr5-5600mhz-black-01.jpg"
+      ],
+      "brief_desc": "Loại bộ nhớ: DDR5, Chuẩn kích thước: U-DIMM, Màu sắc: Đen",
+      "full_desc": "RAM ADATA LANCER BLADE RGB 16GB DDR5 5600MHz mang đến hiệu năng ổn định, băng thông cao, thiết kế RGB hiện đại, phù hợp build PC gaming và làm việc chuyên nghiệp. Sản phẩm mới 100% nguyên hộp, đầy đủ hóa đơn VAT và chế độ bảo hành theo tiêu chuẩn nhà sản xuất.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Loại bộ nhớ",
+          "spec_value": "DDR5"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Chuẩn kích thước",
+          "spec_value": "U-DIMM"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Màu sắc",
+          "spec_value": "Đen"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Dung lượng",
+          "spec_value": "16GB"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Tốc độ kiểm tra",
+          "spec_value": "5600MT/s"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Độ trễ CAS (Tested)",
+          "spec_value": "CL46"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Điện áp vận hành (Tested)",
+          "spec_value": "1.1V – 1.4V"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Độ trễ CAS SPD",
+          "spec_value": "46-45-45-89"
+        }
+      ],
+      "source_url": "https://nguyencongpc.vn/ram-adata-lancer-blade-rgb-16gb-ddr5-5600mhz-black-ax5u5600c4616g-slabrbk",
+      "crawled_at": "2026-12-02 04:00:09"
+    },
+    {
+      "title": "MÀN HÌNH ASUS TUF GAMING VG27AQ5F ( 27 INCH/ QHD/ FAST IPS/ 220HZ OC/ 0.3MS)",
+      "slug": "man-hinh-asus-tuf-gaming-vg27aq5f-27-inch-qhd-fast-ips-220hz-oc-03ms",
+      "sku": "MH0000502",
+      "brand_slug": "asus",
+      "category_slug": "monitors",
+      "price": 4890000,
+      "original_price": 6300000,
+      "discount_percent": 22,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 35,
+      "is_featured": true,
+      "badge": "GIẢM 22%",
+      "thumbnail": "https://nguyencongpc.vn/media/product/250-29775-m--n-h--nh-asus-tuf-gaming-vg27aq5f.jpg",
+      "gallery": [
+        "https://nguyencongpc.vn/media/product/250-29775-m--n-h--nh-asus-tuf-gaming-vg27aq5f.jpg"
+      ],
+      "brief_desc": "Model: ASUS TUF Gaming VG27AQ5F, Kích thước màn hình: 27 inch, Tỷ lệ khung hình: 16:9",
+      "full_desc": "Đánh giá màn hình ASUS TUF Gaming VG27AQ5F (27 inch, QHD, Fast IPS, 220Hz, 0.3ms). Trải nghiệm gaming Esport đỉnh cao, màu sắc chuẩn xác tại Nguyễn Công PC. Sản phẩm mới 100% nguyên hộp, đầy đủ hóa đơn VAT và chế độ bảo hành theo tiêu chuẩn nhà sản xuất.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Model",
+          "spec_value": "ASUS TUF Gaming VG27AQ5F"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Kích thước màn hình",
+          "spec_value": "27 inch"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Tỷ lệ khung hình",
+          "spec_value": "16:9"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Loại tấm nền",
+          "spec_value": "Fast IPS"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Bề mặt màn hình",
+          "spec_value": "Chống chói (Anti-Glare)"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Độ phân giải",
+          "spec_value": "QHD 2560 × 1440"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Kích thước vùng hiển thị",
+          "spec_value": "596.74 × 335.67 mm"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Góc nhìn",
+          "spec_value": "178° (Ngang) / 178° (Dọc)"
+        }
+      ],
+      "source_url": "https://nguyencongpc.vn/man-hinh-asus-tuf-gaming-vg27aq5f-27-inch-qhd-fast-ips-220hz-oc-03ms",
+      "crawled_at": "2026-12-02 04:00:12"
+    },
+    {
+      "title": "Màn Hình Đồ Họa ASUS ProArt PA248QFV (24.1 inch, IPS, WUXGA, 100Hz, 5ms, Speaker)",
+      "slug": "man-hinh-do-hoa-asus-proart-pa248qfv",
+      "sku": "MH0000410",
+      "brand_slug": "asus",
+      "category_slug": "monitors",
+      "price": 4850000,
+      "original_price": 6590000,
+      "discount_percent": 26,
+      "stock": 12,
+      "rating": 4.6,
+      "review_count": 76,
+      "is_featured": true,
+      "badge": "GIẢM 26%",
+      "thumbnail": "https://nguyencongpc.vn/media/product/250-28445-m--n-h--nh-------h---a-asus-proart-pa248qfv-8383289.jpg",
+      "gallery": [
+        "https://nguyencongpc.vn/media/product/250-28445-m--n-h--nh-------h---a-asus-proart-pa248qfv-8383289.jpg"
+      ],
+      "brief_desc": "Model: PA248QFV, Màn hình hiển thị: Kích thước panel (inch) :24.1 Tỉ lệ khung hình :16:10 Khu vực Hiển thị (H x V) :528.2 x 337.8 mm Bề mặt Hiển thị :Anti-Glare Loại đèn nền :LED Kiểu Panel :WLED/IPS Góc nhìn (CR≧10, H/V",
+      "full_desc": "Màn Hình Đồ Họa ASUS ProArt PA248QFV (24.1 inch, WUXGA, 100Hz) chuyên nghiệp cho đồ họa, chỉnh sửa ảnh. Màu sắc chuẩn xác, chi tiết cao. Chính hãng tại Nguyễn Công PC! Sản phẩm mới 100% nguyên hộp, đầy đủ hóa đơn VAT và chế độ bảo hành theo tiêu chuẩn nhà sản xuất.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Model",
+          "spec_value": "PA248QFV"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Màn hình hiển thị",
+          "spec_value": "Kích thước panel (inch) :24.1 Tỉ lệ khung hình :16:10 Khu vực Hiển thị (H x V) :528.2 x 337.8 mm Bề mặt Hiển thị :Anti-Glare Loại đèn nền :LED Kiểu Panel :WLED/IPS Góc nhìn (CR≧10, H/V) :178°/ 178° Pixel :0.270mm Độ phân giải :1920x1200 Khô"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Tính năng video",
+          "spec_value": "Công nghệ không để lại dấu trace free :Có ProArt Preset : Riêng ProArt Preset : sRGB ProArt Preset : P3 ProArt Preset : Rec. 709 ProArt Preset : HDR ProArt Preset : Chế độ Người dùng 1 ProArt Preset : Chế độ Người dùng 2 Nhiệt độ màu. Lựa c"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Tính năng âm thanh",
+          "spec_value": "Loa :Có(2Wx2)"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Các cổng I /O",
+          "spec_value": "DisplayPortx 1 HDMI(v2.0) x 1 USB Hub : 4x USB 3.2 Gen 1 Type-A Đầu cắm Tai nghe :Có"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Tần số tín hiệu",
+          "spec_value": "Tần số tín hiệu Digital :DisplayPort: 126~126 KHz (H) / 48~100 Hz (V) HDMI: 26~126 KHz (H) / 48~100 Hz (V)"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Điện năng tiêu thụ",
+          "spec_value": "Điện năng tiêu thụ :<11.03W Chế độ tiết kiệm điện :<0.5W Chế độ tắt nguồn :0W (tắt cứng) Điện áp :100-240V, 50/60Hz"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Thiết kế cơ học",
+          "spec_value": "Góc nghiêng :Có (+23° ~ -5°) Xoay :Có (+30° ~ -30°) Quay :Có (+90° ~ -90°) Điều chỉnh Độ cao :0~130mm Cảm biến ánh sáng môi trường xung quanh :Có Chuẩn VESA treo tường :100x100mm Khoá Kensington :Có"
+        }
+      ],
+      "source_url": "https://nguyencongpc.vn/man-hinh-do-hoa-asus-proart-pa248qfv",
+      "crawled_at": "2026-12-02 04:00:13"
+    },
+    {
+      "title": "Bàn Phím Motospeed K700 Black",
+      "slug": "ban-phim-motospeed-k700-black",
+      "sku": "SP397853",
+      "brand_slug": "ch-nh-h-ng",
+      "category_slug": "accessories",
+      "price": 100000,
+      "original_price": 150000,
+      "discount_percent": 33,
+      "stock": 12,
+      "rating": 4.7,
+      "review_count": 6,
+      "is_featured": true,
+      "badge": "GIẢM 33%",
+      "thumbnail": "https://nguyencongpc.vn/media/product/250-19517-9131.jpg",
+      "gallery": [
+        "https://nguyencongpc.vn/media/product/250-19517-9131.jpg"
+      ],
+      "brief_desc": "Bàn Phím Motospeed K700 Black là dòng sản phẩm phân khúc giá rẻ, đặc biệt phù hợp với nhóm người dùng có nhu cầu cơ bản, yêu thích sự đơn giản, hiệu quả, bền bỉ.",
+      "full_desc": "Bàn Phím Motospeed K700 Black là dòng sản phẩm phân khúc giá rẻ, đặc biệt phù hợp với nhóm người dùng có nhu cầu cơ bản, yêu thích sự đơn giản, hiệu quả, bền bỉ. Sản phẩm mới 100% nguyên hộp, đầy đủ hóa đơn VAT và chế độ bảo hành theo tiêu chuẩn nhà sản xuất.",
+      "specs": [],
+      "source_url": "https://nguyencongpc.vn/ban-phim-motospeed-k700-black",
+      "crawled_at": "2026-12-02 04:00:16"
+    },
+    {
+      "title": "Bộ Keyboard + Mouse Logitech MK220 wireless",
+      "slug": "bo-keyboard-mouse-logitech-mk220-wireless",
+      "sku": "SP000210",
+      "brand_slug": "logitech-keychron",
+      "category_slug": "accessories",
+      "price": 420000,
+      "original_price": 450000,
+      "discount_percent": 7,
+      "stock": 12,
+      "rating": 4.6,
+      "review_count": 6,
+      "is_featured": false,
+      "badge": "GIẢM 7%",
+      "thumbnail": "https://nguyencongpc.vn/media/product/250-5498-sp000210sp000210sp000210.jpg",
+      "gallery": [
+        "https://nguyencongpc.vn/media/product/250-5498-sp000210sp000210sp000210.jpg"
+      ],
+      "brief_desc": "Hãng sản xuất: Logitech, Chủng loại: Logitech MK220 wireless, Chuẩn phím chuột: Wireless",
+      "full_desc": "Bộ Keyboard + Mouse Logitech MK220 wireless - chính hãng - bảo hành 36 tháng! Nguyễn Công PC chuyên cung cấp linh kiện chính hãng - giá tốt nhất - uy tín - chất lượng. Sản phẩm mới 100% nguyên hộp, đầy đủ hóa đơn VAT và chế độ bảo hành theo tiêu chuẩn nhà sản xuất.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Hãng sản xuất",
+          "spec_value": "Logitech"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Chủng loại",
+          "spec_value": "Logitech MK220 wireless"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Chuẩn phím chuột",
+          "spec_value": "Wireless"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Chuẩn giao tiếp",
+          "spec_value": "Wireless"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Độ phân giải chuột",
+          "spec_value": "N/A"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Mầu",
+          "spec_value": "Đen"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Đèn",
+          "spec_value": "N/A"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "Ngôn ngữ bàn phím",
+          "spec_value": "Tiếng Anh"
+        }
+      ],
+      "source_url": "https://nguyencongpc.vn/bo-keyboard-mouse-logitech-mk220-wireless",
+      "crawled_at": "2026-12-02 04:00:17"
     }
   ]
 }
