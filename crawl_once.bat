@@ -2,7 +2,7 @@
 setlocal
 chcp 65001 >nul
 set PYTHONIOENCODING=utf-8
-title UteTechStore - Cao Data 1-Click (nguyencongpc.vn)
+title UteTechStore - Full Multi-Site Crawler (1-Click)
 color 0A
 
 set "SCRIPT_DIR=%~dp0"
@@ -15,12 +15,12 @@ if exist "%SCRIPT_DIR%.venv\Scripts\python.exe" (
 )
 
 echo ==============================================================================
-echo   UTETECHSTORE - CAO DATA SAN PHAM VA LINH KIEN (NGUYENCONGPC.VN)
+echo   UTETECHSTORE - CAO FULL DATA TAT CA DANH MUC VA PHAN TRANG (MULTI-SITE)
 echo ==============================================================================
 echo.
 
-"%PY_CMD%" "%SCRIPT_DIR%scripts\crawl_nguyencongpc.py" --limit 4
+"%PY_CMD%" "%SCRIPT_DIR%scripts\crawl_nguyencongpc.py"
 
 echo.
-echo [HOAN TAT] Du lieu da duoc luu vao data\products_dataset.json va nap len Web!
+echo [HOAN TAT] Toan bo du lieu da duoc luu vao data\products_dataset.json va nap len Web!
 pause
