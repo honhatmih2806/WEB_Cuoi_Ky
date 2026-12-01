@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { ArrowRight, Database, Search, ShieldCheck, Sparkles } from 'lucide-react';
 
 interface HeroBannerProps {
   onOpenAdvisor: () => void;
@@ -12,97 +13,89 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
   onExploreCategory,
 }) => {
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-[#F8F9FA] border border-gray-200 p-6 sm:p-12 mb-10 transition-all">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-        {/* Left Column: Editorial Headline & Value Propositions */}
-        <div className="lg:col-span-7 space-y-6">
-          <div className="inline-block px-3 py-1 bg-white border border-gray-200 text-gray-700 text-[11px] font-semibold tracking-wider uppercase rounded">
-            THIẾT BỊ CÔNG NGHỆ · CATALOG MINH BẠCH
+    <section className="relative isolate overflow-hidden rounded-[2rem] bg-[#111827] text-white shadow-2xl shadow-slate-200 mb-10">
+      <div className="absolute -right-24 -top-32 h-80 w-80 rounded-full bg-cyan-400/20 blur-3xl" />
+      <div className="absolute -bottom-40 left-1/3 h-80 w-80 rounded-full bg-indigo-500/20 blur-3xl" />
+
+      <div className="relative grid grid-cols-1 gap-10 px-6 py-8 sm:px-10 sm:py-12 lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:px-14 lg:py-16">
+        <div>
+          <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-cyan-100">
+            <Sparkles className="h-3.5 w-3.5" />
+            Catalog có nguồn tham khảo
           </div>
 
-          <h1 className="text-3xl sm:text-5xl font-extrabold text-gray-950 tracking-tight leading-[1.15]">
-            Công Nghệ Chuẩn Mực.{' '}
-            <span className="text-gray-500 font-normal">Trải Nghiệm Tinh Tế.</span>
+          <h1 className="max-w-2xl text-4xl font-black leading-[1.05] tracking-[-0.04em] sm:text-6xl">
+            Chọn đúng thiết bị,
+            <span className="block text-cyan-300">hiểu rõ trước khi mua.</span>
           </h1>
 
-          <p className="text-sm sm:text-base text-gray-600 leading-relaxed max-w-2xl font-normal">
-            Danh mục laptop, điện thoại, máy tính bảng và thiết bị âm thanh từ Apple, Samsung, Dell, Sony, ASUS và Bang &amp; Olufsen. Hãy đọc sản phẩm cùng cấu hình, nguồn tham chiếu và điều kiện bán cụ thể.
+          <p className="mt-6 max-w-xl text-sm leading-7 text-slate-300 sm:text-base">
+            Duyệt laptop, linh kiện, màn hình và thiết bị công nghệ theo giá, nhu cầu và thông số thực tế. Mỗi sản phẩm đều được trình bày rõ nguồn dữ liệu và tình trạng hàng.
           </p>
 
-          {/* 4 Pillars: Pure Typography - No icons describing content */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
-            <div className="bg-white border border-gray-200 p-3.5 rounded-lg">
-              <span className="text-[10px] font-bold text-gray-400 block tracking-wider">01. NGUỒN GỐC</span>
-              <strong className="text-xs font-bold text-gray-900 block mt-1">Nguồn tham chiếu</strong>
-              <p className="text-[11px] text-gray-500 mt-0.5">Ưu tiên trang hãng</p>
-            </div>
-            <div className="bg-white border border-gray-200 p-3.5 rounded-lg">
-              <span className="text-[10px] font-bold text-gray-400 block tracking-wider">02. BẢO HÀNH</span>
-              <strong className="text-xs font-bold text-gray-900 block mt-1">Điều kiện bán rõ ràng</strong>
-              <p className="text-[11px] text-gray-500 mt-0.5">Xác nhận trước thanh toán</p>
-            </div>
-            <div className="bg-white border border-gray-200 p-3.5 rounded-lg">
-              <span className="text-[10px] font-bold text-gray-400 block tracking-wider">03. VẬN CHUYỂN</span>
-              <strong className="text-xs font-bold text-gray-900 block mt-1">Giao Hỏa Tốc 2H</strong>
-              <p className="text-[11px] text-gray-500 mt-0.5">Đóng gói bảo hiểm 3 lớp</p>
-            </div>
-            <div className="bg-white border border-gray-200 p-3.5 rounded-lg">
-              <span className="text-[10px] font-bold text-gray-400 block tracking-wider">04. TƯ VẤN</span>
-              <strong className="text-xs font-bold text-gray-900 block mt-1">Chuyên Viên Kỹ Thuật</strong>
-              <p className="text-[11px] text-gray-500 mt-0.5">Chọn máy đúng nhu cầu</p>
-            </div>
-          </div>
-
-          {/* Action CTAs */}
-          <div className="flex flex-wrap items-center gap-3 pt-2">
+          <div className="mt-8 flex flex-wrap gap-3">
             <button
               onClick={() => onExploreCategory('all')}
-              className="px-6 py-3 bg-gray-950 hover:bg-black text-white text-xs font-semibold rounded-lg transition-colors"
+              className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-xs font-bold text-slate-950 transition hover:bg-cyan-50"
             >
-              Khám Phá Toàn Bộ Sản Phẩm
+              Xem toàn bộ sản phẩm
+              <ArrowRight className="h-4 w-4" />
             </button>
             <button
               onClick={onOpenAdvisor}
-              className="px-5 py-3 bg-white hover:bg-gray-100 text-gray-900 border border-gray-300 text-xs font-semibold rounded-lg transition-colors"
+              className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/5 px-5 py-3 text-xs font-bold text-white transition hover:bg-white/10"
             >
-              Tư Vấn Cấu Hình Phù Hợp
+              Tư vấn theo nhu cầu
             </button>
           </div>
-        </div>
 
-        {/* Right Column: Clean Editorial Product Showcase */}
-        <div className="lg:col-span-5">
-          <div className="bg-white border border-gray-200 rounded-xl p-4 sm:p-5 shadow-sm space-y-4">
-            <div className="flex items-center justify-between border-b border-gray-100 pb-3 text-xs">
-              <span className="font-semibold text-gray-900">SẢN PHẨM TIÊU BIỂU TRONG TUẦN</span>
-              <span className="text-[10px] font-bold px-2 py-0.5 bg-gray-100 text-gray-700 rounded">
-                FLAGSHIP 2026
-              </span>
+          <div className="mt-10 grid max-w-xl grid-cols-3 gap-3 border-t border-white/10 pt-5">
+            <div>
+              <p className="text-xl font-black text-white">7+</p>
+              <p className="mt-1 text-[11px] text-slate-400">nguồn bán hàng</p>
             </div>
-
-            <div className="relative aspect-[4/3] rounded-lg overflow-hidden bg-gray-50 border border-gray-100">
-              <img
-                src="https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=800&auto=format&fit=crop&q=80"
-                alt="MacBook Pro & High-End Tech"
-                className="w-full h-full object-cover"
-              />
+            <div>
+              <p className="text-xl font-black text-white">24/7</p>
+              <p className="mt-1 text-[11px] text-slate-400">catalog được cập nhật</p>
             </div>
-
-            <div className="flex items-center justify-between pt-1">
-              <div>
-                <p className="text-[11px] text-gray-500 uppercase tracking-wider font-medium">Apple Flagship Laptop</p>
-                <h4 className="text-sm font-bold text-gray-950 mt-0.5">Apple MacBook Pro 16" M4 Max</h4>
-              </div>
-              <button
-                onClick={() => onExploreCategory('laptops')}
-                className="text-xs font-semibold text-gray-900 underline underline-offset-4 hover:text-black transition"
-              >
-                Xem chi tiết
-              </button>
+            <div>
+              <p className="text-xl font-black text-white">100%</p>
+              <p className="mt-1 text-[11px] text-slate-400">không cần biết SKU</p>
             </div>
           </div>
         </div>
+
+        <div className="relative rounded-3xl border border-white/15 bg-white/10 p-3 backdrop-blur-sm">
+          <div className="overflow-hidden rounded-2xl bg-slate-950">
+            <img
+              src="https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=1000&auto=format&fit=crop&q=85"
+              alt="Thiết bị công nghệ cao cấp"
+              className="aspect-[4/3] w-full object-cover opacity-90"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 p-2 pt-4">
+            <div className="rounded-2xl bg-white/10 p-4">
+              <Database className="mb-3 h-5 w-5 text-cyan-300" />
+              <p className="text-xs font-bold text-white">Dữ liệu rõ ràng</p>
+              <p className="mt-1 text-[11px] leading-5 text-slate-400">Giá, thông số và nguồn được tách riêng.</p>
+            </div>
+            <div className="rounded-2xl bg-white/10 p-4">
+              <ShieldCheck className="mb-3 h-5 w-5 text-emerald-300" />
+              <p className="text-xs font-bold text-white">Mua có căn cứ</p>
+              <p className="mt-1 text-[11px] leading-5 text-slate-400">Dễ so sánh trước khi quyết định.</p>
+            </div>
+          </div>
+
+          <button
+            onClick={() => onExploreCategory('laptops')}
+            className="absolute -bottom-4 right-5 inline-flex items-center gap-2 rounded-full bg-cyan-300 px-4 py-2.5 text-[11px] font-black text-slate-950 shadow-lg shadow-cyan-950/30 transition hover:bg-cyan-200"
+          >
+            <Search className="h-3.5 w-3.5" />
+            Khám phá laptop
+          </button>
+        </div>
       </div>
-    </div>
+    </section>
   );
 };
