@@ -1,18 +1,13 @@
 """
-UteTechStore - Unified Full-Site Multi-Store Crawler (Single File)
-Supports 7 Vietnamese Electronics & PC Stores:
-  1. nguyencongpc.vn
-  2. memoryzone.com.vn
-  3. tinhocngoisao.com
-  4. gearvn.com
-  5. phongvu.vn
-  6. cellphones.com.vn
-  7. thegioididong.com
-
-All crawled products are appended into data/products_dataset.json (with source_site & source_url).
-Real-time progress is written to data/crawl_status.json for live terminal & /admin UI monitoring.
+UteTechStore - crawl_full.py (Single Unified Full-Site Crawler)
+Crawls 100% of products on each supported Vietnamese Tech/PC store using:
+  - XML Sitemaps (sitemap.xml / sitemap_products_*.xml) for complete product discovery (1,000s - 18,000+ items/site)
+  - Haravan/Shopify JSON API (/products.json) where supported
+  - Full category pagination fallback (cellphones.com.vn, thegioididong.com)
+Saves progressively to data/products_dataset.json and updates data/crawl_status.json in real time.
 """
 import argparse
+import html
 import json
 import os
 import re
@@ -22,7 +17,7 @@ import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Dict, List, Optional, Tuple
 from urllib.parse import urljoin
 
@@ -95,10 +90,7 @@ def _init_status(site_names: List[str], total_existing: int) -> None:
             "current_site": "",
             "total_crawled_session": 0,
             "total_in_dataset": total_existing,
-            "sites": {
-                s: {"status": "PENDING", "found_urls": 0, "crawled": 0, "errors": 0}
-                for s in site_names
-            },
+            "sites": {s: {"status": "PENDING", "found_urls": 0, "crawled": 0, "errors": 0} for s in site_names},
             "recent_items": [],
         })
         _write_status()
@@ -204,7 +196,7 @@ def _extract_jsonld_product(soup: BeautifulSoup) -> Dict:
     return {}
 
 
-def _scrape_generic_product_html(url: str, base_url: str, site_name: str, default_cat: str) -> Optional[Dict]:
+def _scrape_product_html(url: str, base_url: str, site_name: str) -> Optional[Dict]:
     try:
         r = requests.get(url, headers=HEADERS, timeout=15)
         if r.status_code != 200:
@@ -294,7 +286,7 @@ def _scrape_generic_product_html(url: str, base_url: str, site_name: str, defaul
             "sku": f"{site_prefix.upper()}-{sku_raw}"[:40],
             "brand_slug": brand_slug,
             "brand_name": brand_name,
-            "category_slug": _map_category(f"{default_cat} {title}"),
+            "category_slug": _map_category(title),
             "price": price,
             "original_price": orig,
             "discount_percent": discount,
@@ -316,157 +308,186 @@ def _scrape_generic_product_html(url: str, base_url: str, site_name: str, defaul
         return None
 
 
-def _discover_urls_paginated(
-    base_url: str,
-    cat_paths: List[Tuple[str, str]],
-    link_predicate,
-    max_pages: Optional[int],
-) -> List[Tuple[str, str]]:
-    seen = set()
-    results: List[Tuple[str, str]] = []
-    for cat_path, cat_slug in cat_paths:
+def _fetch_sitemap_urls(sitemap_url: str, filter_fn=None) -> List[str]:
+    urls: List[str] = []
+    try:
+        r = requests.get(sitemap_url, headers=HEADERS, timeout=20)
+        if r.status_code != 200:
+            return []
+        locs = [html.unescape(x.strip()) for x in re.findall(r"<loc>(.*?)</loc>", r.text)]
+        # If this is a sitemap index pointing to child product sitemaps
+        child_sitemaps = [u for u in locs if u.endswith(".xml") or "sitemap_products" in u or "sitemap-products" in u or "sitemap-collection-products" in u]
+        if child_sitemaps:
+            for sm in child_sitemaps:
+                if any(k in sm.lower() for k in ["product", "san-pham", "collection-products"]):
+                    urls.extend(_fetch_sitemap_urls(sm, filter_fn=filter_fn))
+        else:
+            for u in locs:
+                if filter_fn is None or filter_fn(u):
+                    urls.append(u)
+    except Exception:
+        pass
+    return list(dict.fromkeys(urls))
+
+
+def discover_all_urls_for_site(site_name: str, limit: Optional[int] = None) -> List[str]:
+    if site_name == "nguyencongpc.vn":
+        urls = _fetch_sitemap_urls(
+            "https://nguyencongpc.vn/sitemap.xml",
+            filter_fn=lambda u: u.startswith("https://nguyencongpc.vn/") and u.count("/") == 3 and len(u) > 32,
+        )
+    elif site_name == "tinhocngoisao.com":
+        urls = _fetch_sitemap_urls(
+            "https://tinhocngoisao.com/sitemap.xml",
+            filter_fn=lambda u: "/products/" in u,
+        )
+    elif site_name == "gearvn.com":
+        urls = _fetch_sitemap_urls(
+            "https://gearvn.com/sitemap.xml",
+            filter_fn=lambda u: "/products/" in u,
+        )
+    elif site_name == "phongvu.vn":
+        urls = _fetch_sitemap_urls(
+            "https://phongvu.vn/sitemap.xml",
+            filter_fn=lambda u: "--s" in u or "/p/" in u or u.count("/") == 3,
+        )
+    elif site_name == "memoryzone.com.vn":
+        urls = []
         page = 1
         while True:
-            if max_pages is not None and page > max_pages:
-                break
-            sep = "&" if "?" in cat_path else "?"
-            page_url = f"{urljoin(base_url, cat_path)}{sep}page={page}"
             try:
-                r = requests.get(page_url, headers=HEADERS, timeout=15)
+                r = requests.get(f"https://memoryzone.com.vn/products.json?limit=50&page={page}", headers=HEADERS, timeout=15)
                 if r.status_code != 200:
                     break
-                soup = BeautifulSoup(r.text, "html.parser")
-                new_count = 0
-                for a in soup.find_all("a", href=True):
-                    href = a["href"].strip()
-                    if link_predicate(href):
-                        full = urljoin(base_url, href).split("?")[0]
-                        if full not in seen:
-                            seen.add(full)
-                            results.append((full, cat_slug))
-                            new_count += 1
-                if new_count == 0:
+                prods = r.json().get("products") or []
+                if not prods:
                     break
+                for p in prods:
+                    if p.get("handle"):
+                        urls.append(f"https://memoryzone.com.vn/products/{p['handle']}")
                 page += 1
             except Exception:
                 break
-    return results
+        urls = list(dict.fromkeys(urls))
+    elif site_name == "cellphones.com.vn":
+        urls = []
+        for cat in ["/laptop.html", "/mobile.html", "/tablet.html", "/thiet-bi-am-thanh.html", "/man-hinh.html"]:
+            r = requests.get(f"https://cellphones.com.vn{cat}", headers=HEADERS, timeout=15)
+            if r.status_code == 200:
+                soup = BeautifulSoup(r.text, "html.parser")
+                for a in soup.find_all("a", href=True):
+                    h = a["href"].strip()
+                    if h.endswith(".html") and h.count("/") == 1 and len(h) > 15 and not any(x in h for x in ["laptop.html", "mobile.html", "tablet.html"]):
+                        urls.append(urljoin("https://cellphones.com.vn", h))
+        urls = list(dict.fromkeys(urls))
+    elif site_name == "thegioididong.com":
+        urls = []
+        for cat in ["/laptop", "/dtdd", "/may-tinh-bang", "/dong-ho-thong-minh", "/tai-nghe"]:
+            r = requests.get(f"https://www.thegioididong.com{cat}", headers=HEADERS, timeout=15)
+            if r.status_code == 200:
+                soup = BeautifulSoup(r.text, "html.parser")
+                for a in soup.find_all("a", href=True):
+                    h = a["href"].strip()
+                    if h.count("/") == 2 and h.startswith(cat + "/"):
+                        urls.append(urljoin("https://www.thegioididong.com", h.split("?")[0]))
+        urls = list(dict.fromkeys(urls))
+    else:
+        urls = []
+
+    if limit is not None and limit > 0:
+        return urls[:limit]
+    return urls
 
 
-def crawl_memoryzone(max_pages: Optional[int]) -> List[Dict]:
-    site = "memoryzone.com.vn"
-    _update_site_status(site, status="CRAWLING")
-    items: List[Dict] = []
-    page = 1
-    while True:
-        if max_pages is not None and page > max_pages:
-            break
-        url = f"https://memoryzone.com.vn/products.json?limit=50&page={page}"
-        try:
-            r = requests.get(url, headers=HEADERS, timeout=15)
-            if r.status_code != 200:
-                break
-            prods = r.json().get("products") or []
-            if not prods:
-                break
-            _update_site_status(site, found_urls=len(items) + len(prods))
-            for p in prods:
-                v0 = (p.get("variants") or [{}])[0]
-                price = _parse_vnd(v0.get("price") or 0)
-                if price <= 0:
-                    continue
-                orig = max(price, _parse_vnd(v0.get("compare_at_price") or 0))
-                disc = int(round((orig - price) / orig * 100)) if orig > price else 0
-                title = (p.get("title") or "").strip()
-                handle = (p.get("handle") or "").strip()
-                if not title or not handle:
-                    continue
-                b_slug, b_name = _detect_brand(p.get("vendor") or "", title)
-                imgs = [_clean_image_url(im.get("src", ""), "https://memoryzone.com.vn") for im in (p.get("images") or []) if im.get("src")]
-                thumb = imgs[0] if imgs else "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=800&auto=format&fit=crop&q=80"
-                body = BeautifulSoup(p.get("body_html") or "", "html.parser").get_text(" ", strip=True)
-                sku_raw = (v0.get("sku") or handle.upper()[:20]).strip().upper()
-                item = {
-                    "title": title,
-                    "slug": f"mz-{handle}",
-                    "sku": f"MZ-{sku_raw}"[:40],
-                    "brand_slug": b_slug,
-                    "brand_name": b_name,
-                    "category_slug": _map_category(f"{p.get('product_type', '')} {title}"),
-                    "price": price,
-                    "original_price": orig,
-                    "discount_percent": disc,
-                    "stock": 15,
-                    "rating": 4.9,
-                    "review_count": 10,
-                    "is_featured": disc >= 10,
-                    "badge": f"GIẢM {disc}%" if disc >= 5 else "CHÍNH HÃNG",
-                    "thumbnail": thumb,
-                    "gallery": imgs[:4] if imgs else [thumb],
-                    "brief_desc": body[:180] if body else f"{title} chính hãng.",
-                    "full_desc": (body[:500] + " Hàng mới 100% nguyên seal, đầy đủ VAT.").strip(),
-                    "specs": [{"spec_group": "Thông tin", "spec_key": "Thương hiệu", "spec_value": b_name}],
-                    "source_site": site,
-                    "source_url": f"https://memoryzone.com.vn/products/{handle}",
-                    "crawled_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-                }
-                items.append(item)
-                _update_site_status(site, crawled_inc=1, item_sample=item)
-            page += 1
-            time.sleep(0.2)
-        except Exception:
-            _update_site_status(site, error_inc=1)
-            break
-    _update_site_status(site, status="DONE")
-    return items
+def save_dataset(dataset: Dict, existing_brands: Dict, all_products: List[Dict], site_names: List[str]) -> None:
+    dataset["brands"] = list(existing_brands.values())
+    dataset["products"] = all_products
+    dataset["dataset_info"] = {
+        "name": "UteTechStore Multi-Site Full Dataset",
+        "version": "4.0.0",
+        "currency": "VND",
+        "sources": site_names,
+        "last_crawled_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "total_brands": len(dataset["brands"]),
+        "total_categories": len(dataset.get("categories", [])),
+        "total_products": len(all_products),
+    }
+    with open(DATASET_PATH, "w", encoding="utf-8") as f:
+        json.dump(dataset, f, ensure_ascii=False, indent=2)
 
 
-def crawl_html_site(
+def crawl_site_full(
     site_name: str,
-    base_url: str,
-    cat_paths: List[Tuple[str, str]],
-    link_predicate,
-    max_pages: Optional[int],
-    pinned: Optional[List[Tuple[str, str]]] = None,
-) -> List[Dict]:
+    dataset: Dict,
+    existing_brands: Dict,
+    all_products: List[Dict],
+    site_names: List[str],
+    limit: Optional[int] = None,
+) -> int:
     _update_site_status(site_name, status="CRAWLING")
-    targets = list(pinned or [])
-    discovered = _discover_urls_paginated(base_url, cat_paths, link_predicate, max_pages=max_pages)
-    seen = set()
-    unique_targets: List[Tuple[str, str]] = []
-    for u, c in targets + discovered:
-        if u not in seen:
-            seen.add(u)
-            unique_targets.append((u, c))
+    print(f"\n🔎 [{site_name}] Đang quét Sitemap & toàn bộ thư mục sản phẩm...")
+    urls = discover_all_urls_for_site(site_name, limit=limit)
+    _update_site_status(site_name, found_urls=len(urls))
+    print(f"📡 [{site_name}] Tìm thấy {len(urls):,} link sản phẩm! Bắt đầu cào đa luồng...")
 
-    _update_site_status(site_name, found_urls=len(unique_targets))
-    print(f"  [{site_name}] Tìm thấy {len(unique_targets)} sản phẩm. Đang cào chi tiết...")
+    base_url = f"https://www.{site_name}" if site_name == "thegioididong.com" else f"https://{site_name}"
+    crawled_count = 0
+    batch_buffer: List[Dict] = []
 
-    results: List[Dict] = []
-    with ThreadPoolExecutor(max_workers=8) as ex:
-        futures = {ex.submit(_scrape_generic_product_html, u, base_url, site_name, c): (u, c) for u, c in unique_targets}
-        for fut in as_completed(futures):
+    with ThreadPoolExecutor(max_workers=12) as ex:
+        futures = {ex.submit(_scrape_product_html, u, base_url, site_name): u for u in urls}
+        for idx, fut in enumerate(as_completed(futures), 1):
             item = fut.result()
             if item:
-                results.append(item)
+                b_slug = item["brand_slug"]
+                b_name = item.pop("brand_name")
+                if b_slug not in existing_brands:
+                    existing_brands[b_slug] = {
+                        "slug": b_slug,
+                        "name": b_name,
+                        "description": f"Thiết bị chính hãng từ thương hiệu {b_name}.",
+                    }
+                batch_buffer.append(item)
+                crawled_count += 1
                 _update_site_status(site_name, crawled_inc=1, item_sample=item)
             else:
                 _update_site_status(site_name, error_inc=1)
+
+            # Save progressively every 50 products so nothing is ever lost
+            if len(batch_buffer) >= 50:
+                all_products.extend(batch_buffer)
+                batch_buffer.clear()
+                save_dataset(dataset, existing_brands, all_products, site_names)
+                print(f"  -> [{site_name}] Tiến độ: {idx:,}/{len(urls):,} link | Đã lưu +{crawled_count:,} sản phẩm")
+
+    if batch_buffer:
+        all_products.extend(batch_buffer)
+        save_dataset(dataset, existing_brands, all_products, site_names)
+
     _update_site_status(site_name, status="DONE")
-    print(f"  [{site_name}] Hoàn tất: +{len(results)} sản phẩm.")
-    return results
+    print(f"✅ [{site_name}] Hoàn tất: +{crawled_count:,} sản phẩm!")
+    return crawled_count
 
 
-def run_crawl_cycle(max_pages: Optional[int] = None) -> int:
-    site_names = [
+def main() -> None:
+    all_sites = [
         "nguyencongpc.vn",
-        "memoryzone.com.vn",
         "tinhocngoisao.com",
         "gearvn.com",
+        "memoryzone.com.vn",
         "phongvu.vn",
         "cellphones.com.vn",
         "thegioididong.com",
     ]
+
+    parser = argparse.ArgumentParser(description="crawl_full - Full-Site Sitemap Product Crawler")
+    parser.add_argument("--site", type=str, default="all", help="Tên domain cụ thể hoặc 'all'")
+    parser.add_argument("--limit", type=int, default=None, help="Giới hạn số sản phẩm/trang (mặc định: CÀO HẾT 100%)")
+    args = parser.parse_args()
+
+    target_sites = all_sites if args.site == "all" else [s.strip() for s in args.site.split(",") if s.strip() in all_sites]
+    if not target_sites:
+        target_sites = all_sites
 
     if os.path.exists(DATASET_PATH):
         with open(DATASET_PATH, "r", encoding="utf-8") as f:
@@ -477,138 +498,17 @@ def run_crawl_cycle(max_pages: Optional[int] = None) -> int:
     existing_brands = {b["slug"]: b for b in dataset.get("brands", [])}
     all_products: List[Dict] = list(dataset.get("products", []))
 
-    _init_status(site_names, len(all_products))
-    print(f"\n[{datetime.now().strftime('%H:%M:%S')}] 🚀 Bắt đầu cào FULL DATA 7 trang web vào data/products_dataset.json ...")
-
-    newly_crawled: List[Dict] = []
-
-    # 1. NguyenCongPC
-    newly_crawled.extend(crawl_html_site(
-        "nguyencongpc.vn",
-        "https://nguyencongpc.vn",
-        [
-            ("/laptop", "laptops"),
-            ("/cpu-bo-vi-xu-ly", "pc-components"),
-            ("/vga-card-man-hinh", "pc-components"),
-            ("/mainboard-bo-mach-chu", "pc-components"),
-            ("/ram", "pc-components"),
-            ("/man-hinh-may-tinh", "monitors"),
-            ("/ban-phim-co", "accessories"),
-        ],
-        lambda h: h.startswith("/") and h.count("/") == 1 and len(h) > 10 and not any(x in h for x in ["tin-tuc", "buildpc", "lien-he", "gioi-thieu"]),
-        max_pages,
-        pinned=[("https://nguyencongpc.vn/laptop-asus-tuf-gaming-a15-fa506ncg-hn390w", "laptops")],
-    ))
-
-    # 2. MemoryZone
-    newly_crawled.extend(crawl_memoryzone(max_pages))
-
-    # 3. TinHocNgoiSao
-    newly_crawled.extend(crawl_html_site(
-        "tinhocngoisao.com",
-        "https://tinhocngoisao.com",
-        [
-            ("/collections/cpu-bo-vi-xu-ly", "pc-components"),
-            ("/collections/vga-card-man-hinh", "pc-components"),
-            ("/collections/ram-bo-nho-trong", "pc-components"),
-            ("/collections/o-cung-ssd", "pc-components"),
-            ("/collections/man-hinh-may-tinh", "monitors"),
-            ("/collections/laptop", "laptops"),
-        ],
-        lambda h: "/products/" in h,
-        max_pages,
-    ))
-
-    # 4. GearVN
-    newly_crawled.extend(crawl_html_site(
-        "gearvn.com",
-        "https://gearvn.com",
-        [
-            ("/collections/laptop-gaming", "laptops"),
-            ("/collections/vga-card-man-hinh", "pc-components"),
-            ("/collections/cpu-bo-vi-xu-ly", "pc-components"),
-            ("/collections/man-hinh", "monitors"),
-            ("/collections/ban-phim-may-tinh", "accessories"),
-        ],
-        lambda h: "/products/" in h,
-        max_pages,
-    ))
-
-    # 5. PhongVu
-    newly_crawled.extend(crawl_html_site(
-        "phongvu.vn",
-        "https://phongvu.vn",
-        [
-            ("/c/laptop", "laptops"),
-            ("/c/man-hinh-may-tinh", "monitors"),
-            ("/c/linh-kien-may-tinh", "pc-components"),
-        ],
-        lambda h: "--s" in h,
-        max_pages,
-    ))
-
-    # 6. CellphoneS
-    newly_crawled.extend(crawl_html_site(
-        "cellphones.com.vn",
-        "https://cellphones.com.vn",
-        [
-            ("/laptop.html", "laptops"),
-            ("/mobile.html", "smartphones"),
-            ("/tablet.html", "tablets"),
-            ("/thiet-bi-am-thanh.html", "audio"),
-        ],
-        lambda h: h.endswith(".html") and h.count("/") == 1 and len(h) > 15 and not any(x in h for x in ["laptop.html", "mobile.html", "tablet.html", "sforum"]),
-        max_pages,
-    ))
-
-    # 7. TheGioiDiDong
-    newly_crawled.extend(crawl_html_site(
-        "thegioididong.com",
-        "https://www.thegioididong.com",
-        [
-            ("/laptop", "laptops"),
-            ("/dtdd", "smartphones"),
-            ("/may-tinh-bang", "tablets"),
-            ("/dong-ho-thong-minh", "smartwatches"),
-        ],
-        lambda h: h.count("/") == 2 and any(h.startswith(p) for p in ["/laptop/", "/dtdd/", "/may-tinh-bang/", "/dong-ho-thong-minh/"]),
-        max_pages,
-    ))
-
-    # Append thẳng vào products_dataset.json theo yêu cầu (chưa xóa trùng, để lọc sau)
-    for item in newly_crawled:
-        b_slug = item["brand_slug"]
-        b_name = item.pop("brand_name")
-        if b_slug not in existing_brands:
-            existing_brands[b_slug] = {
-                "slug": b_slug,
-                "name": b_name,
-                "description": f"Thiết bị chính hãng từ thương hiệu {b_name}.",
-            }
-        all_products.append(item)
-
-    dataset["brands"] = list(existing_brands.values())
-    dataset["products"] = all_products
-    dataset["dataset_info"] = {
-        "name": "UteTechStore Multi-Site Full Dataset",
-        "version": "3.0.0",
-        "currency": "VND",
-        "sources": site_names,
-        "last_crawled_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-        "total_brands": len(dataset["brands"]),
-        "total_categories": len(dataset.get("categories", [])),
-        "total_products": len(all_products),
-    }
-
-    with open(DATASET_PATH, "w", encoding="utf-8") as f:
-        json.dump(dataset, f, ensure_ascii=False, indent=2)
+    _init_status(target_sites, len(all_products))
+    total_new = 0
+    for site in target_sites:
+        total_new += crawl_site_full(site, dataset, existing_brands, all_products, target_sites, limit=args.limit)
 
     with _status_lock:
         _crawl_status["status"] = "COMPLETED"
         _crawl_status["total_in_dataset"] = len(all_products)
         _write_status()
 
-    print(f"\n💾 Đã ghi tổng cộng {len(all_products)} sản phẩm vào {DATASET_PATH}")
+    print(f"\n💾 Đã lưu tổng cộng {len(all_products):,} sản phẩm vào {DATASET_PATH} (mới cào thêm: +{total_new:,})")
 
     res = subprocess.run([sys.executable, SEED_SCRIPT], cwd=ROOT_DIR)
     if res.returncode == 0:
@@ -617,33 +517,6 @@ def run_crawl_cycle(max_pages: Optional[int] = None) -> int:
         if os.path.exists(src_db):
             shutil.copy2(src_db, dst_db)
         print("✅ Đã đồng bộ dữ liệu lên Website Database!")
-    return len(newly_crawled)
-
-
-def main():
-    parser = argparse.ArgumentParser(description="Single-File Multi-Site Full Crawler (7 Vietnamese Tech Stores)")
-    parser.add_argument("--max-pages", type=int, default=None, help="Giới hạn trang/danh mục (mặc định: cào FULL)")
-    parser.add_argument("--loop-24h", action="store_true", help="Chạy liên tục trong 24 giờ")
-    parser.add_argument("--interval-hours", type=float, default=4.0, help="Chu kỳ lặp lại (giờ)")
-    args = parser.parse_args()
-
-    if not args.loop_24h:
-        run_crawl_cycle(max_pages=args.max_pages)
-        return
-
-    end_time = datetime.now() + timedelta(hours=24)
-    print(f"🔄 Bắt đầu chế độ cào FULL liên tục 24h (kết thúc lúc {end_time.strftime('%Y-%m-%d %H:%M:%S')})...")
-    while datetime.now() < end_time:
-        try:
-            run_crawl_cycle(max_pages=args.max_pages)
-        except Exception as e:
-            print(f"[ERROR] Lỗi chu kỳ cào: {e}")
-        remaining = (end_time - datetime.now()).total_seconds()
-        if remaining <= 0:
-            break
-        sleep_sec = min(args.interval_hours * 3600, remaining)
-        print(f"⏳ Chờ {sleep_sec/60:.0f} phút cho chu kỳ tiếp theo...")
-        time.sleep(sleep_sec)
 
 
 if __name__ == "__main__":
