@@ -1,0 +1,1401 @@
+{
+  "dataset_info": {
+    "name": "UteTechStore Official Electronics Catalog Dataset",
+    "version": "1.0.0",
+    "currency": "VND",
+    "total_brands": 12,
+    "total_categories": 10,
+    "total_products": 29
+  },
+  "brands": [
+    {
+      "slug": "apple",
+      "name": "Apple",
+      "description": "Tập đoàn công nghệ hàng đầu thế giới với hệ sinh thái iPhone, Mac, iPad và vi xử lý Apple Silicon."
+    },
+    {
+      "slug": "nvidia",
+      "name": "NVIDIA",
+      "description": "Tập đoàn điện toán tối thượng và trí tuệ nhân tạo toàn cầu, chủ nhân dòng GPU GeForce RTX và vi máy tính Jetson."
+    },
+    {
+      "slug": "sony",
+      "name": "Sony",
+      "description": "Thương hiệu điện tử Nhật Bản huyền thoại với chuẩn âm thanh Hi-Res, máy chơi game PlayStation và cảm biến máy ảnh."
+    },
+    {
+      "slug": "samsung",
+      "name": "Samsung",
+      "description": "Tập đoàn công nghệ số một Hàn Quốc với dòng smartphone Galaxy Ultra, màn hình OLED và giải pháp lưu trữ."
+    },
+    {
+      "slug": "dell",
+      "name": "Dell Technologies",
+      "description": "Nhà sản xuất máy trạm và máy tính xách tay doanh nhân cao cấp Dell XPS và màn hình đồ họa UltraSharp."
+    },
+    {
+      "slug": "asus",
+      "name": "ASUS ROG & ProArt",
+      "description": "Thương hiệu phần cứng máy tính gaming và sáng tạo nghệ thuật đồ họa hàng đầu thế giới."
+    },
+    {
+      "slug": "lenovo",
+      "name": "Lenovo ThinkPad",
+      "description": "Dòng máy tính xách tay văn phòng và máy trạm di động siêu bền bỉ chuẩn quân đội."
+    },
+    {
+      "slug": "google",
+      "name": "Google Pixel",
+      "description": "Dòng điện thoại thông minh thuần Android và trí tuệ nhân tạo Gemini tích hợp sâu."
+    },
+    {
+      "slug": "bang-olufsen",
+      "name": "Bang & Olufsen",
+      "description": "Thương hiệu âm thanh xa xỉ Đan Mạch với thiết kế nhôm nguyên khối và chất âm acoustic chuẩn phòng thu."
+    },
+    {
+      "slug": "nintendo",
+      "name": "Nintendo",
+      "description": "Biểu tượng máy chơi game gia đình và thiết bị giải trí tương tác toàn cầu từ Kyoto, Nhật Bản."
+    },
+    {
+      "slug": "logitech-keychron",
+      "name": "Logitech & Keychron",
+      "description": "Thương hiệu thiết bị ngoại vi, bàn phím cơ nhôm CNC và chuột công thái học cao cấp."
+    },
+    {
+      "slug": "titan-synergy",
+      "name": "Titan Synergy Studio",
+      "description": "Giải pháp phần cứng tích hợp độc quyền kết hợp giữa di động cao cấp và trạm xử lý AI."
+    }
+  ],
+  "categories": [
+    {
+      "slug": "laptops",
+      "name": "Máy Tính Xách Tay (Laptops & MacBooks)",
+      "description": "MacBook Pro, Dell XPS, ASUS ROG, ThinkPad cho lập trình và đồ họa chuyên nghiệp."
+    },
+    {
+      "slug": "smartphones",
+      "name": "Điện Thoại Di Động Flagship",
+      "description": "iPhone 16 Pro Max, Samsung Galaxy S24 Ultra, Google Pixel với camera điện ảnh."
+    },
+    {
+      "slug": "tablets",
+      "name": "Máy Tính Bảng (Tablets & iPads)",
+      "description": "iPad Pro M4 Tandem OLED, Galaxy Tab S9 Ultra phục vụ vẽ phác thảo và đa nhiệm."
+    },
+    {
+      "slug": "audio",
+      "name": "Thiết Bị Âm Thanh & Tai Nghe Hi-Fi",
+      "description": "AirPods Max, Sony WH-1000XM5, Bang & Olufsen với khả năng chống ồn chủ động cao cấp."
+    },
+    {
+      "slug": "smartwatches",
+      "name": "Đồng Hồ Thông Minh & Wearables",
+      "description": "Apple Watch Ultra 2, Galaxy Watch, Garmin đo lường thể thao và sức khỏe chuyên sâu."
+    },
+    {
+      "slug": "monitors",
+      "name": "Màn Hình Đồ Họa & Gaming",
+      "description": "Apple Studio Display 5K, Dell UltraSharp 6K, LG OLED 4K chuẩn màu thiết kế."
+    },
+    {
+      "slug": "pc-components",
+      "name": "Linh Kiện Máy Tính & AI Trạm",
+      "description": "NVIDIA RTX 5090/4090, CPU Intel Core Ultra, AMD Ryzen 9, Jetson Orin AI Edge."
+    },
+    {
+      "slug": "consoles",
+      "name": "Máy Chơi Game & Thiết Bị Giải Trí",
+      "description": "PlayStation 5 Pro, Nintendo Switch OLED, Steam Deck cho trải nghiệm giải trí hoàn hảo."
+    },
+    {
+      "slug": "accessories",
+      "name": "Phụ Kiện Điện Tử Cao Cấp",
+      "description": "Cáp Thunderbolt 5 Pro, sạc nhanh GaN 240W, bàn phím cơ nhôm CNC và chuột không dây."
+    },
+    {
+      "slug": "bundles",
+      "name": "Gói Giải Pháp Sáng Tạo & AI",
+      "description": "Combo phần cứng tối ưu hóa công việc giữa điện thoại flagship và card đồ họa máy trạm."
+    }
+  ],
+  "products": [
+    {
+      "title": "Apple MacBook Pro 16\" M4 Max (48GB Unified RAM, 1TB SSD, Space Black)",
+      "slug": "macbook-pro-16-m4-max-48gb-1tb-space-black",
+      "sku": "APL-MBP16-M4MAX-48G",
+      "brand_slug": "apple",
+      "category_slug": "laptops",
+      "price": 89990000,
+      "original_price": 94990000,
+      "discount_percent": 5,
+      "stock": 12,
+      "rating": 4.98,
+      "review_count": 86,
+      "is_featured": true,
+      "badge": "APPLE M4 MAX",
+      "thumbnail": "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=800&auto=format&fit=crop&q=80",
+      "gallery": [
+        "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=800&auto=format&fit=crop&q=80",
+        "https://images.unsplash.com/photo-1611186871348-b1ce696e52c9?w=800&auto=format&fit=crop&q=80"
+      ],
+      "brief_desc": "Chip Apple M4 Max 16-core CPU và 40-core GPU, Màn hình 16.2\" Liquid Retina XDR 120Hz ProMotion độ sáng 1600 nits, Thời lượng pin 24 giờ liên tục.",
+      "full_desc": "MacBook Pro 16 inch với chip M4 Max là cỗ máy điện toán xách tay mạnh mẽ nhất dành cho nhà phát triển phần mềm, đạo diễn dựng phim 8K và kỹ sư huấn luyện mô hình học máy. Vỏ nhôm nguyên khối Space Black anode hóa chống bám vân tay.",
+      "specs": [
+        {
+          "spec_group": "Hiệu Năng",
+          "spec_key": "Vi xử lý",
+          "spec_value": "Apple M4 Max (16 nhân CPU, 40 nhân GPU, 16 nhân Neural Engine)"
+        },
+        {
+          "spec_group": "Bộ Nhớ",
+          "spec_key": "Unified Memory",
+          "spec_value": "48GB bộ nhớ thống nhất tốc độ 546GB/s"
+        },
+        {
+          "spec_group": "Lưu Trữ",
+          "spec_key": "Dung lượng ổ cứng",
+          "spec_value": "1TB SSD NVMe tốc độ 7.4 GB/s"
+        },
+        {
+          "spec_group": "Màn Hình",
+          "spec_key": "Kích thước & Tấm nền",
+          "spec_value": "16.2 inch Liquid Retina XDR (3456 x 2234), 120Hz ProMotion"
+        },
+        {
+          "spec_group": "Cổng Kết Nối",
+          "spec_key": "Giao tiếp",
+          "spec_value": "3x Thunderbolt 5 (120Gbps), HDMI 2.1 8K, Khe thẻ SDXC, MagSafe 3"
+        }
+      ]
+    },
+    {
+      "title": "Apple MacBook Air 15\" M3 (16GB RAM, 512GB SSD, Midnight)",
+      "slug": "macbook-air-15-m3-16gb-512gb-midnight",
+      "sku": "APL-MBA15-M3-16G",
+      "brand_slug": "apple",
+      "category_slug": "laptops",
+      "price": 37990000,
+      "original_price": 40990000,
+      "discount_percent": 7,
+      "stock": 20,
+      "rating": 4.92,
+      "review_count": 115,
+      "is_featured": false,
+      "badge": "MỎNG NHẸ 11.5MM",
+      "thumbnail": "https://images.unsplash.com/photo-1611186871348-b1ce696e52c9?w=800&auto=format&fit=crop&q=80",
+      "gallery": [
+        "https://images.unsplash.com/photo-1611186871348-b1ce696e52c9?w=800&auto=format&fit=crop&q=80"
+      ],
+      "brief_desc": "Mỏng nhẹ chỉ 11.5mm, Chip Apple M3 tiến trình 3nm, Màn hình Liquid Retina 15.3 inch 500 nits, Thiết kế không quạt tản nhiệt hoàn toàn yên tĩnh.",
+      "full_desc": "MacBook Air 15 inch M3 mang đến không gian làm việc rộng rãi trong thân hình siêu mỏng. Hỗ trợ xuất 2 màn hình ngoài khi gập máy, âm thanh 6 loa vòm Spatial Audio và thời lượng pin ấn tượng lên tới 18 tiếng. Sản phẩm sở hữu cấu hình nổi bật: Mỏng nhẹ chỉ 11.5mm, Chip Apple M3 tiến trình 3nm, Màn hình Liquid Retina 15.3 inch 500 nits, Thiết kế không quạt tản nhiệt hoàn toàn yên tĩnh. Thiết bị được phân phối chính hãng nguyên seal, đầy đủ hóa đơn VAT, hỗ trợ bảo hành 1 đổi 1 trong 30 ngày đầu nếu phát sinh lỗi từ nhà sản xuất.",
+      "specs": [
+        {
+          "spec_group": "Hiệu Năng",
+          "spec_key": "Vi xử lý",
+          "spec_value": "Apple M3 (8 nhân CPU, 10 nhân GPU)"
+        },
+        {
+          "spec_group": "Bộ Nhớ",
+          "spec_key": "RAM",
+          "spec_value": "16GB Unified Memory"
+        },
+        {
+          "spec_group": "Lưu Trữ",
+          "spec_key": "SSD",
+          "spec_value": "512GB NVMe siêu tốc"
+        },
+        {
+          "spec_group": "Màn Hình",
+          "spec_key": "Hiển thị",
+          "spec_value": "15.3 inch Liquid Retina 2880 x 1864, True Tone"
+        },
+        {
+          "spec_group": "Trọng Lượng",
+          "spec_key": "Khối lượng",
+          "spec_value": "1.51 kg"
+        }
+      ]
+    },
+    {
+      "title": "Dell XPS 16 9640 (Intel Core Ultra 9 185H, RTX 4070 8GB, 32GB RAM, 4K+ OLED Touch)",
+      "slug": "dell-xps-16-9640-core-ultra-9-rtx-4070-oled",
+      "sku": "DEL-XPS16-U9-4070",
+      "brand_slug": "dell",
+      "category_slug": "laptops",
+      "price": 78990000,
+      "original_price": 84990000,
+      "discount_percent": 7,
+      "stock": 8,
+      "rating": 4.95,
+      "review_count": 48,
+      "is_featured": true,
+      "badge": "CHUẨN DOANH NHÂN",
+      "thumbnail": "https://images.unsplash.com/photo-1593642632823-8f785ba67e45?w=800&auto=format&fit=crop&q=80",
+      "gallery": [
+        "https://images.unsplash.com/photo-1593642632823-8f785ba67e45?w=800&auto=format&fit=crop&q=80"
+      ],
+      "brief_desc": "Khung nhôm CNC gia công tinh xảo, Mặt kính Gorilla Glass Victus cảm ứng xúc giác liền mạch, Màn hình 4K+ OLED 120Hz 100% DCI-P3, GPU NVIDIA RTX 4070 Studio.",
+      "full_desc": "Kiệt tác thiết kế laptop Windows tối giản và sang trọng nhất hiện nay. Hàng phím chức năng cảm ứng vô hình và touchpad tích hợp rung haptic trên mặt kính phẳng tuyệt đối. Sản phẩm sở hữu cấu hình nổi bật: Khung nhôm CNC gia công tinh xảo, Mặt kính Gorilla Glass Victus cảm ứng xúc giác liền mạch, Màn hình 4K+ OLED 120Hz 100% DCI-P3, GPU NVIDIA RTX 4070 Studio. Thiết bị được phân phối chính hãng nguyên seal, đầy đủ hóa đơn VAT, hỗ trợ bảo hành 1 đổi 1 trong 30 ngày đầu nếu phát sinh lỗi từ nhà sản xuất.",
+      "specs": [
+        {
+          "spec_group": "Hiệu Năng",
+          "spec_key": "Bộ xử lý CPU",
+          "spec_value": "Intel Core Ultra 9 185H (16 nhân 22 luồng, NPU AI tích hợp)"
+        },
+        {
+          "spec_group": "Đồ Họa",
+          "spec_key": "Card đồ họa rời",
+          "spec_value": "NVIDIA GeForce RTX 4070 8GB GDDR6 (NVIDIA Studio Drivers)"
+        },
+        {
+          "spec_group": "Bộ Nhớ",
+          "spec_key": "RAM & SSD",
+          "spec_value": "32GB LPDDR5x 7467MHz + 1TB PCIe Gen 4 SSD"
+        },
+        {
+          "spec_group": "Màn Hình",
+          "spec_key": "Tấm nền",
+          "spec_value": "16.3\" 4K+ OLED (3840 x 2400) Touch, 120Hz, 100% DCI-P3"
+        },
+        {
+          "spec_group": "Chất Liệu",
+          "spec_key": "Khung máy",
+          "spec_value": "Nhôm Platinum gia công CNC nguyên khối"
+        }
+      ]
+    },
+    {
+      "title": "ASUS ROG Zephyrus G16 (Core Ultra 9 185H, RTX 4080 12GB, 32GB RAM, ROG Nebula OLED 240Hz)",
+      "slug": "asus-rog-zephyrus-g16-rtx-4080-nebula-oled",
+      "sku": "ASU-ROG-G16-4080",
+      "brand_slug": "asus",
+      "category_slug": "laptops",
+      "price": 74990000,
+      "original_price": 79990000,
+      "discount_percent": 6,
+      "stock": 10,
+      "rating": 4.96,
+      "review_count": 62,
+      "is_featured": false,
+      "badge": "OLED 240HZ 0.2MS",
+      "thumbnail": "https://images.unsplash.com/photo-1544717305-2782549b5136?w=800&auto=format&fit=crop&q=80",
+      "gallery": [
+        "https://images.unsplash.com/photo-1544717305-2782549b5136?w=800&auto=format&fit=crop&q=80"
+      ],
+      "brief_desc": "Khung nhôm CNC siêu mỏng chỉ 1.49cm, Trọng lượng 1.85kg, Dải đèn Slash Lighting tinh tế, Màn hình OLED 2.5K 240Hz chuẩn G-Sync và VESA DisplayHDR True Black 500.",
+      "full_desc": "Chiếc laptop kết hợp hoàn hảo giữa độ mỏng nhẹ thanh lịch của ultrabook cao cấp và sức mạnh xử lý đồ họa khủng của dòng gaming đầu bảng. Sản phẩm sở hữu cấu hình nổi bật: Khung nhôm CNC siêu mỏng chỉ 1.49cm, Trọng lượng 1.85kg, Dải đèn Slash Lighting tinh tế, Màn hình OLED 2.5K 240Hz chuẩn G-Sync và VESA DisplayHDR True Black 500. Thiết bị được phân phối chính hãng nguyên seal, đầy đủ hóa đơn VAT, hỗ trợ bảo hành 1 đổi 1 trong 30 ngày đầu nếu phát sinh lỗi từ nhà sản xuất.",
+      "specs": [
+        {
+          "spec_group": "CPU & GPU",
+          "spec_key": "Cấu hình chính",
+          "spec_value": "Intel Core Ultra 9 185H + NVIDIA RTX 4080 12GB GDDR6"
+        },
+        {
+          "spec_group": "Bộ Nhớ",
+          "spec_key": "RAM & SSD",
+          "spec_value": "32GB LPDDR5X-7467 + 2TB NVMe M.2 Gen4"
+        },
+        {
+          "spec_group": "Màn Hình",
+          "spec_key": "ROG Nebula OLED",
+          "spec_value": "16 inch 2.5K (2560 x 1600) OLED 240Hz 0.2ms, G-Sync"
+        },
+        {
+          "spec_group": "Tản Nhiệt",
+          "spec_key": "Công nghệ",
+          "spec_value": "Buồng hơi Vapor Chamber + Kim loại lỏng Thermal Grizzly"
+        }
+      ]
+    },
+    {
+      "title": "Lenovo ThinkPad X1 Carbon Gen 12 (Core Ultra 7 155H, 32GB RAM, 1TB SSD, 2.8K OLED)",
+      "slug": "lenovo-thinkpad-x1-carbon-gen-12-oled",
+      "sku": "LEN-X1C12-U7-OLED",
+      "brand_slug": "lenovo",
+      "category_slug": "laptops",
+      "price": 54990000,
+      "original_price": 59990000,
+      "discount_percent": 8,
+      "stock": 15,
+      "rating": 4.94,
+      "review_count": 73,
+      "is_featured": false,
+      "badge": "SIÊU BỀN MIL-STD 810H",
+      "thumbnail": "https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?w=800&auto=format&fit=crop&q=80",
+      "gallery": [
+        "https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?w=800&auto=format&fit=crop&q=80"
+      ],
+      "brief_desc": "Trọng lượng chỉ 1.09kg chế tác từ sợi carbon tái chế và magie, Bàn phím ThinkPad huyền thoại với nút TrackPoint biểu tượng, Màn hình 14\" 2.8K OLED 120Hz.",
+      "full_desc": "Chuẩn mực laptop doanh nhân toàn cầu qua nhiều thập kỷ. Độ bền đạt tiêu chuẩn quân sự Hoa Kỳ MIL-STD 810H, tích hợp chip bảo mật TPM 2.0 và nhận diện khuôn mặt IR Camera. Sản phẩm sở hữu cấu hình nổi bật: Trọng lượng chỉ 1.09kg chế tác từ sợi carbon tái chế và magie, Bàn phím ThinkPad huyền thoại với nút TrackPoint biểu tượng, Màn hình 14\" 2.8K OLED 120Hz. Thiết bị được phân phối chính hãng nguyên seal, đầy đủ hóa đơn VAT, hỗ trợ bảo hành 1 đổi 1 trong 30 ngày đầu nếu phát sinh lỗi từ nhà sản xuất.",
+      "specs": [
+        {
+          "spec_group": "Hiệu Năng",
+          "spec_key": "Vi xử lý",
+          "spec_value": "Intel Core Ultra 7 155H 16 nhân, Intel Arc Graphics"
+        },
+        {
+          "spec_group": "Trọng Lượng",
+          "spec_key": "Khối lượng thân máy",
+          "spec_value": "1.09 kg (2.42 lbs)"
+        },
+        {
+          "spec_group": "Màn Hình",
+          "spec_key": "Hiển thị",
+          "spec_value": "14 inch 2.8K (2880 x 1800) OLED, 120Hz, DisplayHDR 500"
+        },
+        {
+          "spec_group": "Bảo Mật",
+          "spec_key": "Security",
+          "spec_value": "ThinkShield, Vân tay sinh trắc học, Cần gạt camera vật lý"
+        }
+      ]
+    },
+    {
+      "title": "iPhone 16 Pro Max 1TB Titan Sa Mạc (Desert Titanium)",
+      "slug": "iphone-16-pro-max-1tb-desert-titanium",
+      "sku": "APL-IP16PM-1TB-DES",
+      "brand_slug": "apple",
+      "category_slug": "smartphones",
+      "price": 46990000,
+      "original_price": 49990000,
+      "discount_percent": 6,
+      "stock": 25,
+      "rating": 4.98,
+      "review_count": 210,
+      "is_featured": true,
+      "badge": "FLAGSHIP 2026",
+      "thumbnail": "https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=800&auto=format&fit=crop&q=80",
+      "gallery": [
+        "https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=800&auto=format&fit=crop&q=80",
+        "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?w=800&auto=format&fit=crop&q=80"
+      ],
+      "brief_desc": "Màn hình 6.9\" Super Retina XDR ProMotion 120Hz, Chip A18 Pro 3nm, Cụm 3 camera Fusion 48MP zoom quang 5x tetraprism, Quay 4K 120fps Dolby Vision Apple Log.",
+      "full_desc": "iPhone 16 Pro Max được chế tác từ Titanium Cấp 5 siêu bền và nhẹ, với viền màn hình mỏng nhất từng có. Nút Camera Control thế hệ mới hỗ trợ truy cập nhanh công cụ chụp và quay phim. Sản phẩm sở hữu cấu hình nổi bật: Màn hình 6.9\" Super Retina XDR ProMotion 120Hz, Chip A18 Pro 3nm, Cụm 3 camera Fusion 48MP zoom quang 5x tetraprism, Quay 4K 120fps Dolby Vision Apple Log. Thiết bị được phân phối chính hãng nguyên seal, đầy đủ hóa đơn VAT, hỗ trợ bảo hành 1 đổi 1 trong 30 ngày đầu nếu phát sinh lỗi từ nhà sản xuất.",
+      "specs": [
+        {
+          "spec_group": "Hiệu Năng",
+          "spec_key": "Chipset",
+          "spec_value": "Apple A18 Pro (6 nhân CPU, 6 nhân GPU, 16 nhân NPU)"
+        },
+        {
+          "spec_group": "Bộ Nhớ",
+          "spec_key": "Dung lượng lưu trữ",
+          "spec_value": "1TB NVMe siêu tốc"
+        },
+        {
+          "spec_group": "Màn Hình",
+          "spec_key": "Kích thước & Công nghệ",
+          "spec_value": "6.9 inch Super Retina XDR OLED, 120Hz ProMotion"
+        },
+        {
+          "spec_group": "Camera",
+          "spec_key": "Quay phim điện ảnh",
+          "spec_value": "4K 120fps ProRes, Apple Log, Cảm biến Fusion 48MP"
+        },
+        {
+          "spec_group": "Kết Nối",
+          "spec_key": "Chuẩn sạc & Dữ liệu",
+          "spec_value": "USB-C 3.2 Gen 2 (10Gbps), Wi-Fi 7, MagSafe 25W"
+        }
+      ]
+    },
+    {
+      "title": "Samsung Galaxy S24 Ultra 512GB Titanium Gray",
+      "slug": "samsung-galaxy-s24-ultra-512gb-titanium-gray",
+      "sku": "SAM-S24U-512G-GRY",
+      "brand_slug": "samsung",
+      "category_slug": "smartphones",
+      "price": 33990000,
+      "original_price": 37490000,
+      "discount_percent": 9,
+      "stock": 18,
+      "rating": 4.93,
+      "review_count": 140,
+      "is_featured": true,
+      "badge": "GALAXY AI & S-PEN",
+      "thumbnail": "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=800&auto=format&fit=crop&q=80",
+      "gallery": [
+        "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=800&auto=format&fit=crop&q=80"
+      ],
+      "brief_desc": "Khung viền Titanium cao cấp, Bút S-Pen tích hợp trong thân máy, Màn hình phẳng 6.8\" Dynamic AMOLED 2X chống chói Corning Gorilla Armor, Camera 200MP zoom 100x Space Zoom.",
+      "full_desc": "Smartphone Android đầu bảng tích hợp bộ công cụ trí tuệ nhân tạo Galaxy AI: Khoanh tròn để tìm kiếm (Circle to Search), Phiên dịch cuộc gọi trực tiếp hai chiều và Chỉnh sửa ảnh thông minh Generative Edit. Sản phẩm sở hữu cấu hình nổi bật: Khung viền Titanium cao cấp, Bút S-Pen tích hợp trong thân máy, Màn hình phẳng 6.8\" Dynamic AMOLED 2X chống chói Corning Gorilla Armor, Camera 200MP zoom 100x Space Zoom. Thiết bị được phân phối chính hãng nguyên seal, đầy đủ hóa đơn VAT, hỗ trợ bảo hành 1 đổi 1 trong 30 ngày đầu nếu phát sinh lỗi từ nhà sản xuất.",
+      "specs": [
+        {
+          "spec_group": "Hiệu Năng",
+          "spec_key": "Vi xử lý",
+          "spec_value": "Snapdragon 8 Gen 3 for Galaxy (4nm)"
+        },
+        {
+          "spec_group": "Bộ Nhớ",
+          "spec_key": "RAM & ROM",
+          "spec_value": "12GB RAM LPDDR5X + 512GB UFS 4.0"
+        },
+        {
+          "spec_group": "Màn Hình",
+          "spec_key": "Tấm nền",
+          "spec_value": "6.8\" QHD+ Dynamic AMOLED 2X, 1-120Hz, 2600 nits, Kính chống lóa"
+        },
+        {
+          "spec_group": "Camera",
+          "spec_key": "Hệ thống ống kính",
+          "spec_value": "200MP Wide + 50MP 5x Periscope + 10MP 3x + 12MP Ultra-wide"
+        },
+        {
+          "spec_group": "Pin & Sạc",
+          "spec_key": "Dung lượng pin",
+          "spec_value": "5,000 mAh sạc nhanh 45W có dây, 15W không dây"
+        }
+      ]
+    },
+    {
+      "title": "Google Pixel 9 Pro XL 256GB Obsidian",
+      "slug": "google-pixel-9-pro-xl-256gb-obsidian",
+      "sku": "GGL-PIX9PXL-256G",
+      "brand_slug": "google",
+      "category_slug": "smartphones",
+      "price": 28990000,
+      "original_price": 31990000,
+      "discount_percent": 9,
+      "stock": 14,
+      "rating": 4.91,
+      "review_count": 68,
+      "is_featured": false,
+      "badge": "GEMINI NANO AI",
+      "thumbnail": "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop&q=80",
+      "gallery": [
+        "https://images.unsplash.com/photo-1598327105666-5b89351aff97?w=800&auto=format&fit=crop&q=80"
+      ],
+      "brief_desc": "Chip Google Tensor G4 tối ưu riêng cho mô hình Gemini Nano đa phương thức, Màn hình Super Actua OLED 6.8\" 3000 nits sáng nhất thế giới smartphone, Thuật toán nhiếp ảnh điện toán số 1.",
+      "full_desc": "Thiết kế thanh camera ngang biểu tượng bằng kim loại nhám sang trọng. Cập nhật phần mềm hệ điều hành Android thuần khiết trực tiếp từ Google trong suốt 7 năm liên tục. Sản phẩm sở hữu cấu hình nổi bật: Chip Google Tensor G4 tối ưu riêng cho mô hình Gemini Nano đa phương thức, Màn hình Super Actua OLED 6.8\" 3000 nits sáng nhất thế giới smartphone, Thuật toán nhiếp ảnh điện toán số 1. Thiết bị được phân phối chính hãng nguyên seal, đầy đủ hóa đơn VAT, hỗ trợ bảo hành 1 đổi 1 trong 30 ngày đầu nếu phát sinh lỗi từ nhà sản xuất.",
+      "specs": [
+        {
+          "spec_group": "Chipset",
+          "spec_key": "Vi xử lý AI",
+          "spec_value": "Google Tensor G4 + Đồng vi xử lý bảo mật Titan M2"
+        },
+        {
+          "spec_group": "Bộ Nhớ",
+          "spec_key": "RAM & Bộ nhớ",
+          "spec_value": "16GB RAM + 256GB NVMe"
+        },
+        {
+          "spec_group": "Màn Hình",
+          "spec_key": "Super Actua",
+          "spec_value": "6.8\" LTPO OLED (1344 x 2992), 1-120Hz, 3000 nits Peak"
+        },
+        {
+          "spec_group": "Nhiếp Ảnh",
+          "spec_key": "Camera sau",
+          "spec_value": "50MP Octa PD Main + 48MP Quad PD Ultra-wide + 48MP 5x Telephoto"
+        },
+        {
+          "spec_group": "Hệ Điều Hành",
+          "spec_key": "Hỗ trợ phần mềm",
+          "spec_value": "7 năm nâng cấp Android OS, bảo mật và Pixel Drop"
+        }
+      ]
+    },
+    {
+      "title": "Sony Xperia 1 VI (12GB RAM, 512GB, Khaki Green, Âm Thanh Hi-Res 3.5mm)",
+      "slug": "sony-xperia-1-vi-512gb-khaki-green",
+      "sku": "SNY-XP1VI-512G-GRN",
+      "brand_slug": "sony",
+      "category_slug": "smartphones",
+      "price": 31990000,
+      "original_price": 34990000,
+      "discount_percent": 8,
+      "stock": 11,
+      "rating": 4.89,
+      "review_count": 42,
+      "is_featured": false,
+      "badge": "ỐNG KÍNH QUANG HỌC ZEISS",
+      "thumbnail": "https://images.unsplash.com/photo-1511707171634-5f897ff02560?w=800&auto=format&fit=crop&q=80",
+      "gallery": [
+        "https://images.unsplash.com/photo-1511707171634-5f897ff02560?w=800&auto=format&fit=crop&q=80"
+      ],
+      "brief_desc": "Ống kính quang học zoom liên tục 85-170mm chuẩn máy ảnh Alpha, Cổng tai nghe 3.5mm Hi-Res Audio mạ vàng, Màn hình OLED tỷ lệ 19.5:9 Powered by BRAVIA.",
+      "full_desc": "Sản phẩm điện thoại dành riêng cho nhiếp ảnh gia và người đam mê âm thanh audiophile. Tích hợp nút cứng chụp ảnh 2 nấc chuyên dụng và cảm biến Exmor T for mobile 2 tầng bóng bán dẫn. Sản phẩm sở hữu cấu hình nổi bật: Ống kính quang học zoom liên tục 85-170mm chuẩn máy ảnh Alpha, Cổng tai nghe 3.5mm Hi-Res Audio mạ vàng, Màn hình OLED tỷ lệ 19.5:9 Powered by BRAVIA. Thiết bị được phân phối chính hãng nguyên seal, đầy đủ hóa đơn VAT, hỗ trợ bảo hành 1 đổi 1 trong 30 ngày đầu nếu phát sinh lỗi từ nhà sản xuất.",
+      "specs": [
+        {
+          "spec_group": "Ống Kính",
+          "spec_key": "Hệ thống zoom",
+          "spec_value": "85mm - 170mm Optical Telephoto Lens chuẩn ZEISS T*"
+        },
+        {
+          "spec_group": "Âm Thanh",
+          "spec_key": "Chuẩn giải mã",
+          "spec_value": "Hi-Res Audio, LDAC, DSEE Ultimate, Giắc 3.5mm analog"
+        },
+        {
+          "spec_group": "Màn Hình",
+          "spec_key": "BRAVIA OLED",
+          "spec_value": "6.5\" FHD+ LTPO 1-120Hz, tỷ lệ 19.5:9 Sunlight Vision"
+        },
+        {
+          "spec_group": "Hiệu Năng",
+          "spec_key": "Cấu hình",
+          "spec_value": "Snapdragon 8 Gen 3, 12GB RAM, 512GB, hỗ trợ thẻ MicroSD 1.5TB"
+        }
+      ]
+    },
+    {
+      "title": "Apple iPad Pro 13\" M4 Ultra Retina Tandem OLED (512GB, Wi-Fi, Space Black)",
+      "slug": "ipad-pro-13-m4-tandem-oled-512gb-space-black",
+      "sku": "APL-IPP13-M4-512G",
+      "brand_slug": "apple",
+      "category_slug": "tablets",
+      "price": 38990000,
+      "original_price": 41990000,
+      "discount_percent": 7,
+      "stock": 16,
+      "rating": 4.97,
+      "review_count": 94,
+      "is_featured": true,
+      "badge": "TANDEM OLED 5.1MM",
+      "thumbnail": "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?w=800&auto=format&fit=crop&q=80",
+      "gallery": [
+        "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?w=800&auto=format&fit=crop&q=80"
+      ],
+      "brief_desc": "Độ mỏng kỷ lục 5.1mm mỏng nhất lịch sử Apple, Chip Apple M4 thế hệ mới 38 TOPS, Màn hình Ultra Retina XDR Tandem OLED 2 lớp phát xạ sáng 1000 nits toàn màn hình.",
+      "full_desc": "Đỉnh cao máy tính bảng sáng tạo. Tương thích hoàn hảo với bút cảm ứng Apple Pencil Pro hỗ trợ xoay thân bút cảm ứng xúc giác (Barrel Roll) và bàn phím Magic Keyboard nhôm nguyên khối. Sản phẩm sở hữu cấu hình nổi bật: Độ mỏng kỷ lục 5.1mm mỏng nhất lịch sử Apple, Chip Apple M4 thế hệ mới 38 TOPS, Màn hình Ultra Retina XDR Tandem OLED 2 lớp phát xạ sáng 1000 nits toàn màn hình. Thiết bị được phân phối chính hãng nguyên seal, đầy đủ hóa đơn VAT, hỗ trợ bảo hành 1 đổi 1 trong 30 ngày đầu nếu phát sinh lỗi từ nhà sản xuất.",
+      "specs": [
+        {
+          "spec_group": "Độ Mỏng & Trọng Lượng",
+          "spec_key": "Kích thước",
+          "spec_value": "Dày 5.1 mm, Nặng 579g"
+        },
+        {
+          "spec_group": "Vi Xử Lý",
+          "spec_key": "Chipset",
+          "spec_value": "Apple M4 (9-core CPU, 10-core GPU, 16-core NPU 38 TOPS)"
+        },
+        {
+          "spec_group": "Màn Hình",
+          "spec_key": "Tấm nền đột phá",
+          "spec_value": "13 inch Tandem OLED (2752 x 2064), 120Hz ProMotion"
+        },
+        {
+          "spec_group": "Phụ Kiện Hỗ Trợ",
+          "spec_key": "Giao tiếp",
+          "spec_value": "Apple Pencil Pro, Magic Keyboard 2024, Thunderbolt 3"
+        }
+      ]
+    },
+    {
+      "title": "Samsung Galaxy Tab S9 Ultra 512GB (Màn hình 14.6\" Dynamic AMOLED 2X, S-Pen)",
+      "slug": "samsung-galaxy-tab-s9-ultra-512gb",
+      "sku": "SAM-TABS9U-512G",
+      "brand_slug": "samsung",
+      "category_slug": "tablets",
+      "price": 27990000,
+      "original_price": 31990000,
+      "discount_percent": 12,
+      "stock": 12,
+      "rating": 4.91,
+      "review_count": 55,
+      "is_featured": false,
+      "badge": "KHÁNG NƯỚC IP68 14.6\"",
+      "thumbnail": "https://images.unsplash.com/photo-1589739900243-4b52cd9b104e?w=800&auto=format&fit=crop&q=80",
+      "gallery": [
+        "https://images.unsplash.com/photo-1589739900243-4b52cd9b104e?w=800&auto=format&fit=crop&q=80"
+      ],
+      "brief_desc": "Màn hình khổng lồ 14.6 inch viền siêu mỏng, Chuẩn kháng nước kháng bụi IP68 toàn diện cho cả thân máy và bút S-Pen, Chế độ máy tính để bàn Samsung DeX.",
+      "full_desc": "Thay thế trọn vẹn màn hình phụ di động hoặc laptop văn phòng khi kết hợp bao da bàn phím. Đa nhiệm mở cùng lúc 3 cửa sổ ứng dụng độc lập với độ mượt mà tuyệt hảo. Sản phẩm sở hữu cấu hình nổi bật: Màn hình khổng lồ 14.6 inch viền siêu mỏng, Chuẩn kháng nước kháng bụi IP68 toàn diện cho cả thân máy và bút S-Pen, Chế độ máy tính để bàn Samsung DeX. Thiết bị được phân phối chính hãng nguyên seal, đầy đủ hóa đơn VAT, hỗ trợ bảo hành 1 đổi 1 trong 30 ngày đầu nếu phát sinh lỗi từ nhà sản xuất.",
+      "specs": [
+        {
+          "spec_group": "Màn Hình",
+          "spec_key": "Kích thước khổng lồ",
+          "spec_value": "14.6 inch Dynamic AMOLED 2X 120Hz (2960 x 1848)"
+        },
+        {
+          "spec_group": "Cấu Hình",
+          "spec_key": "Chip & Bộ nhớ",
+          "spec_value": "Snapdragon 8 Gen 2 for Galaxy, 12GB RAM, 512GB SSD"
+        },
+        {
+          "spec_group": "Âm Thanh",
+          "spec_key": "Loa ngoài",
+          "spec_value": "Hệ thống 4 loa AKG kích thước lớn hỗ trợ Dolby Atmos"
+        },
+        {
+          "spec_group": "Độ Bền",
+          "spec_key": "Tiêu chuẩn bảo vệ",
+          "spec_value": "Kháng nước & bụi chuẩn IP68 cao nhất"
+        }
+      ]
+    },
+    {
+      "title": "Apple AirPods Max (USB-C 2026, Space Gray, Âm Thanh Không Gian Cá Nhân Hóa)",
+      "slug": "apple-airpods-max-usb-c-space-gray",
+      "sku": "APL-APMAX-USBC-GRY",
+      "brand_slug": "apple",
+      "category_slug": "audio",
+      "price": 13990000,
+      "original_price": 14990000,
+      "discount_percent": 6,
+      "stock": 20,
+      "rating": 4.95,
+      "review_count": 130,
+      "is_featured": true,
+      "badge": "CHỐNG ỒN ĐỈNH CAO",
+      "thumbnail": "https://images.unsplash.com/photo-1546435770-a3e426bf472b?w=800&auto=format&fit=crop&q=80",
+      "gallery": [
+        "https://images.unsplash.com/photo-1546435770-a3e426bf472b?w=800&auto=format&fit=crop&q=80"
+      ],
+      "brief_desc": "Driver điện động 40mm do Apple chế tạo riêng, Khung vòm lưới thoáng khí thép không gỉ, Khử tiếng ồn chủ động chuyên nghiệp và cổng sạc chuẩn USB-C thế hệ mới.",
+      "full_desc": "Tai nghe over-ear cao cấp mang trải nghiệm âm thanh phòng hòa nhạc vào không gian cá nhân. Chip Apple H1 ở mỗi bên chụp tai tính toán âm học thích ứng 9 tỷ lần mỗi giây. Sản phẩm sở hữu cấu hình nổi bật: Driver điện động 40mm do Apple chế tạo riêng, Khung vòm lưới thoáng khí thép không gỉ, Khử tiếng ồn chủ động chuyên nghiệp và cổng sạc chuẩn USB-C thế hệ mới. Thiết bị được phân phối chính hãng nguyên seal, đầy đủ hóa đơn VAT, hỗ trợ bảo hành 1 đổi 1 trong 30 ngày đầu nếu phát sinh lỗi từ nhà sản xuất.",
+      "specs": [
+        {
+          "spec_group": "Màng Loa",
+          "spec_key": "Driver âm học",
+          "spec_value": "Driver điện động 40mm từ tính neodymium kép"
+        },
+        {
+          "spec_group": "Công Nghệ",
+          "spec_key": "Xử lý âm học",
+          "spec_value": "Active Noise Cancellation (ANC), Transparency Mode, Spatial Audio"
+        },
+        {
+          "spec_group": "Cổng Kết Nối",
+          "spec_key": "Chuẩn sạc",
+          "spec_value": "USB-C sạc nhanh (5 phút nghe 1.5 giờ)"
+        },
+        {
+          "spec_group": "Thời Lượng",
+          "spec_key": "Pin",
+          "spec_value": "Lên đến 20 giờ phát nhạc liên tục với ANC bật"
+        }
+      ]
+    },
+    {
+      "title": "Sony WH-1000XM5 Hi-Res Noise Canceling Headphones (Black)",
+      "slug": "sony-wh-1000xm5-wireless-headphones-black",
+      "sku": "SNY-WH1000XM5-BLK",
+      "brand_slug": "sony",
+      "category_slug": "audio",
+      "price": 7990000,
+      "original_price": 8990000,
+      "discount_percent": 11,
+      "stock": 35,
+      "rating": 4.94,
+      "review_count": 240,
+      "is_featured": false,
+      "badge": "HI-RES WIRELESS LDAC",
+      "thumbnail": "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=800&auto=format&fit=crop&q=80",
+      "gallery": [
+        "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=800&auto=format&fit=crop&q=80"
+      ],
+      "brief_desc": "Hai vi xử lý điều khiển 8 micro chống ồn tự động tối ưu theo áp suất không khí, Driver màng carbon composite 30mm, Chuẩn mã hóa âm thanh LDAC không dây 990kbps.",
+      "full_desc": "Chiếc tai nghe chống ồn không dây hàng đầu được các chuyên gia âm nhạc và hành khách bay toàn cầu tin dùng. Thời lượng pin 30 giờ và trọng lượng siêu nhẹ 250g. Sản phẩm sở hữu cấu hình nổi bật: Hai vi xử lý điều khiển 8 micro chống ồn tự động tối ưu theo áp suất không khí, Driver màng carbon composite 30mm, Chuẩn mã hóa âm thanh LDAC không dây 990kbps. Thiết bị được phân phối chính hãng nguyên seal, đầy đủ hóa đơn VAT, hỗ trợ bảo hành 1 đổi 1 trong 30 ngày đầu nếu phát sinh lỗi từ nhà sản xuất.",
+      "specs": [
+        {
+          "spec_group": "Bộ Xử Lý Chống Ồn",
+          "spec_key": "Dual Processors",
+          "spec_value": "Sony Integrated Processor V1 + HD QN1"
+        },
+        {
+          "spec_group": "Microphone",
+          "spec_key": "Hệ thống mic",
+          "spec_value": "8 microphones đàm thoại khử ồn gió bằng AI"
+        },
+        {
+          "spec_group": "Thời Lượng Pin",
+          "spec_key": "Dung lượng",
+          "spec_value": "30 giờ nghe nhạc ANC bật (40 giờ khi tắt ANC)"
+        },
+        {
+          "spec_group": "Trọng Lượng",
+          "spec_key": "Thiết kế nhẹ",
+          "spec_value": "250g đệm da mềm mại không gây áp lực tai"
+        }
+      ]
+    },
+    {
+      "title": "Bang & Olufsen Beoplay H95 Luxury ANC Headphones (Nordic Ice Titanium)",
+      "slug": "bang-olufsen-beoplay-h95-nordic-ice",
+      "sku": "BNO-H95-NORICE",
+      "brand_slug": "bang-olufsen",
+      "category_slug": "audio",
+      "price": 28990000,
+      "original_price": 32000000,
+      "discount_percent": 9,
+      "stock": 6,
+      "rating": 5.0,
+      "review_count": 28,
+      "is_featured": true,
+      "badge": "XA XỈ ĐAN MẠCH",
+      "thumbnail": "https://images.unsplash.com/photo-1583394838336-acd977736f90?w=800&auto=format&fit=crop&q=80",
+      "gallery": [
+        "https://images.unsplash.com/photo-1583394838336-acd977736f90?w=800&auto=format&fit=crop&q=80"
+      ],
+      "brief_desc": "Driver Titanium 40mm điều chỉnh bởi chuyên gia âm học Đan Mạch, Khung nhôm chải xước thủ công kết hợp da cừu tự nhiên siêu mềm, Núm xoay cơ khí xoay điều chỉnh âm lượng chính xác.",
+      "full_desc": "Biểu tượng của sự xa xỉ trong thế giới tai nghe hi-end. Đi kèm hộp đựng du lịch bằng nhôm nguyên khối đúc khuôn tùy chỉnh, chất lượng hoàn thiện tiệm cận nghệ thuật kim hoàn. Sản phẩm sở hữu cấu hình nổi bật: Driver Titanium 40mm điều chỉnh bởi chuyên gia âm học Đan Mạch, Khung nhôm chải xước thủ công kết hợp da cừu tự nhiên siêu mềm, Núm xoay cơ khí xoay điều chỉnh âm lượng chính xác. Thiết bị được phân phối chính hãng nguyên seal, đầy đủ hóa đơn VAT, hỗ trợ bảo hành 1 đổi 1 trong 30 ngày đầu nếu phát sinh lỗi từ nhà sản xuất.",
+      "specs": [
+        {
+          "spec_group": "Chất Liệu Chế Tác",
+          "spec_key": "Vật liệu xa xỉ",
+          "spec_value": "Nhôm nguyên khối phay xước, Da cừu tự nhiên, Da bò cao cấp"
+        },
+        {
+          "spec_group": "Driver Âm Thanh",
+          "spec_key": "Củ loa",
+          "spec_value": "Custom 40mm Titanium Driver với nam châm Neodymium"
+        },
+        {
+          "spec_group": "Thời Lượng Pin",
+          "spec_key": "Sử dụng",
+          "spec_value": "38 giờ nghe nhạc liên tục ở mức âm lượng tiêu chuẩn"
+        },
+        {
+          "spec_group": "Hộp Phụ Kiện",
+          "spec_key": "Travel Case",
+          "spec_value": "Hộp đựng bằng nhôm aluminum nguyên khối có khóa"
+        }
+      ]
+    },
+    {
+      "title": "Apple Watch Ultra 2 (Khung Titanium Tự Nhiên 49mm, Dây Ocean Xanh Đậm)",
+      "slug": "apple-watch-ultra-2-titanium-49mm-ocean",
+      "sku": "APL-AWU2-49-OCEAN",
+      "brand_slug": "apple",
+      "category_slug": "smartwatches",
+      "price": 21490000,
+      "original_price": 22990000,
+      "discount_percent": 6,
+      "stock": 20,
+      "rating": 4.97,
+      "review_count": 160,
+      "is_featured": true,
+      "badge": "TITANIUM 49MM 3000NITS",
+      "thumbnail": "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800&auto=format&fit=crop&q=80",
+      "gallery": [
+        "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800&auto=format&fit=crop&q=80"
+      ],
+      "brief_desc": "Vỏ Titanium 49mm cấp hàng không vũ trụ, Màn hình kính sapphire độ sáng 3000 nits, Chip SiP S9 hỗ trợ cử chỉ Chạm hai lần (Double Tap), GPS tần số kép L1 & L5 cực kỳ chính xác.",
+      "full_desc": "Chiếc đồng hồ thể thao chuyên nghiệp bền bỉ nhất cho vận động viên marathon, lặn biển sâu 40m và thám hiểm địa hình khắc nghiệt. Thời lượng pin 72 giờ ở chế độ tiết kiệm năng lượng. Sản phẩm sở hữu cấu hình nổi bật: Vỏ Titanium 49mm cấp hàng không vũ trụ, Màn hình kính sapphire độ sáng 3000 nits, Chip SiP S9 hỗ trợ cử chỉ Chạm hai lần (Double Tap), GPS tần số kép L1 & L5 cực kỳ chính xác. Thiết bị được phân phối chính hãng nguyên seal, đầy đủ hóa đơn VAT, hỗ trợ bảo hành 1 đổi 1 trong 30 ngày đầu nếu phát sinh lỗi từ nhà sản xuất.",
+      "specs": [
+        {
+          "spec_group": "Chất Liệu Vỏ",
+          "spec_key": "Khung viền",
+          "spec_value": "Titanium Cấp 5 hàng không vũ trụ nhô cao bảo vệ mặt kính"
+        },
+        {
+          "spec_group": "Mặt Kính",
+          "spec_key": "Vật liệu",
+          "spec_value": "Tinh thể Sapphire phẳng chống trầy xước cấp độ cao nhất"
+        },
+        {
+          "spec_group": "Độ Bền & Lặn",
+          "spec_key": "Chứng chỉ",
+          "spec_value": "Kháng nước 100m, Chứng nhận EN13319 thiết bị đo độ sâu khi lặn"
+        },
+        {
+          "spec_group": "Định Vị",
+          "spec_key": "Hệ thống GPS",
+          "spec_value": "GPS tần số kép chính xác L1 và L5, còi báo động khẩn cấp 86dB"
+        }
+      ]
+    },
+    {
+      "title": "Samsung Galaxy Watch Ultra (Titanium 47mm LTE, Dây Marine Xám Đậm)",
+      "slug": "samsung-galaxy-watch-ultra-47mm-lte-gray",
+      "sku": "SAM-GWU-47-LTE",
+      "brand_slug": "samsung",
+      "category_slug": "smartwatches",
+      "price": 15990000,
+      "original_price": 17990000,
+      "discount_percent": 11,
+      "stock": 15,
+      "rating": 4.9,
+      "review_count": 82,
+      "is_featured": false,
+      "badge": "CHÍNH XÁC Y TẾ",
+      "thumbnail": "https://images.unsplash.com/photo-1508685096489-7aacd43bd3b1?w=800&auto=format&fit=crop&q=80",
+      "gallery": [
+        "https://images.unsplash.com/photo-1508685096489-7aacd43bd3b1?w=800&auto=format&fit=crop&q=80"
+      ],
+      "brief_desc": "Thiết kế đệm Cushion sáng tạo, Khung viền Titanium cấp 4 chịu nhiệt độ từ -20°C đến 55°C, Nút Quick Button vật lý tùy biến hành động, Tính năng theo dõi chỉ số lão hóa sinh học BioActive.",
+      "full_desc": "Đồng hồ thông minh Android cao cấp nhất với vi xử lý 3nm đầu tiên trên thiết bị đeo. Phân tích chỉ số năng lượng cơ thể Energy Score và cảnh báo nguy cơ ngưng thở khi ngủ được FDA chứng nhận. Sản phẩm sở hữu cấu hình nổi bật: Thiết kế đệm Cushion sáng tạo, Khung viền Titanium cấp 4 chịu nhiệt độ từ -20°C đến 55°C, Nút Quick Button vật lý tùy biến hành động, Tính năng theo dõi chỉ số lão hóa sinh học BioActive. Thiết bị được phân phối chính hãng nguyên seal, đầy đủ hóa đơn VAT, hỗ trợ bảo hành 1 đổi 1 trong 30 ngày đầu nếu phát sinh lỗi từ nhà sản xuất.",
+      "specs": [
+        {
+          "spec_group": "Bộ Xử Lý",
+          "spec_key": "Tiến trình",
+          "spec_value": "Exynos W1000 3nm 5 nhân siêu tiết kiệm pin"
+        },
+        {
+          "spec_group": "Khung Vỏ",
+          "spec_key": "Titanium Grade 4",
+          "spec_value": "Độ bền chuẩn quân đội MIL-STD-810H và chống nước 10 ATM"
+        },
+        {
+          "spec_group": "Màn Hình",
+          "spec_key": "Sapphire Glass",
+          "spec_value": "1.5 inch Super AMOLED 3000 nits, Always On Display"
+        },
+        {
+          "spec_group": "Cảm Biến",
+          "spec_key": "BioActive Sensor",
+          "spec_value": "Điện tâm đồ ECG, Huyết áp, Thành phần cơ thể BIA, SpO2"
+        }
+      ]
+    },
+    {
+      "title": "Apple Studio Display 27\" 5K Retina (Mặt Kính Cấu Trúc Nano, Chân Đế Chỉnh Độ Nghiêng)",
+      "slug": "apple-studio-display-27-5k-nano-texture",
+      "sku": "APL-STD-27-5K-NANO",
+      "brand_slug": "apple",
+      "category_slug": "monitors",
+      "price": 49990000,
+      "original_price": 53990000,
+      "discount_percent": 7,
+      "stock": 8,
+      "rating": 4.99,
+      "review_count": 52,
+      "is_featured": true,
+      "badge": "5K RETINA NANO-TEXTURE",
+      "thumbnail": "https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?w=800&auto=format&fit=crop&q=80",
+      "gallery": [
+        "https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?w=800&auto=format&fit=crop&q=80"
+      ],
+      "brief_desc": "Màn hình 27 inch 5K Retina (5120 x 2880), Kính tán xạ Nano-texture chống lóa vượt trội, Chip A13 Bionic điều khiển Camera 12MP Center Stage và dàn 6 loa chuẩn rạp hát.",
+      "full_desc": "Màn hình tiêu chuẩn công nghiệp đồ họa và thiết kế sáng tạo. Khung nhôm nguyên khối tối giản tuyệt mỹ, tích hợp 1 cổng Thunderbolt 3 sạc ngược 96W cho Mac và 3 cổng USB-C 10Gbps. Sản phẩm sở hữu cấu hình nổi bật: Màn hình 27 inch 5K Retina (5120 x 2880), Kính tán xạ Nano-texture chống lóa vượt trội, Chip A13 Bionic điều khiển Camera 12MP Center Stage và dàn 6 loa chuẩn rạp hát. Thiết bị được phân phối chính hãng nguyên seal, đầy đủ hóa đơn VAT, hỗ trợ bảo hành 1 đổi 1 trong 30 ngày đầu nếu phát sinh lỗi từ nhà sản xuất.",
+      "specs": [
+        {
+          "spec_group": "Độ Phân Giải",
+          "spec_key": "Chi tiết điểm ảnh",
+          "spec_value": "5K (5120 x 2880) tại 218 ppi, 14.7 triệu điểm ảnh"
+        },
+        {
+          "spec_group": "Độ Sáng & Màu Sắc",
+          "spec_key": "Hiển thị màu",
+          "spec_value": "600 nits, Dải màu rộng DCI-P3 1 tỷ màu, True Tone"
+        },
+        {
+          "spec_group": "Mặt Kính",
+          "spec_key": "Xử lý bề mặt",
+          "spec_value": "Mặt kính cấu trúc Nano tán xạ ánh sáng không làm suy giảm tương phản"
+        },
+        {
+          "spec_group": "Tích Hợp",
+          "spec_key": "Camera & Loa",
+          "spec_value": "Camera 12MP Ultra-Wide Center Stage, 6 loa âm thanh vòm Spatial Audio"
+        }
+      ]
+    },
+    {
+      "title": "Dell UltraSharp 32\" 6K Monitor (U3224KB, IPS Black 6144x3456, 4K HDR Webcam)",
+      "slug": "dell-ultrasharp-32-6k-u3224kb",
+      "sku": "DEL-U3224KB-6K",
+      "brand_slug": "dell",
+      "category_slug": "monitors",
+      "price": 64990000,
+      "original_price": 69990000,
+      "discount_percent": 7,
+      "stock": 7,
+      "rating": 4.96,
+      "review_count": 34,
+      "is_featured": false,
+      "badge": "6K IPS BLACK 140W EPR",
+      "thumbnail": "https://images.unsplash.com/photo-1547119957-637f8679db1e?w=800&auto=format&fit=crop&q=80",
+      "gallery": [
+        "https://images.unsplash.com/photo-1547119957-637f8679db1e?w=800&auto=format&fit=crop&q=80"
+      ],
+      "brief_desc": "Màn hình 6K đầu tiên trên thế giới tích hợp công nghệ IPS Black với tỷ lệ tương phản 2000:1, Cổng Thunderbolt 4 cấp nguồn 140W EPR, Webcam kép 4K HDR HDR thông minh.",
+      "full_desc": "Lựa chọn hàng đầu cho trạm làm việc của lập trình viên cao cấp và kiến trúc sư đồ họa 3D. Mật độ điểm ảnh siêu mịn giúp văn bản và đường nét sắc sảo như trang in ấn phẩm cao cấp. Sản phẩm sở hữu cấu hình nổi bật: Màn hình 6K đầu tiên trên thế giới tích hợp công nghệ IPS Black với tỷ lệ tương phản 2000:1, Cổng Thunderbolt 4 cấp nguồn 140W EPR, Webcam kép 4K HDR HDR thông minh. Thiết bị được phân phối chính hãng nguyên seal, đầy đủ hóa đơn VAT, hỗ trợ bảo hành 1 đổi 1 trong 30 ngày đầu nếu phát sinh lỗi từ nhà sản xuất.",
+      "specs": [
+        {
+          "spec_group": "Độ Phân Giải",
+          "spec_key": "Tấm nền",
+          "spec_value": "31.5 inch 6K (6144 x 3456) IPS Black Technology"
+        },
+        {
+          "spec_group": "Tương Phản",
+          "spec_key": "Độ tương phản thực",
+          "spec_value": "2000:1 (Màu đen sâu hơn 41% so với IPS truyền thống)"
+        },
+        {
+          "spec_group": "Màu Sắc",
+          "spec_key": "Độ phủ màu",
+          "spec_value": "99% DCI-P3, 100% sRGB, Delta E < 1.5 cân màu từ nhà máy"
+        },
+        {
+          "spec_group": "Kết Nối Đa Năng",
+          "spec_key": "Thunderbolt 4 Hub",
+          "spec_value": "Thunderbolt 4 (140W), Mini-DP 2.1, HDMI 2.1, Cổng mạng 2.5GbE RJ45"
+        }
+      ]
+    },
+    {
+      "title": "LG UltraGear 32\" 4K Dual-Mode OLED Gaming Monitor (32GS95UE, 4K 240Hz / FHD 480Hz)",
+      "slug": "lg-ultragear-32gs95ue-4k-oled-dual-mode",
+      "sku": "LG-32GS95UE-OLED",
+      "brand_slug": "asus",
+      "category_slug": "monitors",
+      "price": 34990000,
+      "original_price": 38990000,
+      "discount_percent": 10,
+      "stock": 9,
+      "rating": 4.97,
+      "review_count": 46,
+      "is_featured": false,
+      "badge": "DUAL-MODE 4K 240HZ / FHD 480HZ",
+      "thumbnail": "https://images.unsplash.com/photo-1593305841991-05c297ba4575?w=800&auto=format&fit=crop&q=80",
+      "gallery": [
+        "https://images.unsplash.com/photo-1593305841991-05c297ba4575?w=800&auto=format&fit=crop&q=80"
+      ],
+      "brief_desc": "Tấm nền WOLED chuẩn điện ảnh, Tính năng Dual-Hz đột phá chuyển đổi tức thì giữa 4K 240Hz đồ họa sắc nét và FHD 480Hz thi đấu Esports đỉnh cao, Thời gian đáp ứng 0.03ms GtG.",
+      "full_desc": "Công nghệ âm thanh phát trực tiếp từ bề mặt màn hình Pixel Sound độc quyền mang lại cảm giác âm thanh chuẩn xác theo vị trí chuyển động của vật thể trong khung hình. Sản phẩm sở hữu cấu hình nổi bật: Tấm nền WOLED chuẩn điện ảnh, Tính năng Dual-Hz đột phá chuyển đổi tức thì giữa 4K 240Hz đồ họa sắc nét và FHD 480Hz thi đấu Esports đỉnh cao, Thời gian đáp ứng 0.03ms GtG. Thiết bị được phân phối chính hãng nguyên seal, đầy đủ hóa đơn VAT, hỗ trợ bảo hành 1 đổi 1 trong 30 ngày đầu nếu phát sinh lỗi từ nhà sản xuất.",
+      "specs": [
+        {
+          "spec_group": "Tấm Nền",
+          "spec_key": "OLED Gaming",
+          "spec_value": "31.5\" 4K UHD (3840 x 2160) Anti-Glare Low Reflection"
+        },
+        {
+          "spec_group": "Tần Số Quét",
+          "spec_key": "Chế độ kép",
+          "spec_value": "Chế độ 1: 4K 240Hz | Chế độ 2: Full HD 480Hz"
+        },
+        {
+          "spec_group": "Tốc Độ",
+          "spec_key": "Response Time",
+          "spec_value": "0.03ms (GtG) siêu tốc loại bỏ hoàn toàn bóng mờ"
+        },
+        {
+          "spec_group": "Tương Thích",
+          "spec_key": "Đồng bộ khung hình",
+          "spec_value": "NVIDIA G-Sync Compatible, AMD FreeSync Premium Pro"
+        }
+      ]
+    },
+    {
+      "title": "NVIDIA GeForce RTX 5090 Founders Edition 32GB GDDR7",
+      "slug": "nvidia-geforce-rtx-5090-founders-edition-32gb",
+      "sku": "NV-RTX5090-32G-FE",
+      "brand_slug": "nvidia",
+      "category_slug": "pc-components",
+      "price": 59990000,
+      "original_price": 64990000,
+      "discount_percent": 8,
+      "stock": 8,
+      "rating": 5.0,
+      "review_count": 92,
+      "is_featured": true,
+      "badge": "BLACKWELL 3,300 TOPS",
+      "thumbnail": "https://images.unsplash.com/photo-1587202372775-e229f172b9d7?w=800&auto=format&fit=crop&q=80",
+      "gallery": [
+        "https://images.unsplash.com/photo-1587202372775-e229f172b9d7?w=800&auto=format&fit=crop&q=80",
+        "https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=800&auto=format&fit=crop&q=80"
+      ],
+      "brief_desc": "Kiến trúc Blackwell B200 tối thượng, 32GB GDDR7 bus 512-bit băng thông 1.8 TB/s, 21,760 nhân CUDA, 3,300 AI TOPS huấn luyện LLM và Gaming Full Path Tracing.",
+      "full_desc": "NVIDIA GeForce RTX 5090 là đỉnh cao điện toán cá nhân thế giới. Với dung lượng VRAM khổng lồ 32GB GDDR7 thế hệ mới, chạy mô hình ngôn ngữ LLaMA 70B và Flux AI nội bộ với tốc độ suy luận thời gian thực. Sản phẩm sở hữu cấu hình nổi bật: Kiến trúc Blackwell B200 tối thượng, 32GB GDDR7 bus 512-bit băng thông 1.8 TB/s, 21,760 nhân CUDA, 3,300 AI TOPS huấn luyện LLM và Gaming Full Path Tracing. Thiết bị được phân phối chính hãng nguyên seal, đầy đủ hóa đơn VAT, hỗ trợ bảo hành 1 đổi 1 trong 30 ngày đầu nếu phát sinh lỗi từ nhà sản xuất.",
+      "specs": [
+        {
+          "spec_group": "Kiến Trúc",
+          "spec_key": "Vi kiến trúc",
+          "spec_value": "NVIDIA Blackwell (TSMC 4NP)"
+        },
+        {
+          "spec_group": "Thông Số Nhân",
+          "spec_key": "Nhân CUDA",
+          "spec_value": "21,760 Cores"
+        },
+        {
+          "spec_group": "Bộ Nhớ Đồ Họa",
+          "spec_key": "VRAM & Bus",
+          "spec_value": "32GB GDDR7 512-bit (Băng thông 1,792 GB/s)"
+        },
+        {
+          "spec_group": "Trí Tuệ Nhân Tạo",
+          "spec_key": "Hiệu năng AI",
+          "spec_value": "3,300 Tensor TOPS (DLSS 4 Multi-Frame)"
+        },
+        {
+          "spec_group": "Điện Năng & Cổng",
+          "spec_key": "Công suất TDP",
+          "spec_value": "600W (Nguồn khuyến nghị 1000W-1200W)"
+        }
+      ]
+    },
+    {
+      "title": "NVIDIA GeForce RTX 4090 Founders Edition 24GB GDDR6X",
+      "slug": "nvidia-geforce-rtx-4090-fe-24gb",
+      "sku": "NV-RTX4090-24G-FE",
+      "brand_slug": "nvidia",
+      "category_slug": "pc-components",
+      "price": 49990000,
+      "original_price": 54990000,
+      "discount_percent": 9,
+      "stock": 14,
+      "rating": 4.98,
+      "review_count": 210,
+      "is_featured": true,
+      "badge": "CHUẨN STUDIO ĐỒ HỌA",
+      "thumbnail": "https://images.unsplash.com/photo-1591488320449-011701bb6704?w=800&auto=format&fit=crop&q=80",
+      "gallery": [
+        "https://images.unsplash.com/photo-1591488320449-011701bb6704?w=800&auto=format&fit=crop&q=80"
+      ],
+      "brief_desc": "Kiến trúc Ada Lovelace, 24GB GDDR6X, 16,384 nhân CUDA, 1,321 AI TOPS, Công nghệ DLSS 3.5 Frame Generation và bộ mã hóa kép Dual NVENC AV1.",
+      "full_desc": "Biểu tượng huyền thoại về card đồ họa hiệu năng cao. Lựa chọn số 1 của các nhà nghiên cứu thị giác máy tính và các studio render VFX 3D trên toàn cầu. Sản phẩm sở hữu cấu hình nổi bật: Kiến trúc Ada Lovelace, 24GB GDDR6X, 16,384 nhân CUDA, 1,321 AI TOPS, Công nghệ DLSS 3.5 Frame Generation và bộ mã hóa kép Dual NVENC AV1. Thiết bị được phân phối chính hãng nguyên seal, đầy đủ hóa đơn VAT, hỗ trợ bảo hành 1 đổi 1 trong 30 ngày đầu nếu phát sinh lỗi từ nhà sản xuất.",
+      "specs": [
+        {
+          "spec_group": "Kiến Trúc",
+          "spec_key": "Vi kiến trúc",
+          "spec_value": "NVIDIA Ada Lovelace"
+        },
+        {
+          "spec_group": "Thông Số Nhân",
+          "spec_key": "Nhân CUDA",
+          "spec_value": "16,384 Cores"
+        },
+        {
+          "spec_group": "Bộ Nhớ Đồ Họa",
+          "spec_key": "VRAM",
+          "spec_value": "24GB GDDR6X 384-bit"
+        },
+        {
+          "spec_group": "Trí Tuệ Nhân Tạo",
+          "spec_key": "Tensor Cores",
+          "spec_value": "4th Gen Tensor Cores (1,321 AI TOPS)"
+        },
+        {
+          "spec_group": "Mã Hóa Video",
+          "spec_key": "NVENC",
+          "spec_value": "Bộ mã hóa kép 8th Gen NVENC hỗ trợ AV1"
+        }
+      ]
+    },
+    {
+      "title": "NVIDIA Jetson AGX Orin Developer Kit 64GB (275 TOPS AI Edge)",
+      "slug": "nvidia-jetson-agx-orin-developer-kit-64gb",
+      "sku": "NV-JETSON-AGX-64G",
+      "brand_slug": "nvidia",
+      "category_slug": "pc-components",
+      "price": 52990000,
+      "original_price": 56000000,
+      "discount_percent": 5,
+      "stock": 8,
+      "rating": 4.96,
+      "review_count": 38,
+      "is_featured": false,
+      "badge": "ROBOTICS 275 TOPS",
+      "thumbnail": "https://images.unsplash.com/photo-1518770660439-4636190af475?w=800&auto=format&fit=crop&q=80",
+      "gallery": [
+        "https://images.unsplash.com/photo-1518770660439-4636190af475?w=800&auto=format&fit=crop&q=80"
+      ],
+      "brief_desc": "Máy tính nhúng AI mạnh nhất thế giới với 275 TOPS, 64GB LPDDR5, 2048 nhân GPU Ampere + 64 Tensor Cores, hỗ trợ ROS2 & Isaac Sim.",
+      "full_desc": "Jetson AGX Orin mang lại bước nhảy vọt gấp 8 lần về hiệu năng. Thiết kế chuyên biệt cho xe tự hành, cánh tay robot công nghiệp và phân tích luồng video nhiều kênh chuẩn AI Edge. Sản phẩm sở hữu cấu hình nổi bật: Máy tính nhúng AI mạnh nhất thế giới với 275 TOPS, 64GB LPDDR5, 2048 nhân GPU Ampere + 64 Tensor Cores, hỗ trợ ROS2 & Isaac Sim. Thiết bị được phân phối chính hãng nguyên seal, đầy đủ hóa đơn VAT, hỗ trợ bảo hành 1 đổi 1 trong 30 ngày đầu nếu phát sinh lỗi từ nhà sản xuất.",
+      "specs": [
+        {
+          "spec_group": "Năng Lực AI",
+          "spec_key": "Hiệu năng tính toán",
+          "spec_value": "275 TOPS (INT8)"
+        },
+        {
+          "spec_group": "GPU",
+          "spec_key": "Kiến trúc GPU",
+          "spec_value": "2,048-core Ampere với 64 Tensor Cores"
+        },
+        {
+          "spec_group": "Bộ Nhớ Hệ Thống",
+          "spec_key": "RAM",
+          "spec_value": "64GB 256-bit LPDDR5 (204.8 GB/s)"
+        },
+        {
+          "spec_group": "Công Suất",
+          "spec_key": "Tùy biến điện áp",
+          "spec_value": "15W - 60W"
+        }
+      ]
+    },
+    {
+      "title": "Sony PlayStation 5 Pro 2TB (PlayStation Spectral Super Resolution PSSR)",
+      "slug": "sony-playstation-5-pro-2tb",
+      "sku": "SNY-PS5PRO-2TB",
+      "brand_slug": "sony",
+      "category_slug": "consoles",
+      "price": 22990000,
+      "original_price": 24990000,
+      "discount_percent": 8,
+      "stock": 25,
+      "rating": 4.98,
+      "review_count": 180,
+      "is_featured": true,
+      "badge": "PS5 PRO 4K 60FPS",
+      "thumbnail": "https://images.unsplash.com/photo-1606813907291-d86efa9b94db?w=800&auto=format&fit=crop&q=80",
+      "gallery": [
+        "https://images.unsplash.com/photo-1606813907291-d86efa9b94db?w=800&auto=format&fit=crop&q=80"
+      ],
+      "brief_desc": "GPU nâng cấp thêm 67% đơn vị tính toán Compute Units, Ray Tracing nâng cao gấp 3 lần, Công nghệ nâng cấp hình ảnh bằng học máy PSSR 4K 60FPS ổn định tuyệt đối, Ổ cứng SSD 2TB.",
+      "full_desc": "Cỗ máy chơi game mạnh nhất lịch sử thương hiệu PlayStation. Tay cầm DualSense với tính năng Haptic Feedback và Adaptive Triggers cho trải nghiệm nhập vai chân thực đến từng rung động. Sản phẩm sở hữu cấu hình nổi bật: GPU nâng cấp thêm 67% đơn vị tính toán Compute Units, Ray Tracing nâng cao gấp 3 lần, Công nghệ nâng cấp hình ảnh bằng học máy PSSR 4K 60FPS ổn định tuyệt đối, Ổ cứng SSD 2TB. Thiết bị được phân phối chính hãng nguyên seal, đầy đủ hóa đơn VAT, hỗ trợ bảo hành 1 đổi 1 trong 30 ngày đầu nếu phát sinh lỗi từ nhà sản xuất.",
+      "specs": [
+        {
+          "spec_group": "Xử Lý Đồ Họa",
+          "spec_key": "GPU Architecture",
+          "spec_value": "RDNA nâng cấp với Ray Tracing thế hệ mới (16.7 TFLOPS)"
+        },
+        {
+          "spec_group": "Lưu Trữ",
+          "spec_key": "Ổ cứng siêu tốc",
+          "spec_value": "2TB NVMe SSD chuẩn PCIe Gen 4 (5.5 GB/s Raw)"
+        },
+        {
+          "spec_group": "Công Nghệ AI",
+          "spec_key": "Upscaling",
+          "spec_value": "PlayStation Spectral Super Resolution (PSSR AI)"
+        },
+        {
+          "spec_group": "Kết Nối",
+          "spec_key": "Chuẩn mạng",
+          "spec_value": "Wi-Fi 7 thế hệ mới, HDMI 2.1 4K 120Hz / 8K VRR"
+        }
+      ]
+    },
+    {
+      "title": "Nintendo Switch – OLED Model (Mario Red Edition, Màn Hình 7.0\" OLED Rực Rỡ)",
+      "slug": "nintendo-switch-oled-mario-red",
+      "sku": "NTD-SWOLED-MRED",
+      "brand_slug": "nintendo",
+      "category_slug": "consoles",
+      "price": 7990000,
+      "original_price": 8690000,
+      "discount_percent": 8,
+      "stock": 30,
+      "rating": 4.95,
+      "review_count": 210,
+      "is_featured": false,
+      "badge": "MARIO LIMITED EDITION",
+      "thumbnail": "https://images.unsplash.com/photo-1578303512597-8be936742317?w=800&auto=format&fit=crop&q=80",
+      "gallery": [
+        "https://images.unsplash.com/photo-1578303512597-8be936742317?w=800&auto=format&fit=crop&q=80"
+      ],
+      "brief_desc": "Phiên bản giới hạn đỏ đặc trưng Mario, Màn hình 7 inch OLED tương phản sâu tuyệt đối, Chân đế bản rộng có thể điều chỉnh nhiều góc độ, Cổng LAN có dây trên dock sạc.",
+      "full_desc": "Mang cả thế giới game Nintendo đỉnh cao theo bạn tới mọi nơi. Chơi mượt mà các siêu phẩm huyền thoại The Legend of Zelda: Tears of the Kingdom, Super Mario Bros. Wonder. Sản phẩm sở hữu cấu hình nổi bật: Phiên bản giới hạn đỏ đặc trưng Mario, Màn hình 7 inch OLED tương phản sâu tuyệt đối, Chân đế bản rộng có thể điều chỉnh nhiều góc độ, Cổng LAN có dây trên dock sạc. Thiết bị được phân phối chính hãng nguyên seal, đầy đủ hóa đơn VAT, hỗ trợ bảo hành 1 đổi 1 trong 30 ngày đầu nếu phát sinh lỗi từ nhà sản xuất.",
+      "specs": [
+        {
+          "spec_group": "Màn Hình",
+          "spec_key": "Tấm nền hiển thị",
+          "spec_value": "7.0 inch OLED cảm ứng điện dung đa điểm (1280 x 720)"
+        },
+        {
+          "spec_group": "Chế Độ Chơi",
+          "spec_key": "Đa dạng 3 phong cách",
+          "spec_value": "TV Mode, Tabletop Mode, Handheld Mode"
+        },
+        {
+          "spec_group": "Lưu Trữ",
+          "spec_key": "Bộ nhớ trong",
+          "spec_value": "64GB bộ nhớ (hỗ trợ mở rộng thẻ nhớ MicroSD 2TB)"
+        },
+        {
+          "spec_group": "Thời Lượng Pin",
+          "spec_key": "Sử dụng",
+          "spec_value": "Từ 4.5 đến 9 giờ tùy theo độ nặng của trò chơi"
+        }
+      ]
+    },
+    {
+      "title": "Cáp Bọc Dù Apple Thunderbolt 5 Pro (2m, Tốc Độ 80Gbps - 120Gbps, Sạc 240W)",
+      "slug": "apple-thunderbolt-5-pro-cable-2m",
+      "sku": "APL-TB5-2M-PRO",
+      "brand_slug": "apple",
+      "category_slug": "accessories",
+      "price": 3190000,
+      "original_price": 3590000,
+      "discount_percent": 11,
+      "stock": 45,
+      "rating": 4.98,
+      "review_count": 89,
+      "is_featured": false,
+      "badge": "THUNDERBOLT 5 120GBPS",
+      "thumbnail": "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=800&auto=format&fit=crop&q=80",
+      "gallery": [
+        "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=800&auto=format&fit=crop&q=80"
+      ],
+      "brief_desc": "Dây bọc sợi bện màu đen không rối, Băng thông dữ liệu 80Gbps và Bandwidth Boost 120Gbps, Xuất cùng lúc nhiều màn hình 8K 60Hz, Hỗ trợ sạc công suất khủng 240W EPR.",
+      "full_desc": "Cáp kết nối tối thượng giữa MacBook Pro M4, iPhone 16 Pro và các hệ thống lưu trữ RAID hoặc máy trạm GPU chuyên nghiệp. Khả năng tương thích ngược trọn vẹn với Thunderbolt 4, Thunderbolt 3 và USB4. Sản phẩm sở hữu cấu hình nổi bật: Dây bọc sợi bện màu đen không rối, Băng thông dữ liệu 80Gbps và Bandwidth Boost 120Gbps, Xuất cùng lúc nhiều màn hình 8K 60Hz, Hỗ trợ sạc công suất khủng 240W EPR. Thiết bị được phân phối chính hãng nguyên seal, đầy đủ hóa đơn VAT, hỗ trợ bảo hành 1 đổi 1 trong 30 ngày đầu nếu phát sinh lỗi từ nhà sản xuất.",
+      "specs": [
+        {
+          "spec_group": "Băng Thông",
+          "spec_key": "Tốc độ truyền dữ liệu",
+          "spec_value": "80 Gbps hai chiều (Tăng tốc tối đa 120 Gbps)"
+        },
+        {
+          "spec_group": "Công Suất Sạc",
+          "spec_key": "Power Delivery",
+          "spec_value": "Lên đến 240W EPR sạc nhanh cho mọi dòng máy"
+        },
+        {
+          "spec_group": "Xuất Hình",
+          "spec_key": "Độ phân giải video",
+          "spec_value": "Hỗ trợ chuẩn DisplayPort 2.1 xuất 8K 60Hz hoặc 4K 240Hz"
+        }
+      ]
+    },
+    {
+      "title": "Bàn Phím Cơ Keychron Q1 Max (Full Nhôm CNC, 3 Chế Độ Kết Nối, Gateron Jupiter Brown)",
+      "slug": "keychron-q1-max-full-aluminum-wireless",
+      "sku": "KCH-Q1MAX-ALU",
+      "brand_slug": "logitech-keychron",
+      "category_slug": "accessories",
+      "price": 4890000,
+      "original_price": 5490000,
+      "discount_percent": 10,
+      "stock": 22,
+      "rating": 4.96,
+      "review_count": 110,
+      "is_featured": false,
+      "badge": "NHÔM CNC CAO CẤP",
+      "thumbnail": "https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=800&auto=format&fit=crop&q=80",
+      "gallery": [
+        "https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=800&auto=format&fit=crop&q=80"
+      ],
+      "brief_desc": "Thân vỏ nhôm nguyên khối 6063 cắt CNC chuẩn xác, Cấu trúc Double-Gasket êm ái triệt tiêu tạp âm, Kết nối không dây 2.4GHz độ trễ 1000Hz, Bluetooth 5.1 và có dây Type-C.",
+      "full_desc": "Chiếc bàn phím cơ hoàn thiện đỉnh cao dành cho giới coder và kỹ sư công nghệ. Tương thích hoàn hảo chuyển đổi giữa phím bấm macOS và Windows chỉ với một gạt công tắc. Sản phẩm sở hữu cấu hình nổi bật: Thân vỏ nhôm nguyên khối 6063 cắt CNC chuẩn xác, Cấu trúc Double-Gasket êm ái triệt tiêu tạp âm, Kết nối không dây 2.4GHz độ trễ 1000Hz, Bluetooth 5.1 và có dây Type-C. Thiết bị được phân phối chính hãng nguyên seal, đầy đủ hóa đơn VAT, hỗ trợ bảo hành 1 đổi 1 trong 30 ngày đầu nếu phát sinh lỗi từ nhà sản xuất.",
+      "specs": [
+        {
+          "spec_group": "Khung Vỏ",
+          "spec_key": "Vật liệu",
+          "spec_value": "Nhôm nguyên khối 6063 xử lý bề mặt anodized cao cấp"
+        },
+        {
+          "spec_group": "Cấu Trúc",
+          "spec_key": "Đệm phím",
+          "spec_value": "Double-Gasket Design kết hợp 5 lớp foam tiêu âm IXPE & PET"
+        },
+        {
+          "spec_group": "Switch",
+          "spec_key": "Công tắc phím",
+          "spec_value": "Gateron Jupiter Brown bôi trơn sẵn từ nhà máy"
+        },
+        {
+          "spec_group": "Tương Thích",
+          "spec_key": "Hệ điều hành",
+          "spec_value": "Hỗ trợ QMK/VIA tùy biến toàn bộ phím cho Mac & Windows"
+        }
+      ]
+    },
+    {
+      "title": "Chuột Không Dây Logitech MX Master 3S (Cảm Biến Darkfield 8K DPI, Cuộn Magspeed)",
+      "slug": "logitech-mx-master-3s-wireless-mouse",
+      "sku": "LOG-MXM3S-GRY",
+      "brand_slug": "logitech-keychron",
+      "category_slug": "accessories",
+      "price": 2490000,
+      "original_price": 2890000,
+      "discount_percent": 13,
+      "stock": 50,
+      "rating": 4.97,
+      "review_count": 320,
+      "is_featured": false,
+      "badge": "CUỘN TỪ TRƯỜNG 1000 DÒNG/S",
+      "thumbnail": "https://images.unsplash.com/photo-1615663245857-ac93bb7c39e7?w=800&auto=format&fit=crop&q=80",
+      "gallery": [
+        "https://images.unsplash.com/photo-1615663245857-ac93bb7c39e7?w=800&auto=format&fit=crop&q=80"
+      ],
+      "brief_desc": "Cảm biến quang học 8000 DPI di chuyển mượt mà ngay trên mặt kính trong suốt, Công nghệ Quiet Clicks giảm 90% tiếng ồn bấm chuột, Con lăn điện từ MagSpeed cuộn 1000 dòng/giây.",
+      "full_desc": "Chuột công thái học tiêu chuẩn vàng cho nhà thiết kế và lập trình viên. Hỗ trợ tính năng Logitech Flow luân chuyển con trỏ và copy paste dữ liệu mượt mà giữa máy tính Mac và Windows. Sản phẩm sở hữu cấu hình nổi bật: Cảm biến quang học 8000 DPI di chuyển mượt mà ngay trên mặt kính trong suốt, Công nghệ Quiet Clicks giảm 90% tiếng ồn bấm chuột, Con lăn điện từ MagSpeed cuộn 1000 dòng/giây. Thiết bị được phân phối chính hãng nguyên seal, đầy đủ hóa đơn VAT, hỗ trợ bảo hành 1 đổi 1 trong 30 ngày đầu nếu phát sinh lỗi từ nhà sản xuất.",
+      "specs": [
+        {
+          "spec_group": "Cảm Biến",
+          "spec_key": "Độ nhạy",
+          "spec_value": "Darkfield High Precision 200 - 8000 DPI (chạy được trên kính)"
+        },
+        {
+          "spec_group": "Con Lăn",
+          "spec_key": "Cơ chế cuộn",
+          "spec_value": "MagSpeed Electromagnetic Scrolling siêu mượt và chuẩn xác"
+        },
+        {
+          "spec_group": "Thời Lượng Pin",
+          "spec_key": "Sạc nhanh",
+          "spec_value": "Pin dùng 70 ngày sau một lần sạc đầy (1 phút sạc dùng 3 giờ)"
+        }
+      ]
+    },
+    {
+      "title": "Titan Combo: The Neural Creator Rig (iPhone 16 Pro Max 1TB + RTX 5090 32GB)",
+      "slug": "combo-neural-creator-rig-ip16pm-rtx5090",
+      "sku": "CMB-NEURAL-01",
+      "brand_slug": "titan-synergy",
+      "category_slug": "bundles",
+      "price": 98990000,
+      "original_price": 111980000,
+      "discount_percent": 12,
+      "stock": 6,
+      "rating": 5.0,
+      "review_count": 31,
+      "is_featured": true,
+      "badge": "TIẾT KIỆM 12.990.000₫",
+      "thumbnail": "https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=800&auto=format&fit=crop&q=80",
+      "gallery": [
+        "https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=800&auto=format&fit=crop&q=80"
+      ],
+      "brief_desc": "Bộ giải pháp tối thượng: iPhone 16 Pro Max 1TB Titan quay 4K120fps ProRes kết hợp Siêu card đồ họa NVIDIA RTX 5090 32GB GDDR7. Tặng kèm Cáp Thunderbolt 5 Pro và Bản quyền DaVinci Studio.",
+      "full_desc": "The Neural Creator Rig là gói phần cứng trong mơ dành cho các đạo diễn công nghệ và nhà nghiên cứu Generative AI. Quay phim chuẩn Apple Log, truyền tải tức thì sang máy trạm RTX 5090 để chạy AI Upscaling và Render với tốc độ chưa từng có. Tiết kiệm ngay gần 13 triệu VNĐ.",
+      "specs": [
+        {
+          "spec_group": "Thành Phần Di Động",
+          "spec_key": "Điện thoại Flagship",
+          "spec_value": "iPhone 16 Pro Max 1TB Desert Titanium"
+        },
+        {
+          "spec_group": "Thành Phần Điện Toán",
+          "spec_key": "Siêu GPU AI",
+          "spec_value": "NVIDIA GeForce RTX 5090 32GB GDDR7"
+        },
+        {
+          "spec_group": "Quà Tặng Kèm",
+          "spec_key": "Phụ kiện cao cấp",
+          "spec_value": "Cáp Apple Thunderbolt 5 Pro 2m (Trị giá 3.190.000₫) + Bản quyền Studio"
+        },
+        {
+          "spec_group": "Bảo Hành",
+          "spec_key": "Cam kết dịch vụ",
+          "spec_value": "Bảo hành 24 tháng chính hãng, 1 đổi 1 tận nơi trong 30 ngày"
+        }
+      ]
+    },
+    {
+      "title": "Titan Combo: Edge AI & Mobile Vision Lab (iPhone 16 Pro 256GB + Jetson AGX Orin 64GB)",
+      "slug": "combo-edge-ai-vision-lab",
+      "sku": "CMB-EDGEVISION-02",
+      "brand_slug": "titan-synergy",
+      "category_slug": "bundles",
+      "price": 79990000,
+      "original_price": 89980000,
+      "discount_percent": 11,
+      "stock": 5,
+      "rating": 4.95,
+      "review_count": 19,
+      "is_featured": false,
+      "badge": "TIẾT KIỆM 9.990.000₫",
+      "thumbnail": "https://images.unsplash.com/photo-1518770660439-4636190af475?w=800&auto=format&fit=crop&q=80",
+      "gallery": [
+        "https://images.unsplash.com/photo-1518770660439-4636190af475?w=800&auto=format&fit=crop&q=80"
+      ],
+      "brief_desc": "Phòng lab thu nhỏ cho kỹ sư AI: iPhone 16 Pro quét đám mây điểm 3D LiDAR Scanner + NVIDIA Jetson AGX Orin 64GB 275 TOPS xử lý SLAM & Robot tự hành.",
+      "full_desc": "Giải pháp toàn diện đưa nghiên cứu thị giác máy tính từ lý thuyết vào thực tế. Khai thác dữ liệu cảm biến đa tầng từ iPhone và sức mạnh xử lý nhúng số 1 của NVIDIA. Sản phẩm sở hữu cấu hình nổi bật: Phòng lab thu nhỏ cho kỹ sư AI: iPhone 16 Pro quét đám mây điểm 3D LiDAR Scanner + NVIDIA Jetson AGX Orin 64GB 275 TOPS xử lý SLAM & Robot tự hành. Thiết bị được phân phối chính hãng nguyên seal, đầy đủ hóa đơn VAT, hỗ trợ bảo hành 1 đổi 1 trong 30 ngày đầu nếu phát sinh lỗi từ nhà sản xuất.",
+      "specs": [
+        {
+          "spec_group": "Thu Thập Dữ Liệu",
+          "spec_key": "Thiết bị cảm biến",
+          "spec_value": "iPhone 16 Pro 256GB (LiDAR + 48MP Macro)"
+        },
+        {
+          "spec_group": "Bộ Xử Lý Biên",
+          "spec_key": "Edge Computing",
+          "spec_value": "NVIDIA Jetson AGX Orin 64GB (275 TOPS)"
+        },
+        {
+          "spec_group": "Phần Mềm Hỗ Trợ",
+          "spec_key": "Frameworks",
+          "spec_value": "Tích hợp sẵn ROS2 Humble, PyTorch, Isaac SDK, CoreML"
+        }
+      ]
+    }
+  ]
+}

@@ -17,16 +17,16 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
         {/* Left Column: Editorial Headline & Value Propositions */}
         <div className="lg:col-span-7 space-y-6">
           <div className="inline-block px-3 py-1 bg-white border border-gray-200 text-gray-700 text-[11px] font-semibold tracking-wider uppercase rounded">
-            Bộ Sưu Tập Thiết Bị Điện Tử Đầu Bảng 2026
+            Thiết Bị Công Nghệ Chính Hãng 2026
           </div>
 
           <h1 className="text-3xl sm:text-5xl font-extrabold text-gray-950 tracking-tight leading-[1.15]">
-            Đỉnh Cao Công Nghệ.{' '}
-            <span className="text-gray-500 font-normal">Chuẩn Mực Tinh Tế.</span>
+            Công Nghệ Chuẩn Mực.{' '}
+            <span className="text-gray-500 font-normal">Trải Nghiệm Tinh Tế.</span>
           </h1>
 
           <p className="text-sm sm:text-base text-gray-600 leading-relaxed max-w-2xl font-normal">
-            Tuyển tập những siêu phẩm phần cứng công nghệ từ các tập đoàn hàng đầu thế giới: Apple, NVIDIA, Sony, Dell, Samsung và Bang & Olufsen. Mọi thiết bị đều được kiểm định chất lượng nghiêm ngặt, phân phối chính hãng và hỗ trợ kỹ thuật chuyên sâu.
+            Phân phối chính hãng máy tính xách tay, điện thoại, máy tính bảng và thiết bị âm thanh từ Apple, Samsung, Dell, Sony, ASUS và Bang &amp; Olufsen. Minh bạch nguồn gốc, bảo hành 1 đổi 1 và giao hàng toàn quốc.
           </p>
 
           {/* 4 Pillars: Pure Typography - No icons describing content */}
@@ -34,22 +34,22 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
             <div className="bg-white border border-gray-200 p-3.5 rounded-lg">
               <span className="text-[10px] font-bold text-gray-400 block tracking-wider">01. NGUỒN GỐC</span>
               <strong className="text-xs font-bold text-gray-900 block mt-1">100% Chính Hãng</strong>
-              <p className="text-[11px] text-gray-500 mt-0.5">CO, CQ & VAT đầy đủ</p>
+              <p className="text-[11px] text-gray-500 mt-0.5">Nguyên seal &amp; VAT đầy đủ</p>
             </div>
             <div className="bg-white border border-gray-200 p-3.5 rounded-lg">
               <span className="text-[10px] font-bold text-gray-400 block tracking-wider">02. BẢO HÀNH</span>
               <strong className="text-xs font-bold text-gray-900 block mt-1">1 Đổi 1 Trong 30 Ngày</strong>
-              <p className="text-[11px] text-gray-500 mt-0.5">Bảo hành 24 tháng</p>
+              <p className="text-[11px] text-gray-500 mt-0.5">Bảo hành 12–24 tháng</p>
             </div>
             <div className="bg-white border border-gray-200 p-3.5 rounded-lg">
               <span className="text-[10px] font-bold text-gray-400 block tracking-wider">03. VẬN CHUYỂN</span>
               <strong className="text-xs font-bold text-gray-900 block mt-1">Giao Hỏa Tốc 2H</strong>
-              <p className="text-[11px] text-gray-500 mt-0.5">Đóng gói chuẩn chống sốc</p>
+              <p className="text-[11px] text-gray-500 mt-0.5">Đóng gói bảo hiểm 3 lớp</p>
             </div>
             <div className="bg-white border border-gray-200 p-3.5 rounded-lg">
-              <span className="text-[10px] font-bold text-gray-400 block tracking-wider">04. KỸ THUẬT</span>
-              <strong className="text-xs font-bold text-gray-900 block mt-1">Chuyên Gia Tư Vấn</strong>
-              <p className="text-[11px] text-gray-500 mt-0.5">Tối ưu AI & Đồ họa</p>
+              <span className="text-[10px] font-bold text-gray-400 block tracking-wider">04. TƯ VẤN</span>
+              <strong className="text-xs font-bold text-gray-900 block mt-1">Chuyên Viên Kỹ Thuật</strong>
+              <p className="text-[11px] text-gray-500 mt-0.5">Chọn máy đúng nhu cầu</p>
             </div>
           </div>
 
@@ -90,8 +90,8 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
 
             <div className="flex items-center justify-between pt-1">
               <div>
-                <p className="text-[11px] text-gray-500 uppercase tracking-wider font-medium">Apple & NVIDIA Ecosystem</p>
-                <h4 className="text-sm font-bold text-gray-950 mt-0.5">MacBook Pro 16" M4 Max & RTX 5090</h4>
+                <p className="text-[11px] text-gray-500 uppercase tracking-wider font-medium">Apple Flagship Laptop</p>
+                <h4 className="text-sm font-bold text-gray-950 mt-0.5">Apple MacBook Pro 16" M4 Max</h4>
               </div>
               <button
                 onClick={() => onExploreCategory('laptops')}

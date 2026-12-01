@@ -67,7 +67,9 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
             <span className="px-2.5 py-0.5 rounded bg-white border border-gray-300 text-gray-800 text-[10px] font-bold uppercase tracking-wider">
               {product.brand_name || 'CHÍNH HÃNG'}
             </span>
-            <span className="text-xs text-gray-500 font-mono">Mã SKU: {product.sku}</span>
+            <span className={`text-[10px] font-semibold uppercase tracking-wide ${product.data_status === 'verified' ? 'text-emerald-700' : 'text-amber-700'}`}>
+              {product.data_status === 'verified' ? 'Đã đối chiếu nguồn hãng' : 'Đang rà soát dữ liệu'}
+            </span>
           </div>
 
           <button
@@ -122,7 +124,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                 <div className="flex items-center gap-3 mt-2 text-xs text-gray-600">
                   <span>Đánh giá: <strong className="text-gray-900">{product.rating.toFixed(1)}/5.0</strong></span>
                   <span className="text-gray-300">•</span>
-                  <span>{product.review_count} lượt đánh giá thực tế</span>
+                  <span>{product.review_count} đánh giá trong hệ thống</span>
                   <span className="text-gray-300">•</span>
                   <span className="text-emerald-700 font-semibold">Tình trạng: Còn hàng ({product.stock})</span>
                 </div>
@@ -158,16 +160,16 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
               {/* Trust Badges - Text Only */}
               <div className="grid grid-cols-2 gap-2 text-[11px] text-gray-700 pt-2 border-t border-gray-100">
                 <div className="p-2.5 rounded-lg border border-gray-200 bg-white">
-                  <strong>Cam kết chính hãng:</strong> Phân phối chính ngạch, mới 100% nguyên seal.
+                  <strong>Nguồn thông số:</strong> Đối chiếu theo trang hãng hoặc nguồn phân phối được ghi rõ.
                 </div>
                 <div className="p-2.5 rounded-lg border border-gray-200 bg-white">
-                  <strong>Chính sách đổi mới:</strong> 1 đổi 1 trong 30 ngày nếu phát sinh lỗi kỹ thuật.
+                  <strong>Tình trạng:</strong> Tồn kho được cập nhật theo dữ liệu vận hành hiện tại.
                 </div>
                 <div className="p-2.5 rounded-lg border border-gray-200 bg-white">
-                  <strong>Giao hàng bảo hiểm:</strong> Miễn phí vận chuyển hỏa tốc toàn quốc.
+                  <strong>Giá bán:</strong> Giá tham khảo trên hệ thống, cần xác nhận khi đặt hàng.
                 </div>
                 <div className="p-2.5 rounded-lg border border-gray-200 bg-white">
-                  <strong>Hỗ trợ kỹ thuật:</strong> Cài đặt phần mềm và hỗ trợ kỹ thuật trọn đời.
+                  <strong>Tư vấn:</strong> Có thể hỏi đội ngũ bán hàng về tính tương thích trước khi mua.
                 </div>
               </div>
 
@@ -235,6 +237,15 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
             </div>
 
             <div className="pt-4">
+              {product.official_source && (
+                <div className="mb-5 rounded-xl border border-blue-200 bg-blue-50/60 p-4 text-xs text-blue-950">
+                  <p className="font-bold">Nguồn dữ liệu sản phẩm</p>
+                  <p className="mt-1 text-blue-900/80">Thông số cần được kiểm tra theo phiên bản/khu vực trước khi thanh toán.</p>
+                  <a href={product.official_source.url} target="_blank" rel="noreferrer" className="mt-2 inline-block font-semibold underline underline-offset-2">
+                    Mở {product.official_source.label}
+                  </a>
+                </div>
+              )}
               {activeTab === 'specs' && (
                 <div className="space-y-6">
                   {Object.keys(groupedSpecs).length > 0 ? (
@@ -265,8 +276,40 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
               )}
 
               {activeTab === 'desc' && (
-                <div className="text-xs sm:text-sm text-gray-700 leading-relaxed space-y-4 max-w-3xl">
-                  <p>{product.full_desc || product.brief_desc}</p>
+                <div className="text-xs sm:text-sm text-gray-700 leading-relaxed space-y-5 max-w-3xl">
+                  <div className="space-y-2">
+                    <h4 className="text-xs font-bold text-gray-950 uppercase tracking-wider">
+                      Tổng quan &amp; Trải nghiệm sử dụng
+                    </h4>
+                    <p>{product.full_desc || product.brief_desc}</p>
+                  </div>
+
+                  {product.specifications && product.specifications.length > 0 && (
+                    <div className="space-y-2">
+                      <h4 className="text-xs font-bold text-gray-950 uppercase tracking-wider">
+                        Điểm nổi bật về cấu hình
+                      </h4>
+                      <ul className="list-disc pl-5 space-y-1.5 text-xs text-gray-700">
+                        {product.specifications.map((s, idx) => (
+                          <li key={idx}>
+                            <strong className="text-gray-900">{s.spec_key}:</strong> {s.spec_value}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  <div className="p-4 rounded-xl bg-gray-50 border border-gray-200 space-y-1.5 text-xs">
+                    <h4 className="font-bold text-gray-950 uppercase tracking-wider text-[11px]">
+                      Quyền lợi &amp; Bộ sản phẩm tiêu chuẩn
+                    </h4>
+                    <p className="text-gray-600">
+                      • Sản phẩm mới 100% nguyên seal từ nhà sản xuất, đầy đủ phụ kiện tiêu chuẩn trong hộp và hóa đơn VAT.
+                    </p>
+                    <p className="text-gray-600">
+                      • Bảo hành chính hãng 12 – 24 tháng, hỗ trợ 1 đổi 1 trong 30 ngày đầu nếu có lỗi kỹ thuật.
+                    </p>
+                  </div>
                 </div>
               )}
 
