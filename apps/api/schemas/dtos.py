@@ -64,6 +64,12 @@ class ProductListItemDTO(BaseModel):
     brand_name: Optional[str] = None
     category_name: Optional[str] = None
     key_specs: Dict[str, str] = {}
+    seller_name: Optional[str] = None
+    source_url: Optional[str] = None
+    source_type: Optional[str] = None
+    source_note: Optional[str] = None
+    availability: Optional[str] = None
+    observed_at: Optional[str] = None
 
     class Config:
         from_attributes = True

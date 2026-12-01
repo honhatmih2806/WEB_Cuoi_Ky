@@ -1,0 +1,144 @@
+{
+  "status": "COMPLETED",
+  "started_at": "2026-12-02 04:17:47",
+  "updated_at": "2026-12-02 04:20:31",
+  "current_site": "thegioididong.com",
+  "total_crawled_session": 620,
+  "total_in_dataset": 1034,
+  "sites": {
+    "nguyencongpc.vn": {
+      "status": "DONE",
+      "found_urls": 396,
+      "crawled": 183,
+      "errors": 213
+    },
+    "memoryzone.com.vn": {
+      "status": "DONE",
+      "found_urls": 50,
+      "crawled": 0,
+      "errors": 0
+    },
+    "tinhocngoisao.com": {
+      "status": "DONE",
+      "found_urls": 238,
+      "crawled": 176,
+      "errors": 62
+    },
+    "gearvn.com": {
+      "status": "DONE",
+      "found_urls": 118,
+      "crawled": 118,
+      "errors": 0
+    },
+    "phongvu.vn": {
+      "status": "DONE",
+      "found_urls": 131,
+      "crawled": 96,
+      "errors": 35
+    },
+    "cellphones.com.vn": {
+      "status": "DONE",
+      "found_urls": 20,
+      "crawled": 20,
+      "errors": 0
+    },
+    "thegioididong.com": {
+      "status": "DONE",
+      "found_urls": 138,
+      "crawled": 27,
+      "errors": 111
+    }
+  },
+  "recent_items": [
+    {
+      "site": "thegioididong.com",
+      "title": "Huawei Watch 5 46mm viền thép dây cao su",
+      "price": 8990000,
+      "time": "04:20:31"
+    },
+    {
+      "site": "thegioididong.com",
+      "title": "Amazfit Bip Max 49.5mm dây silicone",
+      "price": 2990000,
+      "time": "04:20:29"
+    },
+    {
+      "site": "thegioididong.com",
+      "title": "Máy tính bảng OPPO Pad 3 8GB/256GB",
+      "price": 11580000,
+      "time": "04:20:27"
+    },
+    {
+      "site": "thegioididong.com",
+      "title": "Äiá»n thoáº¡i OPPO Find X10 Pro Max 5G 16GB/512GB",
+      "price": 46990000,
+      "time": "04:20:23"
+    },
+    {
+      "site": "thegioididong.com",
+      "title": "Máy tính bảng Moto Pad 70 Pro WiFi 8GB/256GB",
+      "price": 17990000,
+      "time": "04:20:22"
+    },
+    {
+      "site": "thegioididong.com",
+      "title": "Äiá»n thoáº¡i Xiaomi 18 Pro 5G 12GB/256GB",
+      "price": 39990000,
+      "time": "04:20:17"
+    },
+    {
+      "site": "thegioididong.com",
+      "title": "Äiá»n thoáº¡i Xiaomi 18 Pro Max 12GB/512GB",
+      "price": 47990000,
+      "time": "04:20:15"
+    },
+    {
+      "site": "thegioididong.com",
+      "title": "Äiá»n thoáº¡i OPPO Find X10 5G 12GB/512GB",
+      "price": 36990000,
+      "time": "04:20:15"
+    },
+    {
+      "site": "thegioididong.com",
+      "title": "Äiá»n thoáº¡i OPPO Find X10 5G 12GB/256GB",
+      "price": 31990000,
+      "time": "04:20:15"
+    },
+    {
+      "site": "thegioididong.com",
+      "title": "Acer Aspire Lite 14 AL14-57P-59HB - NX.X1XSV.002 (Core 5 320, 16G",
+      "price": 22990000,
+      "time": "04:20:14"
+    },
+    {
+      "site": "thegioididong.com",
+      "title": "Laptop Dell 15 DC15250 - 71092479 (i5 1334U, 16GB, 512GB, Full HD",
+      "price": 22990000,
+      "time": "04:20:14"
+    },
+    {
+      "site": "thegioididong.com",
+      "title": "Äiá»n thoáº¡i Xiaomi 18 Pro Max 12GB/256GB",
+      "price": 43990000,
+      "time": "04:20:14"
+    },
+    {
+      "site": "thegioididong.com",
+      "title": "Laptop Acer Aspire Lite 15 AL15-53P-56EC - NX.DG3SV.002.16G (Core",
+      "price": 20490000,
+      "time": "04:20:14"
+    },
+    {
+      "site": "thegioididong.com",
+      "title": "Laptop Asus Vivobook S14 S3407VA - LY146W (Core 5 210H, 16GB, 512",
+      "price": 21890000,
+      "time": "04:20:14"
+    },
+    {
+      "site": "thegioididong.com",
+      "title": "Laptop Asus Zenbook 14 UX3405CA - ST629W (Ultra 7 255H, 32GB, 512",
+      "price": 35590000,
+      "time": "04:20:14"
+    }
+  ]
+}

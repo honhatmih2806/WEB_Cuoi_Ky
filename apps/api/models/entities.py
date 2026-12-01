@@ -60,6 +60,12 @@ class Product(Base):
     is_featured = Column(Boolean, default=False)
     is_bundle = Column(Boolean, default=False)
     badge = Column(String(50), nullable=True)               # e.g., "HOT", "NEW", "AI TOP", "TIẾT KIỆM 12%"
+    seller_name = Column(String(255), nullable=True)
+    source_url = Column(String(1000), nullable=True)
+    source_type = Column(String(50), nullable=True)
+    source_note = Column(Text, nullable=True)
+    availability = Column(String(30), nullable=True)
+    observed_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 
     # Relationships

@@ -67,7 +67,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               {product.brand_name || 'CHÍNH HÃNG'}
             </span>
             <span className="text-gray-500 font-medium">
-              Đánh giá: <strong className="text-gray-900">{product.rating.toFixed(1)}</strong> ({product.review_count})
+              {product.data_status === 'verified' ? 'Đã đối chiếu nguồn hãng' : 'Đang cập nhật dữ liệu'}
             </span>
           </div>
 
@@ -113,8 +113,12 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 <span className="text-[11px] font-medium text-emerald-700">
                   Còn hàng ({product.stock})
                 </span>
+              ) : product.availability === 'sold_out' ? (
+                <span className="text-[11px] font-medium text-rose-600">Đã bán hết</span>
+              ) : product.availability === 'preorder' ? (
+                <span className="text-[11px] font-medium text-amber-700">Hàng đặt trước</span>
               ) : (
-                <span className="text-[11px] font-medium text-rose-600">Tạm hết hàng</span>
+                <span className="text-[11px] font-medium text-gray-500">Chưa xác minh tồn kho</span>
               )}
             </div>
           </div>
@@ -129,7 +133,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 : 'bg-gray-100 text-gray-400 cursor-not-allowed'
             }`}
           >
-            {product.stock > 0 ? 'Thêm vào giỏ hàng' : 'Hết hàng'}
+            {product.stock > 0 ? 'Thêm vào giỏ hàng' : product.availability === 'preorder' ? 'Liên hệ đặt trước' : 'Chưa thể đặt online'}
           </button>
         </div>
       </div>

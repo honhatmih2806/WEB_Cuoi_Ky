@@ -1,4 +1,5 @@
 import os
+import json
 import uuid
 import re
 from datetime import datetime, timedelta
@@ -13,7 +14,8 @@ from core.database import get_db
 from core.envelope import ApiResponse
 from core.exceptions import AppException
 from models.entities import Product, Brand, Category, Order, OrderItem
-from services.warehouse_dsa import merge_sort_inventory, binary_search_by_sku, MinStockHeap
+from sqlalchemy import or_
+from sqlalchemy.orm import joinedload
 
 router = APIRouter(prefix="/admin", tags=["Admin & Warehouse"])
 
@@ -87,10 +89,12 @@ def get_admin_dashboard(db: Session = Depends(get_db), _: str = Depends(verify_a
     total_stock_units = sum(p.stock for p in products)
     total_inventory_value = sum(p.stock * p.price for p in products)
 
-    heap = MinStockHeap()
-    for p in products:
-        if p.stock <= 12:
-            heap.push({
+    low_stock = db.query(Product).options(joinedload(Product.category)).filter(
+        Product.stock <= 12
+    ).order_by(Product.stock, Product.sku).limit(10)
+    alerts = []
+    for p in low_stock:
+        alerts.append({
                 "id": p.id,
                 "sku": p.sku,
                 "title": p.title,
@@ -107,19 +111,37 @@ def get_admin_dashboard(db: Session = Depends(get_db), _: str = Depends(verify_a
         "total_products": len(products),
         "total_stock_units": total_stock_units,
         "total_inventory_value": total_inventory_value,
-        "low_stock_alerts": heap.top_k(10),
-        "dsa_engine": "MinStockHeap (O(log n)) + MergeSort (O(n log n)) + BinarySearch SKU (O(log n))"
+        "low_stock_alerts": alerts,
+        "dsa_engine": "SQL indexed queries"
     })
 
 
 @router.get("/warehouse")
 def get_warehouse_inventory(
     query: Optional[str] = None,
-    sort_by: str = "stock_asc",
+    sort_by: str = "price_desc",
     db: Session = Depends(get_db),
     _: str = Depends(verify_admin_token),
 ):
-    products = db.query(Product).all()
+    products = db.query(Product).options(joinedload(Product.brand), joinedload(Product.category))
+    term = (query or "").strip()
+    if term:
+        exact = products.filter(Product.sku == term.upper()).first()
+        if exact:
+            products = products.filter(Product.id == exact.id)
+        else:
+            products = products.filter(or_(
+                Product.title.icontains(term, autoescape=True),
+                Product.sku.icontains(term, autoescape=True),
+                Product.brand.has(Brand.name.icontains(term, autoescape=True)),
+            ))
+    ordering = {
+        "stock_asc": Product.stock.asc(), "stock_desc": Product.stock.desc(),
+        "value_desc": (Product.stock * Product.price).desc(),
+        "price_asc": Product.price.asc(), "price_desc": Product.price.desc(),
+        "sku_asc": Product.sku.asc(),
+    }
+    products = products.order_by(ordering.get(sort_by, Product.price.desc()))
     items = []
     for p in products:
         items.append({
@@ -136,22 +158,7 @@ def get_warehouse_inventory(
             "badge": p.badge,
         })
 
-    if query and query.strip():
-        q_clean = query.strip()
-        exact = binary_search_by_sku(items, q_clean)
-        if exact:
-            items = [exact]
-        else:
-            q_low = q_clean.lower()
-            items = [
-                it for it in items
-                if q_low in it["title"].lower()
-                or q_low in it["sku"].lower()
-                or (it["brand_name"] or "").lower().find(q_low) != -1
-            ]
-
-    sorted_items = merge_sort_inventory(items, sort_by=sort_by)
-    return ApiResponse.ok(data=sorted_items, meta={"total": len(sorted_items), "sort_algorithm": "MergeSort O(n log n)"})
+    return ApiResponse.ok(data=items, meta={"total": len(items)})
 
 
 @router.post("/products", status_code=201)
@@ -278,3 +285,17 @@ def update_order_status(
     order.order_status = payload.order_status
     db.commit()
     return ApiResponse.ok(data={"id": order.id, "order_code": order.order_code, "order_status": order.order_status})
+
+
+@router.get("/crawl-status")
+def get_crawl_status(_: str = Depends(verify_admin_token)):
+    status_file = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "data", "crawl_status.json")
+    if not os.path.exists(status_file):
+        # Fallback check repo root
+        alt = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))), "data", "crawl_status.json")
+        if os.path.exists(alt):
+            status_file = alt
+    if not os.path.exists(status_file):
+        return ApiResponse.ok(data={"status": "IDLE", "total_crawled_session": 0, "total_in_dataset": 0, "sites": {}, "recent_items": []})
+    with open(status_file, "r", encoding="utf-8") as f:
+        return ApiResponse.ok(data=json.load(f))

@@ -13,4 +13,4 @@ $PyCmd = if (Test-Path "$ScriptDir\.venv\Scripts\python.exe") {
     "python"
 }
 
-& $PyCmd "$ScriptDir\scripts\crawl_nguyencongpc.py"
+& $PyCmd -u "$ScriptDir\scripts\crawl_all.py"

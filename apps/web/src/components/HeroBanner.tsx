@@ -17,7 +17,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
         {/* Left Column: Editorial Headline & Value Propositions */}
         <div className="lg:col-span-7 space-y-6">
           <div className="inline-block px-3 py-1 bg-white border border-gray-200 text-gray-700 text-[11px] font-semibold tracking-wider uppercase rounded">
-            Thiết Bị Công Nghệ Chính Hãng 2026
+            THIẾT BỊ CÔNG NGHỆ · CATALOG MINH BẠCH
           </div>
 
           <h1 className="text-3xl sm:text-5xl font-extrabold text-gray-950 tracking-tight leading-[1.15]">
@@ -26,20 +26,20 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
           </h1>
 
           <p className="text-sm sm:text-base text-gray-600 leading-relaxed max-w-2xl font-normal">
-            Phân phối chính hãng máy tính xách tay, điện thoại, máy tính bảng và thiết bị âm thanh từ Apple, Samsung, Dell, Sony, ASUS và Bang &amp; Olufsen. Minh bạch nguồn gốc, bảo hành 1 đổi 1 và giao hàng toàn quốc.
+            Danh mục laptop, điện thoại, máy tính bảng và thiết bị âm thanh từ Apple, Samsung, Dell, Sony, ASUS và Bang &amp; Olufsen. Hãy đọc sản phẩm cùng cấu hình, nguồn tham chiếu và điều kiện bán cụ thể.
           </p>
 
           {/* 4 Pillars: Pure Typography - No icons describing content */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
             <div className="bg-white border border-gray-200 p-3.5 rounded-lg">
               <span className="text-[10px] font-bold text-gray-400 block tracking-wider">01. NGUỒN GỐC</span>
-              <strong className="text-xs font-bold text-gray-900 block mt-1">100% Chính Hãng</strong>
-              <p className="text-[11px] text-gray-500 mt-0.5">Nguyên seal &amp; VAT đầy đủ</p>
+              <strong className="text-xs font-bold text-gray-900 block mt-1">Nguồn tham chiếu</strong>
+              <p className="text-[11px] text-gray-500 mt-0.5">Ưu tiên trang hãng</p>
             </div>
             <div className="bg-white border border-gray-200 p-3.5 rounded-lg">
               <span className="text-[10px] font-bold text-gray-400 block tracking-wider">02. BẢO HÀNH</span>
-              <strong className="text-xs font-bold text-gray-900 block mt-1">1 Đổi 1 Trong 30 Ngày</strong>
-              <p className="text-[11px] text-gray-500 mt-0.5">Bảo hành 12–24 tháng</p>
+              <strong className="text-xs font-bold text-gray-900 block mt-1">Điều kiện bán rõ ràng</strong>
+              <p className="text-[11px] text-gray-500 mt-0.5">Xác nhận trước thanh toán</p>
             </div>
             <div className="bg-white border border-gray-200 p-3.5 rounded-lg">
               <span className="text-[10px] font-bold text-gray-400 block tracking-wider">03. VẬN CHUYỂN</span>

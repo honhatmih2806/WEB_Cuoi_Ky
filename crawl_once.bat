@@ -15,12 +15,12 @@ if exist "%SCRIPT_DIR%.venv\Scripts\python.exe" (
 )
 
 echo ==============================================================================
-echo   UTETECHSTORE - CAO FULL DATA TAT CA DANH MUC VA PHAN TRANG (MULTI-SITE)
+echo   UTETECHSTORE - CAO FULL DATA 7 TRANG WEB VAO DATA\PRODUCTS_DATASET.JSON
 echo ==============================================================================
 echo.
 
-"%PY_CMD%" "%SCRIPT_DIR%scripts\crawl_nguyencongpc.py"
+"%PY_CMD%" -u "%SCRIPT_DIR%scripts\crawl_all.py"
 
 echo.
-echo [HOAN TAT] Toan bo du lieu da duoc luu vao data\products_dataset.json va nap len Web!
+echo [HOAN TAT] Da luu vao data\products_dataset.json va nap len Web!
 pause

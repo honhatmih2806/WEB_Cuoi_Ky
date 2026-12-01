@@ -5,6 +5,7 @@ import { X } from 'lucide-react';
 import { Product } from '../types';
 import { formatCurrency } from './ProductCard';
 import { fetchProductBySlug } from '../services/api';
+import { LayerShell } from './LayerShell';
 
 interface ProductDetailModalProps {
   product: Product | null;
@@ -21,6 +22,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   const [activeImage, setActiveImage] = useState<string>('');
   const [quantity, setQuantity] = useState<number>(1);
   const [activeTab, setActiveTab] = useState<'specs' | 'desc' | 'reviews'>('specs');
+  const [isSpecsOpen, setIsSpecsOpen] = useState(false);
   const [loading, setLoading] = useState<boolean>(false);
 
   useEffect(() => {
@@ -28,6 +30,13 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
       setProduct(initialProduct);
       setActiveImage(initialProduct.thumbnail);
       setQuantity(1);
+      setIsSpecsOpen(false);
+      if (typeof window !== 'undefined') {
+        const url = new URL(window.location.href);
+        url.searchParams.set('product', initialProduct.slug);
+        url.searchParams.delete('layer');
+        window.history.pushState({ product: initialProduct.slug }, '', url);
+      }
 
       if (!initialProduct.specifications || initialProduct.specifications.length === 0) {
         setLoading(true);
@@ -41,6 +50,46 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
       }
     }
   }, [initialProduct]);
+
+  useEffect(() => {
+    if (!initialProduct || typeof window === 'undefined') return;
+    const onPopState = () => {
+      const url = new URL(window.location.href);
+      if (url.searchParams.get('layer') === 'specs') {
+        setIsSpecsOpen(true);
+      } else if (!url.searchParams.get('product')) {
+        setIsSpecsOpen(false);
+        onClose();
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [initialProduct, onClose]);
+
+  const closeProductLayer = () => {
+    if (typeof window !== 'undefined') {
+      window.history.back();
+      return;
+    }
+    onClose();
+  };
+
+  const openSpecsLayer = () => {
+    setIsSpecsOpen(true);
+    if (typeof window !== 'undefined' && product) {
+      const url = new URL(window.location.href);
+      url.searchParams.set('product', product.slug);
+      url.searchParams.set('layer', 'specs');
+      window.history.pushState({ product: product.slug, layer: 'specs' }, '', url);
+    }
+  };
+
+  const closeSpecsLayer = () => {
+    setIsSpecsOpen(false);
+    if (typeof window !== 'undefined') {
+      window.history.back();
+    }
+  };
 
   if (!product) return null;
 
@@ -59,8 +108,8 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/40 backdrop-blur-sm overflow-y-auto">
-      <div className="relative w-full max-w-4xl bg-white border border-gray-200 rounded-2xl shadow-xl overflow-hidden my-auto max-h-[92vh] flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-0 backdrop-blur-sm sm:p-4" role="dialog" aria-modal="true" aria-label={`Chi tiết ${product.title}`}>
+      <div className="relative my-auto flex max-h-[100vh] w-full max-w-6xl flex-col overflow-hidden rounded-none border border-slate-200 bg-white shadow-xl sm:max-h-[94vh] sm:rounded-2xl">
         {/* Header Bar */}
         <div className="p-4 sm:p-5 border-b border-gray-200 flex items-center justify-between bg-gray-50">
           <div className="flex items-center gap-3">
@@ -73,7 +122,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
           </div>
 
           <button
-            onClick={onClose}
+            onClick={closeProductLayer}
             className="p-1.5 rounded-lg hover:bg-gray-200 text-gray-500 hover:text-black transition"
             aria-label="Đóng"
           >
@@ -126,7 +175,9 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                   <span className="text-gray-300">•</span>
                   <span>{product.review_count} đánh giá trong hệ thống</span>
                   <span className="text-gray-300">•</span>
-                  <span className="text-emerald-700 font-semibold">Tình trạng: Còn hàng ({product.stock})</span>
+                  <span className="text-gray-600 font-semibold">
+                    Tình trạng: {product.stock > 0 ? `Còn hàng (${product.stock})` : product.availability === 'sold_out' ? 'Đã bán hết' : product.availability === 'preorder' ? 'Hàng đặt trước' : 'Chưa xác minh tồn kho'}
+                  </span>
                 </div>
               </div>
 
@@ -211,12 +262,12 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
           <div className="border-t border-gray-200 pt-6">
             <div className="flex gap-4 border-b border-gray-200 pb-2 text-xs font-semibold">
               <button
-                onClick={() => setActiveTab('specs')}
+                onClick={openSpecsLayer}
                 className={`pb-2 border-b-2 transition ${
                   activeTab === 'specs' ? 'border-gray-950 text-gray-950 font-bold' : 'border-transparent text-gray-500 hover:text-gray-900'
                 }`}
               >
-                Thông số kỹ thuật chi tiết
+                Mở toàn bộ thông số
               </button>
               <button
                 onClick={() => setActiveTab('desc')}
@@ -237,38 +288,34 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
             </div>
 
             <div className="pt-4">
-              {product.official_source && (
+              {(product.official_source || product.marketplace_source) && (
                 <div className="mb-5 rounded-xl border border-blue-200 bg-blue-50/60 p-4 text-xs text-blue-950">
                   <p className="font-bold">Nguồn dữ liệu sản phẩm</p>
                   <p className="mt-1 text-blue-900/80">Thông số cần được kiểm tra theo phiên bản/khu vực trước khi thanh toán.</p>
-                  <a href={product.official_source.url} target="_blank" rel="noreferrer" className="mt-2 inline-block font-semibold underline underline-offset-2">
-                    Mở {product.official_source.label}
+                  <a href={(product.official_source || product.marketplace_source)!.url} target="_blank" rel="noreferrer" className="mt-2 inline-block font-semibold underline underline-offset-2">
+                    Mở {(product.official_source || product.marketplace_source)!.label}
                   </a>
+                  {product.marketplace_source?.note && <p className="mt-2 text-blue-900/80">{product.marketplace_source.note}</p>}
                 </div>
               )}
               {activeTab === 'specs' && (
-                <div className="space-y-6">
+                <div className="space-y-5">
+                  <div className="flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:flex-row sm:items-center">
+                    <div>
+                      <p className="text-sm font-semibold text-slate-950">Thông số quan trọng</p>
+                      <p className="mt-1 text-xs text-slate-500">Thông tin quyết định nhanh; phần đầy đủ mở ở layer riêng.</p>
+                    </div>
+                    <button onClick={openSpecsLayer} className="shrink-0 rounded-lg bg-slate-950 px-4 py-2.5 text-xs font-semibold text-white hover:bg-slate-800">Xem đầy đủ thông số</button>
+                  </div>
                   {Object.keys(groupedSpecs).length > 0 ? (
-                    Object.entries(groupedSpecs).map(([groupName, specs]) => (
-                      <div key={groupName} className="space-y-2">
-                        <h4 className="text-xs font-bold text-gray-900 uppercase tracking-wider">
-                          {groupName}
-                        </h4>
-                        <div className="rounded-lg border border-gray-200 overflow-hidden text-xs">
-                          {specs.map((s, idx) => (
-                            <div
-                              key={idx}
-                              className={`grid grid-cols-12 p-3 ${
-                                idx % 2 === 0 ? 'bg-gray-50/70' : 'bg-white'
-                              } border-b border-gray-100 last:border-0`}
-                            >
-                              <div className="col-span-4 font-medium text-gray-600">{s.key}</div>
-                              <div className="col-span-8 font-semibold text-gray-900">{s.value}</div>
-                            </div>
-                          ))}
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                      {Object.values(groupedSpecs).flat().slice(0, 6).map((s, idx) => (
+                        <div key={idx} className="rounded-xl border border-slate-200 bg-white p-4">
+                          <p className="text-[11px] font-medium text-slate-500">{s.key}</p>
+                          <p className="mt-1 text-sm font-semibold leading-snug text-slate-950">{s.value}</p>
                         </div>
-                      </div>
-                    ))
+                      ))}
+                    </div>
                   ) : (
                     <p className="text-xs text-gray-500">Thông số kỹ thuật đang được cập nhật từ nhà sản xuất.</p>
                   )}
@@ -339,6 +386,44 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
           </div>
         </div>
       </div>
+      {isSpecsOpen && (
+        <LayerShell
+          title="Thông số kỹ thuật"
+          breadcrumb={`Trang chủ › ${product.category_name || 'Sản phẩm'} › ${product.title} › Thông số`}
+          onClose={closeSpecsLayer}
+        >
+          <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-5 py-6 sm:px-8 lg:grid-cols-[220px_1fr] lg:py-10">
+            <aside className="hidden lg:block">
+              <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Trong trang này</p>
+              <nav className="sticky top-6 space-y-1">
+                {Object.keys(groupedSpecs).map((groupName) => (
+                  <a key={groupName} href={`#spec-${groupName}`} className="block rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-950">{groupName}</a>
+                ))}
+              </nav>
+            </aside>
+            <div className="max-w-3xl space-y-8">
+              <div className="border-b border-slate-200 pb-6">
+                <p className="text-xs font-medium text-slate-500">Cấu hình đang xem</p>
+                <h3 className="mt-2 text-2xl font-semibold tracking-tight text-slate-950">{product.title}</h3>
+                <p className="mt-3 text-sm leading-6 text-slate-600">Thông số được trình bày theo nhóm để dễ đối chiếu. Hãy kiểm tra phiên bản khu vực và nguồn dữ liệu trước khi đặt hàng.</p>
+              </div>
+              {Object.entries(groupedSpecs).map(([groupName, specs]) => (
+                <section key={groupName} id={`spec-${groupName}`} className="scroll-mt-24">
+                  <h4 className="mb-3 text-base font-semibold text-slate-950">{groupName}</h4>
+                  <div className="divide-y divide-slate-200 border-y border-slate-200">
+                    {specs.map((spec, index) => (
+                      <div key={index} className="grid grid-cols-1 gap-1 py-4 sm:grid-cols-[190px_1fr] sm:gap-6">
+                        <div className="text-sm text-slate-500">{spec.key}</div>
+                        <div className="text-sm font-medium leading-6 text-slate-950">{spec.value}</div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+          </div>
+        </LayerShell>
+      )}
     </div>
   );
 };

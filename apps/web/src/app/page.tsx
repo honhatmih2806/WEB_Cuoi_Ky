@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 
 import { Product, Category, CartItem, Order } from '../types';
-import { fetchProducts, fetchCategories } from '../services/api';
+import { fetchProducts, fetchCategories, fetchProductBySlug } from '../services/api';
 
 import { Navbar } from '../components/Navbar';
 import { HeroBanner } from '../components/HeroBanner';
@@ -25,7 +25,7 @@ export default function StoreHomePage() {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [priceRange, setPriceRange] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [sortBy, setSortBy] = useState<string>('newest');
+  const [sortBy, setSortBy] = useState<string>('price_desc');
 
   // Interactive Cart & Modals
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -94,6 +94,15 @@ export default function StoreHomePage() {
   useEffect(() => {
     loadData();
   }, [selectedBrand, selectedCategory, priceRange, searchQuery, sortBy]);
+
+  // Deep-link support: refreshing /?product=... reopens the product layer.
+  useEffect(() => {
+    const slug = new URLSearchParams(window.location.search).get('product');
+    if (!slug) return;
+    fetchProductBySlug(slug).then((deepLinkedProduct) => {
+      if (deepLinkedProduct) setSelectedProduct(deepLinkedProduct);
+    });
+  }, []);
 
   // Cart operations
   const handleAddToCart = (product: Product, quantity = 1) => {
@@ -287,61 +296,37 @@ export default function StoreHomePage() {
           </div>
         )}
 
-        {/* Customer Reviews Section (Inspired by techstore.jp's CustomerReviewTile) */}
+        {/* Data transparency section */}
         <section className="mt-20 pt-12 border-t border-gray-200">
           <div className="text-center max-w-2xl mx-auto mb-10 space-y-2">
             <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block">
-              PHẢN HỒI TỪ KHÁCH HÀNG DOANH NGHIỆP & CHUYÊN GIA
+              ĐỌC THÔNG TIN TRƯỚC KHI MUA
             </span>
             <h3 className="text-2xl font-bold text-gray-950 tracking-tight">
-              Được Tin Dùng Bởi Hơn 15,000 Chuyên Viên Công Nghệ
+              Mỗi sản phẩm phải trả lời được ba câu hỏi
             </h3>
             <p className="text-xs text-gray-500">
-              Đánh giá thực tế từ các kỹ sư AI, đạo diễn điện ảnh và lập trình viên tại Việt Nam và Nhật Bản.
+              Dữ liệu hiển thị tách rõ thông số, nguồn tham chiếu và tình trạng kho để bạn không phải đoán ý từ các câu marketing chung chung.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="p-6 rounded-xl bg-gray-50 border border-gray-200 space-y-3">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-bold text-gray-950">Nguyễn Quốc Thái</span>
-                <span className="text-[10px] font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                  Đã mua: MacBook Pro M4 Max
-                </span>
-              </div>
-              <div className="text-xs font-semibold text-gray-900">Đánh giá: 5.0 / 5.0</div>
-              <p className="text-xs text-gray-600 leading-relaxed">
-                "Máy nguyên seal chính hãng, bàn phím gõ êm, màn hình XDR 120Hz mượt mà tuyệt đối. Thời gian giao hàng chỉ 90 phút tại Quận 1. Rất hài lòng về chất lượng đóng gói."
-              </p>
-              <div className="text-[11px] text-gray-400">Senior Software Architect • TP. Hồ Chí Minh</div>
+              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">01. THÔNG SỐ</span>
+              <h4 className="text-sm font-bold text-gray-950">Thông số có ngữ cảnh</h4>
+              <p className="text-xs text-gray-600 leading-relaxed">Mỗi thông số được đặt cạnh tên trường rõ ràng, đơn vị đo và cấu hình cụ thể thay vì chỉ dùng một đoạn mô tả dài.</p>
             </div>
 
             <div className="p-6 rounded-xl bg-gray-50 border border-gray-200 space-y-3">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-bold text-gray-950">Trần Đức Anh</span>
-                <span className="text-[10px] font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                  Đã mua: NVIDIA RTX 5090 FE
-                </span>
-              </div>
-              <div className="text-xs font-semibold text-gray-900">Đánh giá: 5.0 / 5.0</div>
-              <p className="text-xs text-gray-600 leading-relaxed">
-                "32GB GDDR7 chạy LLaMA-3 70B nội bộ siêu mượt mà không gặp bất kỳ lỗi nào. Đội ngũ kỹ thuật hỗ trợ kiểm tra nhiệt độ và cài đặt driver CUDA rất chuyên nghiệp."
-              </p>
-              <div className="text-[11px] text-gray-400">Head of AI Lab • Hà Nội</div>
+              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">02. NGUỒN</span>
+              <h4 className="text-sm font-bold text-gray-950">Có đường dẫn đối chiếu</h4>
+              <p className="text-xs text-gray-600 leading-relaxed">Những sản phẩm đã gắn nguồn hãng sẽ có liên kết trực tiếp trong phần chi tiết. Mục nào chưa có nguồn sẽ được đánh dấu đang rà soát.</p>
             </div>
 
             <div className="p-6 rounded-xl bg-gray-50 border border-gray-200 space-y-3">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-bold text-gray-950">Phạm Mai Phương</span>
-                <span className="text-[10px] font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                  Đã mua: iPhone 16 Pro Max 1TB
-                </span>
-              </div>
-              <div className="text-xs font-semibold text-gray-900">Đánh giá: 5.0 / 5.0</div>
-              <p className="text-xs text-gray-600 leading-relaxed">
-                "Khung viền Titan Sa Mạc màu ngoài thực tế rất sang trọng và tinh tế. Quay phim 4K 120fps chuẩn Apple Log cho studio dựng phim chất lượng vượt trội so với thế hệ trước."
-              </p>
-              <div className="text-[11px] text-gray-400">Creative Film Director • Đà Nẵng</div>
+              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">03. QUYẾT ĐỊNH</span>
+              <h4 className="text-sm font-bold text-gray-950">Tư vấn theo nhu cầu</h4>
+              <p className="text-xs text-gray-600 leading-relaxed">Bạn có thể dùng bộ lọc hoặc công cụ tư vấn để chọn theo công việc, ngân sách và khả năng tương thích — không chỉ theo tên sản phẩm.</p>
             </div>
           </div>
         </section>

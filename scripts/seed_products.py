@@ -79,9 +79,18 @@ def seed():
             category_map[c_item["slug"]] = c
         db.commit()
 
-        # 3. Nạp Products & Specifications (Datasheet)
+        # 3. Nạp Products & Specifications (Datasheet) - an toàn khi dataset có bản ghi trùng lặp
         created_count = 0
+        seen_slugs = set()
+        seen_skus = set()
         for p_item in dataset.get("products", []):
+            slug_val = p_item["slug"]
+            sku_val = p_item["sku"]
+            if slug_val in seen_slugs or sku_val in seen_skus:
+                continue
+            seen_slugs.add(slug_val)
+            seen_skus.add(sku_val)
+
             b_obj = brand_map.get(p_item.get("brand_slug"))
             c_obj = category_map.get(p_item.get("category_slug"))
 

@@ -37,6 +37,12 @@ def format_product_list_item(p: Product) -> ProductListItemDTO:
         brand_name=p.brand.name if p.brand else None,
         category_name=p.category.name if p.category else None,
         key_specs=key_specs,
+        seller_name=p.seller_name,
+        source_url=p.source_url,
+        source_type=p.source_type,
+        source_note=p.source_note,
+        availability=p.availability,
+        observed_at=p.observed_at.isoformat() if p.observed_at else None,
     )
 
 @router.get("", response_model=ApiResponse[List[ProductListItemDTO]])
@@ -48,7 +54,7 @@ def get_products(
     is_bundle: Optional[bool] = Query(None, description="Filter synergy bundles"),
     min_price: Optional[int] = Query(None, description="Minimum price VND"),
     max_price: Optional[int] = Query(None, description="Maximum price VND"),
-    sort_by: str = Query("newest", description="Sort: price_asc, price_desc, rating, newest"),
+    sort_by: str = Query("price_desc", description="Sort: price_asc, price_desc, rating, newest"),
     page: int = Query(1, ge=1),
     page_size: int = Query(24, ge=1, le=100),
     db: Session = Depends(get_db)
@@ -76,19 +82,19 @@ def get_products(
     if query:
         for word in query.strip().split():
             search = f"%{word}%"
-            q = q.filter(or_(Product.title.ilike(search), Product.sku.ilike(search), Product.brief_desc.ilike(search)))
+            q = q.filter(or_(Product.title.ilike(search), Product.brief_desc.ilike(search)))
 
     # Sorting
     if sort_by == "price_asc":
-        q = q.order_by(Product.price.asc())
+        q = q.order_by(Product.price.asc(), Product.id.asc())
     elif sort_by == "price_desc":
-        q = q.order_by(Product.price.desc())
+        q = q.order_by(Product.price.desc(), Product.id.desc())
     elif sort_by == "rating":
         q = q.order_by(Product.rating.desc(), Product.review_count.desc())
     else:
         q = q.order_by(Product.created_at.desc())
 
-    total = q.count()
+    total = q.order_by(None).count()
     items = q.offset((page - 1) * page_size).limit(page_size).all()
 
     dto_list = [format_product_list_item(p) for p in items]
@@ -161,6 +167,12 @@ def get_product_by_slug(slug: str, db: Session = Depends(get_db)):
         key_specs=key_specs,
         specifications=specs_dto,
         reviews=reviews_dto,
-        bundle_components=components_dto
+        bundle_components=components_dto,
+        seller_name=p.seller_name,
+        source_url=p.source_url,
+        source_type=p.source_type,
+        source_note=p.source_note,
+        availability=p.availability,
+        observed_at=p.observed_at.isoformat() if p.observed_at else None,
     )
     return ApiResponse.ok(data=detail)

@@ -19,16 +19,11 @@
 
 ### 📦 Phía Chủ Cửa Hàng (Admin & Warehouse `/admin`)
 - **Đăng nhập Bảo mật JWT:** Tài khoản mặc định `admin` / `utetech2026` *(có thể đổi qua biến môi trường `ADMIN_USERNAME` / `ADMIN_PASSWORD`)*.
-- **Tổng Quan Doanh Thu & Cảnh Báo Sắp Hết Hàng (`Min-Heap Priority Queue`):**
-  - Theo dõi **Tổng doanh thu**, **Số đơn chờ xử lý**, **Tổng máy tồn kho**, **Tổng giá trị kho**.
-  - Tự động xếp hạng ưu tiên các mặt hàng sắp hết / hết hàng bằng thuật toán **Min-Heap** (`O(log n)`).
-- **Quản Lý Nguồn Hàng & Tồn Kho (`Merge Sort` + `Binary Search SKU`):**
-  - Sắp xếp kho theo tồn kho ít/nhiều, giá trị kho, mã SKU hoặc giá bán bằng **Merge Sort** (`O(n log n)`).
-  - Tra cứu tức thì theo mã SKU bằng **Binary Search** (`O(log n)`).
+- **Tổng quan doanh thu và cảnh báo tồn kho:** CSDL trả về tối đa 10 mặt hàng có tồn kho thấp nhất trong nhóm cần nhập.
+- **Tra cứu kho:** Tìm theo SKU, tên hoặc hãng bằng SQL. Giá mặc định giảm dần. Chỉ mục trên giá và ID hỗ trợ lọc khoảng giá và phân trang danh mục.
   - Cập nhật nhanh **Số lượng tồn kho** & **Giá bán**, thêm sản phẩm mới hoặc xóa sản phẩm ngay trên giao diện.
 - **Quản Lý Đơn Hàng Thực Tế:** Xem chi tiết đơn khách đặt và cập nhật trạng thái (`PENDING` $\rightarrow$ `PROCESSING` $\rightarrow$ `SHIPPED` $\rightarrow$ `DELIVERED` / `CANCELLED`).
 
-*(Các thuật toán sắp xếp, tìm kiếm SKU và hàng đợi ưu tiên kho trong `apps/api/services/warehouse_dsa.py` được tham khảo ý tưởng từ repo [ecommerce-warehouse-dsa](https://github.com/nguyenkhang310/ecommerce-warehouse-dsa)).*
 
 ---
 

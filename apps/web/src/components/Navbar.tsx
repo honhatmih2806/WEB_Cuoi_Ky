@@ -50,7 +50,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <div className="flex items-center gap-4 text-[11px] font-medium tracking-wide text-gray-700">
             <span>Giao hàng bảo hiểm hỏa tốc toàn quốc</span>
             <span className="text-gray-300">•</span>
-            <span>100% Sản phẩm chính hãng phân phối</span>
+            <span>Hiển thị rõ nguồn tham chiếu sản phẩm</span>
             <span className="hidden sm:inline text-gray-300">•</span>
             <span className="hidden sm:inline">Bảo hành 1 đổi 1 trong 30 ngày</span>
           </div>
@@ -69,7 +69,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               Tra cứu đơn hàng
             </button>
             <span className="text-gray-300">•</span>
-            <span className="text-gray-500 font-medium">Hotline: 1800-8899 (Miễn phí 24/7)</span>
+            <span className="text-gray-500 font-medium">Hỗ trợ tư vấn theo giờ làm việc</span>
           </div>
         </div>
       </div>
@@ -110,7 +110,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               type="text"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="Tìm kiếm MacBook, iPhone 16, RTX 5090, Sony..."
+              placeholder="Tìm theo tên sản phẩm, thương hiệu hoặc nhu cầu..."
               className="w-full pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-900 placeholder-gray-400 focus:outline-none focus:border-gray-900 focus:bg-white transition"
             />
           </div>

@@ -2,7 +2,7 @@
 setlocal
 chcp 65001 >nul
 set PYTHONIOENCODING=utf-8
-title UteTechStore - Full Multi-Site Auto Crawl 24H
+title UteTechStore - Auto Crawl 24H (7 Sites)
 color 0E
 
 set "SCRIPT_DIR=%~dp0"
@@ -15,12 +15,9 @@ if exist "%SCRIPT_DIR%.venv\Scripts\python.exe" (
 )
 
 echo ==============================================================================
-echo   UTETECHSTORE - TU DONG CAO FULL DATA LIEN TUC 24H (MULTI-SITE)
+echo   UTETECHSTORE - TU DONG CAO FULL DATA 24H (7 TRANG WEB)
 echo ==============================================================================
 echo.
-echo Chu ky cap nhat: Moi 4 gio tu dong cao lai toan bo cac trang.
-echo Nhan Ctrl+C neu ban muon dung som.
-echo.
 
-"%PY_CMD%" "%SCRIPT_DIR%scripts\crawl_nguyencongpc.py" --loop-24h --interval-hours 4
+"%PY_CMD%" -u "%SCRIPT_DIR%scripts\crawl_all.py" --loop-24h --interval-hours 4
 pause

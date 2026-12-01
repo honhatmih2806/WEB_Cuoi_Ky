@@ -1,5 +1,6 @@
 import { Product, Category, Brand, Order, AdvisorRecommendation } from '../types';
-import { FALLBACK_PRODUCTS, FALLBACK_CATEGORIES } from './fallbackData';
+import { SNAPSHOT_PRODUCTS, SNAPSHOT_CATEGORIES } from './snapshotFallback';
+import { withCatalogMetadata, withCatalogMetadataList } from './catalogMetadata';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
 
@@ -31,10 +32,13 @@ export async function fetchProducts(params: {
 
     if (!res.ok) throw new Error('API fetch failed');
     const json = await res.json();
-    return { data: json.data || [], total: json.meta?.total || (json.data ? json.data.length : 0) };
+    return { data: withCatalogMetadataList((json.data || []).map((product: Product) => ({
+      ...product,
+      marketplace_source: product.source_url ? { label: product.seller_name || 'Shopee listing', url: product.source_url, note: product.source_note } : undefined,
+    }))), total: json.meta?.total || (json.data ? json.data.length : 0) };
   } catch (err) {
     // Graceful fallback to rich local catalog
-    let list = [...FALLBACK_PRODUCTS];
+    let list = [...SNAPSHOT_PRODUCTS];
 
     if (params.brand_slug && params.brand_slug !== 'all') {
       const bSlug = params.brand_slug.toLowerCase();
@@ -60,7 +64,6 @@ export async function fetchProducts(params: {
       list = list.filter(
         (p) =>
           p.title.toLowerCase().includes(q) ||
-          p.sku.toLowerCase().includes(q) ||
           (p.brand_name || '').toLowerCase().includes(q)
       );
     }
@@ -80,7 +83,7 @@ export async function fetchProducts(params: {
       list.sort((a, b) => b.rating - a.rating);
     }
 
-    return { data: list, total: list.length };
+    return { data: withCatalogMetadataList(list), total: list.length };
   }
 }
 
@@ -93,10 +96,13 @@ export async function fetchProductBySlug(slug: string): Promise<Product | null> 
 
     if (!res.ok) throw new Error('API fetch failed');
     const json = await res.json();
-    return json.data || null;
+    return json.data ? withCatalogMetadata({
+      ...json.data,
+      marketplace_source: json.data.source_url ? { label: json.data.seller_name || 'Shopee listing', url: json.data.source_url, note: json.data.source_note } : undefined,
+    }) : null;
   } catch (err) {
-    const found = FALLBACK_PRODUCTS.find((p) => p.slug === slug);
-    return found || null;
+    const found = SNAPSHOT_PRODUCTS.find((p) => p.slug === slug);
+    return found ? withCatalogMetadata(found) : null;
   }
 }
 
@@ -111,7 +117,7 @@ export async function fetchCategories(): Promise<Category[]> {
     const json = await res.json();
     return json.data || [];
   } catch (err) {
-    return FALLBACK_CATEGORIES;
+    return SNAPSHOT_CATEGORIES;
   }
 }
 
@@ -157,7 +163,7 @@ export async function submitCheckout(payload: {
     const randomSuffix = Math.floor(10000 + Math.random() * 90000);
     const orderCode = `ORD-2026-${randomSuffix}`;
     const matchedProducts = payload.items.map((it) => {
-      const p = FALLBACK_PRODUCTS.find((fp) => fp.id === it.product_id) || FALLBACK_PRODUCTS[0];
+      const p = SNAPSHOT_PRODUCTS.find((fp) => fp.id === it.product_id) || SNAPSHOT_PRODUCTS[0];
       return {
         id: `oi-${Math.random()}`,
         product_id: p.id,
@@ -279,9 +285,9 @@ export async function getAdvisorRecommendation(payload: {
       return {
         title: 'Trạm Huấn Luyện AI & Quản Trị Mô Hình Di Động',
         subtitle: 'Tối ưu hóa huấn luyện LLM cục bộ, suy luận phân tán & giám sát từ xa',
-        matched_iphone: FALLBACK_PRODUCTS.find((p) => p.sku === 'APL-IP16PM-1TB-DES'),
-        matched_nvidia: FALLBACK_PRODUCTS.find((p) => p.sku === 'NV-RTX5090-32G-FE'),
-        synergy_bundle: FALLBACK_PRODUCTS.find((p) => p.sku === 'CMB-NEURAL-01'),
+        matched_iphone: SNAPSHOT_PRODUCTS.find((p) => p.category_name === 'Điện thoại'),
+        matched_nvidia: SNAPSHOT_PRODUCTS.find((p) => p.brand_name === 'NVIDIA'),
+        synergy_bundle: undefined,
         synergy_reason:
           'Sự kết hợp giữa 32GB GDDR7 kiến trúc NVIDIA Blackwell và vi xử lý Apple A18 Pro 3nm cho phép chạy trực tiếp các mô hình LLaMA-3 70B nội bộ mà không cần thuê đám mây.',
         benchmark_scores: {
@@ -295,9 +301,9 @@ export async function getAdvisorRecommendation(payload: {
       return {
         title: 'Studio Điện Ảnh Di Động & Hậu Kỳ Đồ Họa 8K',
         subtitle: 'Quy trình làm phim chuẩn Academy: Ghi hình Apple Log, Dựng phim DaVinci Studio',
-        matched_iphone: FALLBACK_PRODUCTS.find((p) => p.sku === 'APL-IP16PM-1TB-DES'),
-        matched_nvidia: FALLBACK_PRODUCTS.find((p) => p.sku === 'NV-RTX4090-24G-FE'),
-        synergy_bundle: FALLBACK_PRODUCTS.find((p) => p.sku === 'CMB-NEURAL-01'),
+        matched_iphone: SNAPSHOT_PRODUCTS.find((p) => p.category_name === 'Điện thoại'),
+        matched_nvidia: SNAPSHOT_PRODUCTS.find((p) => p.brand_name === 'NVIDIA'),
+        synergy_bundle: undefined,
         synergy_reason:
           'Quay phim 4K 120fps Dolby Vision Apple Log trực tiếp vào SSD qua cổng Type-C Thunderbolt 5 trên iPhone. Chuyển ngay footage vào trạm GPU để giải mã bằng Dual NVENC AV1 nhanh hơn 3.2 lần.',
         benchmark_scores: {
@@ -311,8 +317,8 @@ export async function getAdvisorRecommendation(payload: {
       return {
         title: 'Gaming Đỉnh Cao 4K & Trạm Streamer Chuyên Nghiệp',
         subtitle: 'Full Path Tracing Max Settings kết hợp Webcam Continuity Studio 4K',
-        matched_iphone: FALLBACK_PRODUCTS.find((p) => p.sku === 'APL-IP16PM-1TB-DES'),
-        matched_nvidia: FALLBACK_PRODUCTS.find((p) => p.sku === 'NV-RTX5090-32G-FE'),
+        matched_iphone: SNAPSHOT_PRODUCTS.find((p) => p.category_name === 'Điện thoại'),
+        matched_nvidia: SNAPSHOT_PRODUCTS.find((p) => p.brand_name === 'NVIDIA'),
         synergy_reason:
           'GPU NVIDIA GeForce RTX kích hoạt công nghệ DLSS 4 và Ray Reconstruction cho trải nghiệm game 4K mượt mà trên 144 FPS. iPhone đóng vai trò webcam studio 4K chất lượng điện ảnh.',
         benchmark_scores: {
@@ -430,5 +436,16 @@ export async function updateAdminOrderStatus(token: string, orderId: string, ord
   });
   const json = await res.json();
   if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Không thể cập nhật trạng thái đơn');
+  return json.data;
+}
+
+
+export async function fetchAdminCrawlStatus(token: string) {
+  const res = await fetch(`${API_BASE_URL}/admin/crawl-status`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  });
+  const json = await res.json();
+  if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Lỗi tải tiến độ cào');
   return json.data;
 }

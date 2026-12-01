@@ -20,6 +20,23 @@ export interface Product {
   title: string;
   slug: string;
   sku: string;
+  official_source?: {
+    label: string;
+    url: string;
+    kind: 'manufacturer' | 'authorized-distributor' | 'internal';
+  };
+  data_status?: 'verified' | 'needs_review';
+  availability?: 'listed' | 'sold_out' | 'preorder' | 'not_reported';
+  marketplace_source?: {
+    label: string;
+    url: string;
+    note?: string;
+  };
+  seller_name?: string;
+  source_url?: string;
+  source_type?: string;
+  source_note?: string;
+  observed_at?: string;
   price: number;
   original_price: number;
   discount_percent: number;

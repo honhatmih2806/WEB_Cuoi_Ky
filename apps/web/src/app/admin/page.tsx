@@ -10,6 +10,7 @@ import {
   deleteAdminProduct,
   fetchAdminOrders,
   updateAdminOrderStatus,
+  fetchAdminCrawlStatus,
 } from '../../services/api';
 import { formatCurrency } from '../../components/ProductCard';
 
@@ -67,14 +68,15 @@ export default function AdminWarehousePage() {
   const [username, setUsername] = useState<string>('admin');
   const [password, setPassword] = useState<string>('');
   const [loginError, setLoginError] = useState<string>('');
-  const [activeTab, setActiveTab] = useState<'overview' | 'warehouse' | 'orders'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'warehouse' | 'orders' | 'crawler'>('overview');
+  const [crawlStatus, setCrawlStatus] = useState<any>(null);
 
   // Data states
   const [dashboard, setDashboard] = useState<any>(null);
   const [warehouse, setWarehouse] = useState<WarehouseItem[]>([]);
   const [orders, setOrders] = useState<AdminOrder[]>([]);
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [sortBy, setSortBy] = useState<string>('stock_asc');
+  const [sortBy, setSortBy] = useState<string>('price_desc');
   const [loading, setLoading] = useState<boolean>(false);
   const [toast, setToast] = useState<string>('');
 
@@ -137,6 +139,16 @@ export default function AdminWarehousePage() {
   useEffect(() => {
     if (token) loadAll(token, searchQuery, sortBy);
   }, [token, sortBy]);
+
+  useEffect(() => {
+    if (!token || activeTab !== 'crawler') return;
+    const poll = () => {
+      fetchAdminCrawlStatus(token).then(setCrawlStatus).catch(() => {});
+    };
+    poll();
+    const id = setInterval(poll, 2000);
+    return () => clearInterval(id);
+  }, [token, activeTab]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -295,7 +307,7 @@ export default function AdminWarehousePage() {
                 UteTechStore — Trung Tâm Vận Hành &amp; Kho Hàng
               </h1>
               <p className="text-[11px] text-gray-500">
-                Thuật toán kho: Merge Sort • Binary Search SKU • Min-Heap Priority Alerts
+                Thuật toán kho: Tra cứu trực tiếp trong cơ sở dữ liệu
               </p>
             </div>
           </div>
@@ -317,11 +329,12 @@ export default function AdminWarehousePage() {
         </div>
 
         {/* Navigation Tabs */}
-        <div className="max-w-7xl mx-auto px-4 flex gap-6 border-t border-gray-100 text-xs font-semibold">
+        <div className="max-w-7xl mx-auto px-4 flex gap-6 border-t border-gray-100 text-xs font-semibold overflow-x-auto">
           {[
             { id: 'overview', label: '01. Tổng Quan & Cảnh Báo Kho' },
             { id: 'warehouse', label: `02. Kho Hàng & Nguồn Hàng (${warehouse.length})` },
             { id: 'orders', label: `03. Đơn Hàng Khách Đặt (${orders.length})` },
+            { id: 'crawler', label: '04. Tiến Độ Cào Dữ Liệu (Live)' },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -371,12 +384,12 @@ export default function AdminWarehousePage() {
               </div>
             </div>
 
-            {/* Min-Heap Low Stock Priority Table */}
+            {/* Low stock alerts */}
             <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
               <div className="p-5 border-b border-gray-200 flex flex-wrap justify-between items-center gap-2">
                 <div>
                   <h2 className="text-sm font-bold text-gray-950">
-                    Cảnh Báo Nguồn Hàng Sắp Hết (Ưu tiên theo Min-Heap Priority Queue)
+                    Cảnh Báo Nguồn Hàng Sắp Hết
                   </h2>
                   <p className="text-xs text-gray-500">
                     Các sản phẩm có tồn kho từ 12 trở xuống được xếp thứ tự ưu tiên nhập hàng từ thấp đến cao.
@@ -448,7 +461,7 @@ export default function AdminWarehousePage() {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Tìm nhanh theo mã SKU (Binary Search) hoặc tên sản phẩm..."
+                  placeholder="Tìm nhanh theo mã SKU hoặc tên sản phẩm..."
                   className="flex-1 px-3.5 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:border-gray-950"
                 />
                 <button type="submit" className="px-4 py-2 bg-gray-950 text-white text-xs font-semibold rounded-lg">
@@ -462,11 +475,11 @@ export default function AdminWarehousePage() {
                   onChange={(e) => setSortBy(e.target.value)}
                   className="px-3 py-2 border border-gray-300 rounded-lg text-xs bg-white"
                 >
-                  <option value="stock_asc">MergeSort: Tồn kho ít nhất</option>
-                  <option value="stock_desc">MergeSort: Tồn kho nhiều nhất</option>
-                  <option value="value_desc">MergeSort: Giá trị kho cao nhất</option>
-                  <option value="sku_asc">MergeSort: Mã SKU (A-Z)</option>
-                  <option value="price_desc">MergeSort: Giá bán giảm dần</option>
+                  <option value="stock_asc">Tồn kho ít nhất</option>
+                  <option value="stock_desc">Tồn kho nhiều nhất</option>
+                  <option value="value_desc">Giá trị kho cao nhất</option>
+                  <option value="sku_asc">Mã SKU (A-Z)</option>
+                  <option value="price_desc">Giá bán giảm dần</option>
                 </select>
                 <button
                   onClick={() => setShowAddModal(true)}
@@ -624,6 +637,92 @@ export default function AdminWarehousePage() {
                 </tbody>
               </table>
             </div>
+          </div>
+        )}
+        {/* TAB 4: LIVE CRAWL PROGRESS */}
+        {activeTab === 'crawler' && (
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="bg-white border border-gray-200 rounded-xl p-5">
+                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">TRẠNG THÁI TIẾN TRÌNH</span>
+                <p className="text-xl font-extrabold text-gray-950 mt-2">
+                  {crawlStatus?.status || 'IDLE'}
+                </p>
+                <p className="text-[11px] text-gray-500 mt-1">
+                  Đang quét: {crawlStatus?.current_site || 'Chờ lệnh crawl_once.bat'}
+                </p>
+              </div>
+              <div className="bg-white border border-gray-200 rounded-xl p-5">
+                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">ĐÃ CÀO TRONG PHIÊN</span>
+                <p className="text-2xl font-extrabold text-gray-950 mt-2">
+                  {crawlStatus?.total_crawled_session ?? 0} <span className="text-xs font-normal text-gray-500">sản phẩm</span>
+                </p>
+                <p className="text-[11px] text-gray-500 mt-1">Tự động làm mới mỗi 2 giây</p>
+              </div>
+              <div className="bg-white border border-gray-200 rounded-xl p-5">
+                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">TỔNG DATA TRONG DATASET</span>
+                <p className="text-2xl font-extrabold text-gray-950 mt-2">
+                  {crawlStatus?.total_in_dataset ?? 0} <span className="text-xs font-normal text-gray-500">bản ghi</span>
+                </p>
+                <p className="text-[11px] text-gray-500 mt-1">Lưu tại data/products_dataset.json</p>
+              </div>
+            </div>
+
+            <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
+              <div className="p-5 border-b border-gray-200">
+                <h2 className="text-sm font-bold text-gray-950">Tiến Độ Theo Từng Trang Web</h2>
+                <p className="text-xs text-gray-500">Theo dõi số lượng link tìm thấy, số sản phẩm đã cào và tiến độ % trực quan.</p>
+              </div>
+              <div className="p-5 space-y-4">
+                {crawlStatus?.sites && Object.keys(crawlStatus.sites).length > 0 ? (
+                  Object.entries(crawlStatus.sites).map(([siteName, info]: [string, any]) => {
+                    const pct = info.found_urls > 0 ? Math.min(100, Math.round((info.crawled / info.found_urls) * 100)) : 0;
+                    return (
+                      <div key={siteName} className="space-y-1.5">
+                        <div className="flex justify-between items-center text-xs">
+                          <span className="font-bold text-gray-900">{siteName}</span>
+                          <span className="text-gray-600">
+                            <strong>{info.crawled}</strong> / {info.found_urls} sản phẩm ({pct}%) •{' '}
+                            <span className="font-semibold">{info.status}</span>
+                          </span>
+                        </div>
+                        <div className="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-gray-950 transition-all duration-300"
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })
+                ) : (
+                  <p className="text-xs text-gray-500 text-center py-6">
+                    Chưa có dữ liệu tiến trình. Hãy chạy crawl_once.bat hoặc crawl_24h.bat để xem tiến độ trực tiếp!
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {crawlStatus?.recent_items && crawlStatus.recent_items.length > 0 && (
+              <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
+                <div className="p-4 border-b border-gray-200 text-xs font-bold text-gray-950">
+                  Sản Phẩm Vừa Cào Mới Nhất
+                </div>
+                <div className="divide-y divide-gray-100 text-xs">
+                  {crawlStatus.recent_items.map((it: any, idx: number) => (
+                    <div key={idx} className="px-4 py-2.5 flex justify-between items-center gap-4">
+                      <div>
+                        <span className="font-mono text-[10px] px-1.5 py-0.5 bg-gray-100 rounded mr-2">{it.site}</span>
+                        <span className="font-medium text-gray-900">{it.title}</span>
+                      </div>
+                      <div className="whitespace-nowrap font-bold text-gray-950">
+                        {formatCurrency(it.price)} <span className="text-[10px] font-normal text-gray-400 ml-1">{it.time}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </main>

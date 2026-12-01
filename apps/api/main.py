@@ -13,6 +13,10 @@ from routers import products, categories, bundles, orders, advisor, admin
 
 # Create Database tables automatically on startup
 Base.metadata.create_all(bind=engine)
+# Existing installations already have the products table.
+from sqlalchemy import text
+with engine.begin() as connection:
+    connection.execute(text("CREATE INDEX IF NOT EXISTS ix_products_price_id ON products (price, id)"))
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
