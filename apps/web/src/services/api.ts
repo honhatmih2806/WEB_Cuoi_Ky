@@ -7,6 +7,8 @@ export async function fetchProducts(params: {
   brand_slug?: string;
   category_slug?: string;
   query?: string;
+  min_price?: number;
+  max_price?: number;
   is_featured?: boolean;
   is_bundle?: boolean;
   sort_by?: string;
@@ -16,6 +18,8 @@ export async function fetchProducts(params: {
     if (params.brand_slug && params.brand_slug !== 'all') url.searchParams.set('brand_slug', params.brand_slug);
     if (params.category_slug && params.category_slug !== 'all') url.searchParams.set('category_slug', params.category_slug);
     if (params.query) url.searchParams.set('query', params.query);
+    if (params.min_price !== undefined) url.searchParams.set('min_price', String(params.min_price));
+    if (params.max_price !== undefined) url.searchParams.set('max_price', String(params.max_price));
     if (params.is_featured !== undefined) url.searchParams.set('is_featured', String(params.is_featured));
     if (params.is_bundle !== undefined) url.searchParams.set('is_bundle', String(params.is_bundle));
     if (params.sort_by) url.searchParams.set('sort_by', params.sort_by);
@@ -59,6 +63,13 @@ export async function fetchProducts(params: {
           p.sku.toLowerCase().includes(q) ||
           (p.brand_name || '').toLowerCase().includes(q)
       );
+    }
+
+    if (params.min_price !== undefined) {
+      list = list.filter((p) => p.price >= params.min_price!);
+    }
+    if (params.max_price !== undefined) {
+      list = list.filter((p) => p.price <= params.max_price!);
     }
 
     if (params.sort_by === 'price_asc') {
@@ -313,4 +324,111 @@ export async function getAdvisorRecommendation(payload: {
       };
     }
   }
+}
+
+
+// --- Admin & Warehouse DSA APIs ---
+
+export async function adminLogin(username: string, password: string): Promise<{ access_token: string; username: string }> {
+  const res = await fetch(`${API_BASE_URL}/admin/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password }),
+  });
+  const json = await res.json();
+  if (!res.ok || !json.success) {
+    throw new Error(json?.error?.message || 'Đăng nhập thất bại');
+  }
+  return json.data;
+}
+
+export async function fetchAdminDashboard(token: string) {
+  const res = await fetch(`${API_BASE_URL}/admin/dashboard`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  });
+  const json = await res.json();
+  if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Lỗi tải thống kê');
+  return json.data;
+}
+
+export async function fetchAdminWarehouse(token: string, query = '', sortBy = 'stock_asc') {
+  const url = new URL(`${API_BASE_URL}/admin/warehouse`);
+  if (query.trim()) url.searchParams.set('query', query.trim());
+  url.searchParams.set('sort_by', sortBy);
+  const res = await fetch(url.toString(), {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  });
+  const json = await res.json();
+  if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Lỗi tải kho hàng');
+  return json.data;
+}
+
+export async function createAdminProduct(token: string, payload: {
+  title: string;
+  sku: string;
+  brand_slug: string;
+  category_slug: string;
+  price: number;
+  original_price?: number;
+  stock: number;
+  thumbnail?: string;
+  brief_desc?: string;
+  badge?: string;
+}) {
+  const res = await fetch(`${API_BASE_URL}/admin/products`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify(payload),
+  });
+  const json = await res.json();
+  if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Không thể thêm sản phẩm');
+  return json.data;
+}
+
+export async function updateAdminProductStock(
+  token: string,
+  productId: string,
+  payload: { stock?: number; price?: number; original_price?: number }
+) {
+  const res = await fetch(`${API_BASE_URL}/admin/products/${productId}/stock`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify(payload),
+  });
+  const json = await res.json();
+  if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Không thể cập nhật tồn kho');
+  return json.data;
+}
+
+export async function deleteAdminProduct(token: string, productId: string) {
+  const res = await fetch(`${API_BASE_URL}/admin/products/${productId}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const json = await res.json();
+  if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Không thể xóa sản phẩm');
+  return json.data;
+}
+
+export async function fetchAdminOrders(token: string) {
+  const res = await fetch(`${API_BASE_URL}/admin/orders`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  });
+  const json = await res.json();
+  if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Lỗi tải đơn hàng');
+  return json.data;
+}
+
+export async function updateAdminOrderStatus(token: string, orderId: string, orderStatus: string) {
+  const res = await fetch(`${API_BASE_URL}/admin/orders/${orderId}/status`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ order_status: orderStatus }),
+  });
+  const json = await res.json();
+  if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Không thể cập nhật trạng thái đơn');
+  return json.data;
 }

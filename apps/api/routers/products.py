@@ -74,8 +74,9 @@ def get_products(
         q = q.filter(Product.price <= max_price)
 
     if query:
-        search = f"%{query}%"
-        q = q.filter(or_(Product.title.ilike(search), Product.sku.ilike(search), Product.brief_desc.ilike(search)))
+        for word in query.strip().split():
+            search = f"%{word}%"
+            q = q.filter(or_(Product.title.ilike(search), Product.sku.ilike(search), Product.brief_desc.ilike(search)))
 
     # Sorting
     if sort_by == "price_asc":

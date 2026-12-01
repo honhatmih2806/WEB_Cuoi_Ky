@@ -23,6 +23,7 @@ export default function StoreHomePage() {
   // Filter & Search states
   const [selectedBrand, setSelectedBrand] = useState<string>('all');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [priceRange, setPriceRange] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [sortBy, setSortBy] = useState<string>('newest');
 
@@ -62,11 +63,24 @@ export default function StoreHomePage() {
   // Load initial data from backend API
   const loadData = async () => {
     setLoading(true);
+    let min_price: number | undefined;
+    let max_price: number | undefined;
+    if (priceRange === 'under_20') {
+      max_price = 20000000;
+    } else if (priceRange === '20_50') {
+      min_price = 20000000;
+      max_price = 50000000;
+    } else if (priceRange === 'above_50') {
+      min_price = 50000000;
+    }
+
     const [prodRes, catRes] = await Promise.all([
       fetchProducts({
         brand_slug: selectedBrand !== 'all' ? selectedBrand : undefined,
         category_slug: selectedCategory !== 'all' ? selectedCategory : undefined,
         query: searchQuery || undefined,
+        min_price,
+        max_price,
         sort_by: sortBy,
       }),
       fetchCategories(),
@@ -79,7 +93,7 @@ export default function StoreHomePage() {
 
   useEffect(() => {
     loadData();
-  }, [selectedBrand, selectedCategory, searchQuery, sortBy]);
+  }, [selectedBrand, selectedCategory, priceRange, searchQuery, sortBy]);
 
   // Cart operations
   const handleAddToCart = (product: Product, quantity = 1) => {
@@ -182,6 +196,30 @@ export default function StoreHomePage() {
                 </button>
               );
             })}
+          </div>
+
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-2 border-b border-gray-100">
+            <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider whitespace-nowrap mr-2">
+              MỨC GIÁ:
+            </span>
+            {[
+              { id: 'all', label: 'Tất cả mức giá' },
+              { id: 'under_20', label: 'Dưới 20 triệu' },
+              { id: '20_50', label: 'Từ 20 - 50 triệu' },
+              { id: 'above_50', label: 'Trên 50 triệu' },
+            ].map((pr) => (
+              <button
+                key={pr.id}
+                onClick={() => setPriceRange(pr.id)}
+                className={`whitespace-nowrap px-3 py-1.5 rounded text-xs transition ${
+                  priceRange === pr.id
+                    ? 'bg-gray-950 text-white font-semibold'
+                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                }`}
+              >
+                {pr.label}
+              </button>
+            ))}
           </div>
         </section>
 
