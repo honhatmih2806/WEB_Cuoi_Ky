@@ -668,6 +668,14 @@ export default function AdminWarehousePage() {
               </div>
             </div>
 
+            {crawlStatus?.last_error && (
+              <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-800">
+                <p className="font-bold">Lỗi gần nhất của crawler</p>
+                <p className="mt-1 break-words">{crawlStatus.last_error}</p>
+                <p className="mt-2 text-[11px] text-red-600">Chi tiết kỹ thuật được lưu tại data/crawl_full.log</p>
+              </div>
+            )}
+
             <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
               <div className="p-5 border-b border-gray-200">
                 <h2 className="text-sm font-bold text-gray-950">Tiến Độ Theo Từng Trang Web</h2>

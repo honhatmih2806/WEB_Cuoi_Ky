@@ -9,6 +9,7 @@ Saves progressively to data/products_dataset.json and updates data/crawl_status.
 import argparse
 import html
 import json
+import logging
 import os
 import re
 import shutil
@@ -32,6 +33,7 @@ if hasattr(sys.stderr, "reconfigure"):
 ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 DATASET_PATH = os.path.join(ROOT_DIR, "data", "products_dataset.json")
 STATUS_PATH = os.path.join(ROOT_DIR, "data", "crawl_status.json")
+LOG_PATH = os.path.join(ROOT_DIR, "data", "crawl_full.log")
 SEED_SCRIPT = os.path.join(ROOT_DIR, "scripts", "seed_products.py")
 
 HEADERS = {
@@ -72,12 +74,23 @@ BRAND_MAPPING = {
 _status_lock = threading.Lock()
 _crawl_status: Dict = {}
 
+os.makedirs(os.path.dirname(LOG_PATH), exist_ok=True)
+logging.basicConfig(
+    filename=LOG_PATH,
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(message)s",
+    encoding="utf-8",
+)
+logger = logging.getLogger("utetechstore.crawler")
+
 
 def _write_status() -> None:
     os.makedirs(os.path.dirname(STATUS_PATH), exist_ok=True)
     _crawl_status["updated_at"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    with open(STATUS_PATH, "w", encoding="utf-8") as f:
+    temporary = f"{STATUS_PATH}.tmp"
+    with open(temporary, "w", encoding="utf-8") as f:
         json.dump(_crawl_status, f, ensure_ascii=False, indent=2)
+    os.replace(temporary, STATUS_PATH)
 
 
 def _init_status(site_names: List[str], total_existing: int) -> None:
@@ -90,6 +103,9 @@ def _init_status(site_names: List[str], total_existing: int) -> None:
             "current_site": "",
             "total_crawled_session": 0,
             "total_in_dataset": total_existing,
+            "process_id": os.getpid(),
+            "log_file": "data/crawl_full.log",
+            "last_error": None,
             "sites": {s: {"status": "PENDING", "found_urls": 0, "crawled": 0, "errors": 0} for s in site_names},
             "recent_items": [],
         })
@@ -412,8 +428,12 @@ def save_dataset(dataset: Dict, existing_brands: Dict, all_products: List[Dict],
         "total_categories": len(dataset.get("categories", [])),
         "total_products": len(all_products),
     }
-    with open(DATASET_PATH, "w", encoding="utf-8") as f:
+    # Atomic replace prevents a browser/API from seeing half-written JSON if
+    # the crawler is interrupted during a progressive save.
+    temp_path = f"{DATASET_PATH}.tmp"
+    with open(temp_path, "w", encoding="utf-8") as f:
         json.dump(dataset, f, ensure_ascii=False, indent=2)
+    os.replace(temp_path, DATASET_PATH)
 
 
 def crawl_site_full(
@@ -425,10 +445,10 @@ def crawl_site_full(
     limit: Optional[int] = None,
 ) -> int:
     _update_site_status(site_name, status="CRAWLING")
-    print(f"\n🔎 [{site_name}] Đang quét Sitemap & toàn bộ thư mục sản phẩm...")
+    logger.info("[%s] discovering product URLs", site_name)
     urls = discover_all_urls_for_site(site_name, limit=limit)
     _update_site_status(site_name, found_urls=len(urls))
-    print(f"📡 [{site_name}] Tìm thấy {len(urls):,} link sản phẩm! Bắt đầu cào đa luồng...")
+    logger.info("[%s] discovered urls=%s", site_name, len(urls))
 
     base_url = f"https://www.{site_name}" if site_name == "thegioididong.com" else f"https://{site_name}"
     crawled_count = 0
@@ -437,7 +457,13 @@ def crawl_site_full(
     with ThreadPoolExecutor(max_workers=12) as ex:
         futures = {ex.submit(_scrape_product_html, u, base_url, site_name): u for u in urls}
         for idx, fut in enumerate(as_completed(futures), 1):
-            item = fut.result()
+            try:
+                item = fut.result()
+            except Exception as exc:
+                logger.exception("Worker error site=%s url=%s", site_name, futures[fut])
+                item = None
+                with _status_lock:
+                    _crawl_status["last_error"] = f"Worker error: {type(exc).__name__}: {exc}"
             if item:
                 b_slug = item["brand_slug"]
                 b_name = item.pop("brand_name")
@@ -458,14 +484,14 @@ def crawl_site_full(
                 all_products.extend(batch_buffer)
                 batch_buffer.clear()
                 save_dataset(dataset, existing_brands, all_products, site_names)
-                print(f"  -> [{site_name}] Tiến độ: {idx:,}/{len(urls):,} link | Đã lưu +{crawled_count:,} sản phẩm")
+                logger.info("[%s] progress=%s/%s crawled=%s", site_name, idx, len(urls), crawled_count)
 
     if batch_buffer:
         all_products.extend(batch_buffer)
         save_dataset(dataset, existing_brands, all_products, site_names)
 
     _update_site_status(site_name, status="DONE")
-    print(f"✅ [{site_name}] Hoàn tất: +{crawled_count:,} sản phẩm!")
+    logger.info("[%s] completed crawled=%s", site_name, crawled_count)
     return crawled_count
 
 
@@ -504,20 +530,57 @@ def main() -> None:
         total_new += crawl_site_full(site, dataset, existing_brands, all_products, target_sites, limit=args.limit)
 
     with _status_lock:
-        _crawl_status["status"] = "COMPLETED"
+        _crawl_status["status"] = "DATA_SAVED"
         _crawl_status["total_in_dataset"] = len(all_products)
         _write_status()
 
-    print(f"\n💾 Đã lưu tổng cộng {len(all_products):,} sản phẩm vào {DATASET_PATH} (mới cào thêm: +{total_new:,})")
+    logger.info("Dataset saved total=%s new=%s path=%s", len(all_products), total_new, DATASET_PATH)
 
+    logger.info("Seeding dataset into SQLite")
     res = subprocess.run([sys.executable, SEED_SCRIPT], cwd=ROOT_DIR)
-    if res.returncode == 0:
-        src_db = os.path.join(ROOT_DIR, "titan_silicon.db")
-        dst_db = os.path.join(ROOT_DIR, "apps", "api", "titan_silicon.db")
-        if os.path.exists(src_db):
-            shutil.copy2(src_db, dst_db)
-        print("✅ Đã đồng bộ dữ liệu lên Website Database!")
+    if res.returncode != 0:
+        _crawl_status["status"] = "FAILED"
+        _crawl_status["database_sync"] = "SEED_FAILED"
+        _write_status()
+        logger.error("Seed database failed returncode=%s", res.returncode)
+        raise SystemExit(res.returncode)
+
+    src_db = os.path.join(ROOT_DIR, "titan_silicon.db")
+    dst_db = os.path.join(ROOT_DIR, "apps", "api", "titan_silicon.db")
+    if not os.path.exists(src_db):
+        _crawl_status["status"] = "FAILED"
+        _crawl_status["database_sync"] = "SOURCE_DB_MISSING"
+        _write_status()
+        raise FileNotFoundError(f"Không tìm thấy database sau khi seed: {src_db}")
+
+    # Ghi đè database mà API dùng, sau đó kiểm tra kích thước để phát hiện copy lỗi.
+    shutil.copy2(src_db, dst_db)
+    if not os.path.exists(dst_db) or os.path.getsize(dst_db) != os.path.getsize(src_db):
+        _crawl_status["status"] = "FAILED"
+        _crawl_status["database_sync"] = "COPY_FAILED"
+        _write_status()
+        raise IOError("Không đồng bộ được database sang apps/api/titan_silicon.db")
+
+    _crawl_status["status"] = "COMPLETED"
+    _crawl_status["database_sync"] = "OK"
+    _write_status()
+    logger.info("Dataset and database synchronized successfully")
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except KeyboardInterrupt:
+        with _status_lock:
+            _crawl_status["status"] = "INTERRUPTED"
+            _crawl_status["last_error"] = "Crawler bị dừng bởi người dùng hoặc hệ thống."
+            _write_status()
+        logger.warning("Crawler interrupted")
+        raise SystemExit(130)
+    except Exception as exc:
+        with _status_lock:
+            _crawl_status["status"] = "FAILED"
+            _crawl_status["last_error"] = f"{type(exc).__name__}: {exc}"
+            _write_status()
+        logger.exception("Crawler failed unexpectedly")
+        raise
