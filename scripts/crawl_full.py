@@ -82,6 +82,7 @@ logging.basicConfig(
     encoding="utf-8",
 )
 logger = logging.getLogger("utetechstore.crawler")
+logger.info("Crawler module loaded pid=%s", os.getpid())
 
 
 def _write_status() -> None:

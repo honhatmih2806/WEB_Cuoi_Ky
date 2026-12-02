@@ -13,7 +13,7 @@ if exist "%SCRIPT_DIR%.venv\Scripts\python.exe" (
     set "PY_CMD=python"
 )
 
-rem Crawler chạy nền; xem tiến độ tại /admin, xem log chi tiết trong data\crawl_full.log.
-"%PY_CMD%" -u "%SCRIPT_DIR%scripts\crawl_full.py" --site all > "%SCRIPT_DIR%data\crawl_full.log" 2>&1
+rem Crawler chạy im lặng; xem tiến độ tại /admin, xem log chi tiết trong data\crawl_full.log.
+"%PY_CMD%" -u "%SCRIPT_DIR%scripts\crawl_full.py" --site all >nul 2>&1
 if errorlevel 1 exit /b %ERRORLEVEL%
 exit /b 0
