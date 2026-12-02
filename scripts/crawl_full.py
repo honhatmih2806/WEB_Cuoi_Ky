@@ -34,6 +34,8 @@ ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 DATASET_PATH = os.path.join(ROOT_DIR, "data", "products_dataset.json")
 STATUS_PATH = os.path.join(ROOT_DIR, "data", "crawl_status.json")
 LOG_PATH = os.path.join(ROOT_DIR, "data", "crawl_full.log")
+HISTORY_PATH = os.path.join(ROOT_DIR, "data", "crawl_history.json")
+LOCK_PATH = os.path.join(ROOT_DIR, "data", "crawl_full.lock")
 SEED_SCRIPT = os.path.join(ROOT_DIR, "scripts", "seed_products.py")
 
 HEADERS = {
@@ -72,7 +74,9 @@ BRAND_MAPPING = {
 }
 
 _status_lock = threading.Lock()
+_dataset_write_lock = threading.Lock()
 _crawl_status: Dict = {}
+_session_id = ""
 
 os.makedirs(os.path.dirname(LOG_PATH), exist_ok=True)
 logging.basicConfig(
@@ -85,20 +89,101 @@ logger = logging.getLogger("utetechstore.crawler")
 logger.info("Crawler module loaded pid=%s", os.getpid())
 
 
+def _atomic_json_write(path: str, payload: Dict) -> None:
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    temporary = f"{path}.tmp"
+    with open(temporary, "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False, indent=2)
+    os.replace(temporary, path)
+
+
 def _write_status() -> None:
     os.makedirs(os.path.dirname(STATUS_PATH), exist_ok=True)
     _crawl_status["updated_at"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    temporary = f"{STATUS_PATH}.tmp"
-    with open(temporary, "w", encoding="utf-8") as f:
-        json.dump(_crawl_status, f, ensure_ascii=False, indent=2)
-    os.replace(temporary, STATUS_PATH)
+    _atomic_json_write(STATUS_PATH, _crawl_status)
+
+
+def _acquire_crawl_lock() -> None:
+    os.makedirs(os.path.dirname(LOCK_PATH), exist_ok=True)
+    lock_payload = {
+        "pid": os.getpid(),
+        "session_id": _session_id,
+        "started_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+    }
+    try:
+        fd = os.open(LOCK_PATH, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(lock_payload, f, ensure_ascii=False, indent=2)
+        logger.info("Acquired crawler lock session=%s", _session_id)
+    except FileExistsError:
+        existing = {}
+        try:
+            with open(LOCK_PATH, "r", encoding="utf-8") as f:
+                existing = json.load(f)
+        except Exception:
+            pass
+        owner_pid = existing.get("pid")
+        if owner_pid:
+            try:
+                os.kill(int(owner_pid), 0)
+                raise RuntimeError(
+                    f"Crawler đang chạy ở PID {owner_pid}. Không được chạy thêm crawl_full.bat."
+                )
+            except ProcessLookupError:
+                os.remove(LOCK_PATH)
+                return _acquire_crawl_lock()
+            except PermissionError:
+                raise RuntimeError("Crawler khác đang giữ khóa dữ liệu.")
+        raise RuntimeError("Đã tồn tại khóa crawl; hãy kiểm tra data/crawl_full.lock.")
+
+
+def _release_crawl_lock() -> None:
+    try:
+        with open(LOCK_PATH, "r", encoding="utf-8") as f:
+            owner = json.load(f)
+        if int(owner.get("pid", -1)) != os.getpid():
+            return
+    except Exception:
+        return
+    try:
+        os.remove(LOCK_PATH)
+        logger.info("Released crawler lock session=%s", _session_id)
+    except FileNotFoundError:
+        pass
+
+
+def _record_history() -> None:
+    if not _crawl_status.get("session_id"):
+        return
+    history = {"runs": []}
+    try:
+        with open(HISTORY_PATH, "r", encoding="utf-8") as f:
+            history = json.load(f)
+    except (FileNotFoundError, json.JSONDecodeError):
+        pass
+    runs = history.setdefault("runs", [])
+    runs.append({
+        "session_id": _crawl_status.get("session_id"),
+        "started_at": _crawl_status.get("started_at"),
+        "finished_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "status": _crawl_status.get("status"),
+        "total_crawled_session": _crawl_status.get("total_crawled_session", 0),
+        "total_in_dataset": _crawl_status.get("total_in_dataset", 0),
+        "last_error": _crawl_status.get("last_error"),
+        "sites": _crawl_status.get("sites", {}),
+    })
+    history["runs"] = runs[-100:]
+    _atomic_json_write(HISTORY_PATH, history)
 
 
 def _init_status(site_names: List[str], total_existing: int) -> None:
+    global _session_id
+    _session_id = f"crawl-{datetime.now().strftime('%Y%m%d-%H%M%S')}-{os.getpid()}"
     with _status_lock:
         _crawl_status.clear()
         _crawl_status.update({
             "status": "RUNNING",
+            "session_id": _session_id,
             "started_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
             "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
             "current_site": "",
@@ -106,6 +191,8 @@ def _init_status(site_names: List[str], total_existing: int) -> None:
             "total_in_dataset": total_existing,
             "process_id": os.getpid(),
             "log_file": "data/crawl_full.log",
+            "history_file": "data/crawl_history.json",
+            "lock_file": "data/crawl_full.lock",
             "last_error": None,
             "sites": {s: {"status": "PENDING", "found_urls": 0, "crawled": 0, "errors": 0} for s in site_names},
             "recent_items": [],
@@ -437,6 +524,21 @@ def save_dataset(dataset: Dict, existing_brands: Dict, all_products: List[Dict],
     os.replace(temp_path, DATASET_PATH)
 
 
+def merge_products(
+    dataset: Dict,
+    existing_brands: Dict,
+    all_products: List[Dict],
+    new_products: List[Dict],
+    site_names: List[str],
+) -> None:
+    """Merge a crawl batch and persist it atomically without deduplicating."""
+    if not new_products:
+        return
+    with _dataset_write_lock:
+        all_products.extend(new_products)
+        save_dataset(dataset, existing_brands, all_products, site_names)
+
+
 def crawl_site_full(
     site_name: str,
     dataset: Dict,
@@ -482,21 +584,20 @@ def crawl_site_full(
 
             # Save progressively every 50 products so nothing is ever lost
             if len(batch_buffer) >= 50:
-                all_products.extend(batch_buffer)
+                pending_batch = list(batch_buffer)
                 batch_buffer.clear()
-                save_dataset(dataset, existing_brands, all_products, site_names)
+                merge_products(dataset, existing_brands, all_products, pending_batch, site_names)
                 logger.info("[%s] progress=%s/%s crawled=%s", site_name, idx, len(urls), crawled_count)
 
     if batch_buffer:
-        all_products.extend(batch_buffer)
-        save_dataset(dataset, existing_brands, all_products, site_names)
+        merge_products(dataset, existing_brands, all_products, batch_buffer, site_names)
 
     _update_site_status(site_name, status="DONE")
     logger.info("[%s] completed crawled=%s", site_name, crawled_count)
     return crawled_count
 
 
-def main() -> None:
+def _run_crawl() -> None:
     all_sites = [
         "nguyencongpc.vn",
         "tinhocngoisao.com",
@@ -565,7 +666,16 @@ def main() -> None:
     _crawl_status["status"] = "COMPLETED"
     _crawl_status["database_sync"] = "OK"
     _write_status()
+    _record_history()
     logger.info("Dataset and database synchronized successfully")
+
+
+def main() -> None:
+    _acquire_crawl_lock()
+    try:
+        _run_crawl()
+    finally:
+        _release_crawl_lock()
 
 
 if __name__ == "__main__":
@@ -576,6 +686,8 @@ if __name__ == "__main__":
             _crawl_status["status"] = "INTERRUPTED"
             _crawl_status["last_error"] = "Crawler bị dừng bởi người dùng hoặc hệ thống."
             _write_status()
+            _record_history()
+        _release_crawl_lock()
         logger.warning("Crawler interrupted")
         raise SystemExit(130)
     except Exception as exc:
@@ -583,5 +695,7 @@ if __name__ == "__main__":
             _crawl_status["status"] = "FAILED"
             _crawl_status["last_error"] = f"{type(exc).__name__}: {exc}"
             _write_status()
+            _record_history()
+        _release_crawl_lock()
         logger.exception("Crawler failed unexpectedly")
         raise

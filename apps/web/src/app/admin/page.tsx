@@ -651,6 +651,11 @@ export default function AdminWarehousePage() {
                 <p className="text-[11px] text-gray-500 mt-1">
                   Đang quét: {crawlStatus?.current_site || 'Chờ lệnh crawl_once.bat'}
                 </p>
+                {crawlStatus?.session_id && (
+                  <p className="mt-2 break-all text-[10px] font-mono text-gray-400">
+                    {crawlStatus.session_id}
+                  </p>
+                )}
               </div>
               <div className="bg-white border border-gray-200 rounded-xl p-5">
                 <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">ĐÃ CÀO TRONG PHIÊN</span>
