@@ -9,7 +9,7 @@ Người mua có thể tìm sản phẩm theo nhu cầu, xem giá, tình trạng
 ## Kiến trúc
 
 ```text
-Crawler → data/products_dataset.json → SQLite → FastAPI → Next.js
+Crawler → data/products_dataset.json → preprocess_products.py → processed catalog → SQLite → FastAPI → Next.js
 ```
 
 - `apps/web`: giao diện cửa hàng và trang quản trị.
@@ -36,10 +36,11 @@ Hoặc chạy `start.bat`.
 
 ## Dữ liệu sản phẩm
 
-Crawler nạp thêm dữ liệu vào `data/products_dataset.json`. Sau khi crawl, seed lại database:
+Crawler nạp thêm dữ liệu thô vào `data/products_dataset.json`. Trước khi đưa lên website, chạy tiền xử lý để chuẩn hóa tên, phân loại thông số và chọn giá thấp nhất cho bản ghi trùng:
 
 ```powershell
-python scripts/seed_products.py
+python scripts/preprocess_products.py
+python scripts/seed_products.py --dataset data/processed/products_processed.json
 ```
 
 Việc rà soát bản ghi trùng được thực hiện riêng sau khi dữ liệu đã được thu thập.

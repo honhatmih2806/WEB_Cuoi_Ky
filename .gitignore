@@ -24,6 +24,9 @@ __pycache__/
 # Large Datasets and Archives (>50MB, prevents GitHub 100MB limit block)
 data/raw/
 data/processed/
+data/*.tmp
+data/*.lock
+data/crawl_history.json
 _backup_fnb/
 *.zip
 *.tar.gz
@@ -36,6 +39,7 @@ _backup_fnb/
 
 # Logs
 *.log
+apps/web/.next_corrupt_backup/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*

@@ -37,6 +37,8 @@ LOG_PATH = os.path.join(ROOT_DIR, "data", "crawl_full.log")
 HISTORY_PATH = os.path.join(ROOT_DIR, "data", "crawl_history.json")
 LOCK_PATH = os.path.join(ROOT_DIR, "data", "crawl_full.lock")
 SEED_SCRIPT = os.path.join(ROOT_DIR, "scripts", "seed_products.py")
+PREPROCESS_SCRIPT = os.path.join(ROOT_DIR, "scripts", "preprocess_products.py")
+PROCESSED_DATASET_PATH = os.path.join(ROOT_DIR, "data", "processed", "products_processed.json")
 
 HEADERS = {
     "User-Agent": (
@@ -651,8 +653,30 @@ def _run_crawl() -> None:
 
     logger.info("Dataset saved total=%s new=%s path=%s", len(all_products), total_new, DATASET_PATH)
 
-    logger.info("Seeding dataset into SQLite")
-    res = subprocess.run([sys.executable, SEED_SCRIPT], cwd=ROOT_DIR)
+    logger.info("Preprocessing dataset before database seed")
+    preprocess = subprocess.run(
+        [sys.executable, PREPROCESS_SCRIPT],
+        cwd=ROOT_DIR,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    if preprocess.returncode != 0:
+        _crawl_status["status"] = "FAILED"
+        _crawl_status["database_sync"] = "PREPROCESS_FAILED"
+        _crawl_status["last_error"] = preprocess.stderr[-1000:] if preprocess.stderr else "Preprocess failed"
+        _write_status()
+        logger.error("Preprocess failed: %s", preprocess.stderr)
+        raise SystemExit(preprocess.returncode)
+
+    logger.info("Seeding processed dataset into SQLite")
+    res = subprocess.run(
+        [sys.executable, SEED_SCRIPT, "--dataset", PROCESSED_DATASET_PATH],
+        cwd=ROOT_DIR,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
     if res.returncode != 0:
         _crawl_status["status"] = "FAILED"
         _crawl_status["database_sync"] = "SEED_FAILED"

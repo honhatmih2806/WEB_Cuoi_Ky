@@ -1,4 +1,6 @@
 import json
+import argparse
+import json
 import os
 import sys
 import uuid
@@ -10,7 +12,9 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-DATASET_PATH = os.path.join(ROOT_DIR, "data", "products_dataset.json")
+RAW_DATASET_PATH = os.path.join(ROOT_DIR, "data", "products_dataset.json")
+PROCESSED_DATASET_PATH = os.path.join(ROOT_DIR, "data", "processed", "products_processed.json")
+DATASET_PATH = PROCESSED_DATASET_PATH if os.path.exists(PROCESSED_DATASET_PATH) else RAW_DATASET_PATH
 sys.path.append(os.path.join(ROOT_DIR, "apps", "api"))
 
 from core.database import SessionLocal, engine, Base
@@ -149,4 +153,9 @@ def seed():
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Seed a product dataset into SQLite")
+    parser.add_argument("--dataset", default=None, help="Path to dataset JSON")
+    args = parser.parse_args()
+    if args.dataset:
+        DATASET_PATH = args.dataset
     seed()
