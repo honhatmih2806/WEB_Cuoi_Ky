@@ -91,10 +91,26 @@ logger.info("Crawler module loaded pid=%s", os.getpid())
 
 def _atomic_json_write(path: str, payload: Dict) -> None:
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    temporary = f"{path}.tmp"
-    with open(temporary, "w", encoding="utf-8") as f:
-        json.dump(payload, f, ensure_ascii=False, indent=2)
-    os.replace(temporary, path)
+    temporary = f"{path}.{os.getpid()}.{threading.get_ident()}.tmp"
+    try:
+        with open(temporary, "w", encoding="utf-8") as f:
+            json.dump(payload, f, ensure_ascii=False, indent=2)
+        last_error = None
+        for _ in range(10):
+            try:
+                os.replace(temporary, path)
+                return
+            except PermissionError as exc:
+                last_error = exc
+                time.sleep(0.1)
+        if last_error:
+            raise last_error
+    finally:
+        if os.path.exists(temporary):
+            try:
+                os.remove(temporary)
+            except OSError:
+                pass
 
 
 def _write_status() -> None:
@@ -518,10 +534,7 @@ def save_dataset(dataset: Dict, existing_brands: Dict, all_products: List[Dict],
     }
     # Atomic replace prevents a browser/API from seeing half-written JSON if
     # the crawler is interrupted during a progressive save.
-    temp_path = f"{DATASET_PATH}.tmp"
-    with open(temp_path, "w", encoding="utf-8") as f:
-        json.dump(dataset, f, ensure_ascii=False, indent=2)
-    os.replace(temp_path, DATASET_PATH)
+    _atomic_json_write(DATASET_PATH, dataset)
 
 
 def merge_products(
