@@ -4,7 +4,14 @@ from passlib.context import CryptContext
 from core.config import settings
 from core.exceptions import AppException
 
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+ROLE_USER = "USER"
+ROLE_ADMIN = "ADMIN"
+ROLE_SUPERADMIN = "SUPERADMIN"
+ADMIN_ROLES = {ROLE_ADMIN, ROLE_SUPERADMIN}
+
+# PBKDF2 is available in the base Python/passlib install used by local and CI.
+# This avoids making authentication depend on a native bcrypt wheel.
+pwd_context = CryptContext(schemes=["pbkdf2_sha256"], deprecated="auto")
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     return pwd_context.verify(plain_password, hashed_password)

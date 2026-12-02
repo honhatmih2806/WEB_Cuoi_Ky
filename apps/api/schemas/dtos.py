@@ -1,6 +1,23 @@
 from typing import List, Optional, Dict, Any
 from pydantic import BaseModel, Field, EmailStr
 
+class RegisterRequest(BaseModel):
+    email: EmailStr
+    password: str = Field(..., min_length=8)
+    full_name: str = Field(..., min_length=2, max_length=150)
+
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str = Field(..., min_length=1)
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user_id: str
+    email: EmailStr
+    full_name: str
+    role: str
+
 # Base & Reference Schemas
 class BrandDTO(BaseModel):
     id: str

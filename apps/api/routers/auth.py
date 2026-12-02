@@ -1,51 +1,42 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Header, status
 from sqlalchemy.orm import Session
 from core.database import get_db
 from core.envelope import ApiResponse
 from core.exceptions import AppException
-from core.security import verify_password, get_password_hash, create_access_token
+from core.security import ROLE_USER, create_access_token, decode_access_token, get_password_hash, verify_password
 from models.entities import User
-from schemas.dtos import RegisterRequest, LoginRequest, TokenResponse
+from schemas.dtos import LoginRequest, RegisterRequest, TokenResponse
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
+def _token_for(user: User) -> TokenResponse:
+    token = create_access_token({"sub": str(user.id), "role": user.role, "email": user.email})
+    return TokenResponse(access_token=token, user_id=str(user.id), email=user.email, role=user.role, full_name=user.full_name)
+
 @router.post("/register", response_model=ApiResponse[TokenResponse], status_code=status.HTTP_201_CREATED)
 def register(req: RegisterRequest, db: Session = Depends(get_db)):
-    existing = db.query(User).filter(User.email == req.email).first()
-    if existing:
-        raise AppException(code="ERR_AUTH_004", message="Email này đã được đăng ký", status_code=409)
-    
-    user = User(
-        email=req.email,
-        hashed_password=get_password_hash(req.password),
-        full_name=req.full_name,
-        role=req.role
-    )
-    db.add(user)
-    db.commit()
-    db.refresh(user)
-    
-    token = create_access_token({"sub": str(user.id), "role": user.role, "email": user.email})
-    return ApiResponse.ok(TokenResponse(
-        access_token=token,
-        user_id=str(user.id),
-        role=user.role,
-        full_name=user.full_name
-    ))
+    email = req.email.lower()
+    if db.query(User).filter(User.email == email).first():
+        raise AppException(code="ERR_AUTH_004", message="Email đã được đăng ký", status_code=409)
+    user = User(email=email, hashed_password=get_password_hash(req.password), full_name=req.full_name.strip(), role=ROLE_USER)
+    db.add(user); db.commit(); db.refresh(user)
+    return ApiResponse.ok(_token_for(user))
 
 @router.post("/login", response_model=ApiResponse[TokenResponse])
 def login(req: LoginRequest, db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.email == req.email).first()
+    user = db.query(User).filter(User.email == req.email.lower()).first()
     if not user or not verify_password(req.password, user.hashed_password):
         raise AppException(code="ERR_AUTH_002", message="Email hoặc mật khẩu không chính xác", status_code=401)
-    
     if not user.is_active:
         raise AppException(code="ERR_AUTH_005", message="Tài khoản đã bị vô hiệu hóa", status_code=403)
-        
-    token = create_access_token({"sub": str(user.id), "role": user.role, "email": user.email})
-    return ApiResponse.ok(TokenResponse(
-        access_token=token,
-        user_id=str(user.id),
-        role=user.role,
-        full_name=user.full_name
-    ))
+    return ApiResponse.ok(_token_for(user))
+
+@router.get("/me")
+def me(authorization: str | None = Header(default=None), db: Session = Depends(get_db)):
+    if not authorization or not authorization.startswith("Bearer "):
+        raise AppException(code="ERR_AUTH_001", message="Vui lòng đăng nhập", status_code=401)
+    payload = decode_access_token(authorization[7:].strip())
+    user = db.query(User).filter(User.id == payload.get("sub")).first()
+    if not user or not user.is_active:
+        raise AppException(code="ERR_AUTH_005", message="Tài khoản không còn hoạt động", status_code=403)
+    return ApiResponse.ok(data={"id": user.id, "email": user.email, "full_name": user.full_name, "role": user.role})

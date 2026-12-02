@@ -144,3 +144,43 @@ Branch đề xuất:
 - Không ghi thông tin nhạy cảm vào GitHub.
 - Không chạy đồng thời nhiều launcher hoặc nhiều crawler cho cùng một workspace.
 - Mọi thay đổi phải được kiểm tra build hoặc kiểm tra endpoint tương ứng trước khi merge.
+
+## 7. Đăng Khoa — Phân quyền Superadmin, Admin và User
+
+### Mục tiêu
+
+Hoàn thiện hệ thống tài khoản và phân quyền theo vai trò, bảo đảm mỗi nhóm người dùng chỉ nhìn thấy và sử dụng đúng chức năng được cấp.
+
+### Phạm vi độc lập
+
+- Kiểm tra mô hình tài khoản trong bảng `users`: email, mật khẩu đã băm, trạng thái hoạt động và vai trò.
+- Duy trì ba vai trò chuẩn, viết hoa thống nhất: `SUPERADMIN`, `ADMIN`, `USER`.
+- Kiểm tra luồng đăng nhập, đăng ký và lấy thông tin tài khoản qua `/api/v1/auth/login`, `/api/v1/auth/register`, `/api/v1/auth/me`.
+- Kiểm tra quyền truy cập các API quản trị: `USER` phải bị từ chối; `ADMIN` được vận hành kho, sản phẩm và đơn hàng; `SUPERADMIN` có toàn bộ quyền quản trị.
+- Kiểm tra token hết hạn, token sai, tài khoản bị vô hiệu hóa và lỗi đăng nhập.
+- Kiểm tra ô đăng nhập phía bên phải giao diện, lưu phiên đăng nhập, đăng xuất và hiển thị đúng tên cùng vai trò.
+- Kiểm tra tài khoản quản trị trên trang `/admin`, không để quyền `USER` truy cập nhầm dashboard.
+- Ghi lại cách tạo tài khoản quản trị và thay đổi mật khẩu mặc định trong tài liệu triển khai; không commit mật khẩu thật lên GitHub.
+
+### Tiêu chí hoàn thành
+
+- Ba vai trò đăng nhập được bằng dữ liệu thật trong database.
+- `USER` nhận HTTP `403` khi gọi API quản trị.
+- `ADMIN` và `SUPERADMIN` nhận HTTP `200` ở các API vận hành được phân công.
+- Refresh trang không làm mất trạng thái giao diện hoặc tạo token giả.
+- Không hiển thị mật khẩu, token hoặc thông tin nhạy cảm trong log và giao diện khách hàng.
+- Có kiểm thử hoặc bằng chứng kiểm tra cho cả trường hợp thành công và bị từ chối.
+
+### Khu vực mã nguồn
+
+- `apps/api/models/entities.py`
+- `apps/api/core/security.py`
+- `apps/api/routers/auth.py`
+- `apps/api/routers/admin.py`
+- `apps/web/src/components/LoginModal.tsx`
+- `apps/web/src/components/Navbar.tsx`
+- `scripts/seed_users.py`
+
+### Bàn giao
+
+Đăng Khoa tạo branch `feature/rbac-dang-khoa`, ghi rõ các endpoint đã kiểm tra và mở Pull Request về `main`. Không sửa bố cục sản phẩm của Hương ngoài phần cần thiết để tích hợp trạng thái đăng nhập.

@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 
 import { Product, Category, CartItem, Order } from '../types';
-import { fetchProducts, fetchCategories, fetchProductBySlug } from '../services/api';
+import { AuthUser, fetchProducts, fetchCategories, fetchProductBySlug } from '../services/api';
 
 import { Navbar } from '../components/Navbar';
 import { HeroBanner } from '../components/HeroBanner';
@@ -14,6 +14,7 @@ import { CheckoutModal } from '../components/CheckoutModal';
 import { OrderTrackingModal } from '../components/OrderTrackingModal';
 import { SynergyAdvisorModal } from '../components/SynergyAdvisorModal';
 import { Footer } from '../components/Footer';
+import { LoginModal } from '../components/LoginModal';
 
 export default function StoreHomePage() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -35,6 +36,8 @@ export default function StoreHomePage() {
   const [isTrackingOpen, setIsTrackingOpen] = useState<boolean>(false);
   const [isAdvisorOpen, setIsAdvisorOpen] = useState<boolean>(false);
   const [checkoutVoucher, setCheckoutVoucher] = useState<string>('');
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const [isLoginOpen, setIsLoginOpen] = useState(false);
 
   // Toast notification state
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -90,6 +93,11 @@ export default function StoreHomePage() {
     setCategories(catRes);
     setLoading(false);
   };
+
+  useEffect(() => {
+    const saved = window.localStorage.getItem('utetech_auth');
+    if (saved) { try { setAuthUser(JSON.parse(saved)); } catch { window.localStorage.removeItem('utetech_auth'); } }
+  }, []);
 
   useEffect(() => {
     loadData();
@@ -171,7 +179,11 @@ export default function StoreHomePage() {
         onSelectCategory={setSelectedCategory}
         selectedBrand={selectedBrand}
         onSelectBrand={setSelectedBrand}
+        onOpenLogin={() => setIsLoginOpen(true)}
+        authUser={authUser}
+        onLogout={() => { window.localStorage.removeItem('utetech_auth'); setAuthUser(null); showToast('Đã đăng xuất'); }}
       />
+      <LoginModal isOpen={isLoginOpen} onClose={() => setIsLoginOpen(false)} onSuccess={(user) => { window.localStorage.setItem('utetech_auth', JSON.stringify(user)); setAuthUser(user); setIsLoginOpen(false); showToast(`Xin chào ${user.full_name}`); }} />
 
       <main className="max-w-7xl mx-auto px-4 py-8 flex-1 w-full">
         {/* Editorial Hero Showcase Banner */}

@@ -13,7 +13,8 @@ from core.config import settings
 from core.database import get_db
 from core.envelope import ApiResponse
 from core.exceptions import AppException
-from models.entities import Product, Brand, Category, Order, OrderItem
+from core.security import ADMIN_ROLES, decode_access_token
+from models.entities import Product, Brand, Category, Order, OrderItem, User
 from sqlalchemy import or_
 from sqlalchemy.orm import joinedload
 
@@ -57,8 +58,8 @@ def verify_admin_token(authorization: Optional[str] = Header(None)) -> str:
         raise AppException(code="ERR_AUTH_001", message="Yêu cầu đăng nhập quyền Quản trị viên", status_code=401)
     token = authorization.replace("Bearer ", "").strip()
     try:
-        payload = jwt.decode(token, settings.JWT_SECRET, algorithms=[settings.JWT_ALGORITHM])
-        if payload.get("role") != "ADMIN":
+        payload = decode_access_token(token)
+        if payload.get("role") not in ADMIN_ROLES:
             raise AppException(code="ERR_AUTH_003", message="Không có quyền truy cập", status_code=403)
         return payload.get("sub", "admin")
     except JWTError:

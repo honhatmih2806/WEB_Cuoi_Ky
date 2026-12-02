@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { ShoppingBag, Search } from 'lucide-react';
+import { AuthUser } from '../services/api';
 
 interface NavbarProps {
   cartCount: number;
@@ -14,6 +15,9 @@ interface NavbarProps {
   onSelectCategory: (categorySlug: string) => void;
   selectedBrand: string;
   onSelectBrand: (brandSlug: string) => void;
+  onOpenLogin: () => void;
+  authUser: AuthUser | null;
+  onLogout: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -27,6 +31,9 @@ export const Navbar: React.FC<NavbarProps> = ({
   onSelectCategory,
   selectedBrand,
   onSelectBrand,
+  onOpenLogin,
+  authUser,
+  onLogout,
 }) => {
   const categoriesList = [
     { slug: 'all', name: 'Tất cả sản phẩm' },
@@ -118,6 +125,13 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Action Controls */}
         <div className="flex items-center gap-2.5 sm:gap-3">
+          {authUser ? (
+            <button onClick={onLogout} className="hidden sm:block max-w-[150px] truncate rounded-lg border border-gray-300 px-3.5 py-2 text-xs font-semibold text-gray-800 hover:border-gray-950" title="Đăng xuất">
+              {authUser.full_name} · {authUser.role}
+            </button>
+          ) : (
+            <button onClick={onOpenLogin} className="rounded-lg border border-gray-300 px-3.5 py-2 text-xs font-semibold text-gray-800 hover:border-gray-950 hover:bg-gray-50">Đăng nhập</button>
+          )}
           <button
             onClick={onOpenAdvisor}
             className="px-3.5 py-2 text-xs font-semibold text-gray-800 border border-gray-300 hover:border-gray-900 hover:bg-gray-50 rounded-lg transition"

@@ -335,6 +335,26 @@ export async function getAdvisorRecommendation(payload: {
 
 // --- Admin & Warehouse DSA APIs ---
 
+export interface AuthUser {
+  access_token: string;
+  token_type: string;
+  user_id: string;
+  email: string;
+  full_name: string;
+  role: 'SUPERADMIN' | 'ADMIN' | 'USER';
+}
+
+export async function loginUser(email: string, password: string): Promise<AuthUser> {
+  const res = await fetch(`${API_BASE_URL}/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  });
+  const json = await res.json();
+  if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Đăng nhập thất bại');
+  return json.data;
+}
+
 export async function adminLogin(username: string, password: string): Promise<{ access_token: string; username: string }> {
   const res = await fetch(`${API_BASE_URL}/admin/login`, {
     method: 'POST',
