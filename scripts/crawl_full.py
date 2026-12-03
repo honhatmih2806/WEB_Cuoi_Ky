@@ -760,6 +760,7 @@ def _run_crawl() -> None:
     if res.returncode != 0:
         _crawl_status["status"] = "FAILED"
         _crawl_status["database_sync"] = "SEED_FAILED"
+        _crawl_status["last_error"] = (res.stderr or res.stdout or "Seed database failed")[-2000:]
         _write_status()
         logger.error("Seed database failed returncode=%s", res.returncode)
         raise SystemExit(res.returncode)
