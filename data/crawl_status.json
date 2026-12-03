@@ -1,144 +1,150 @@
 {
-  "status": "COMPLETED",
-  "started_at": "2026-12-02 04:17:47",
-  "updated_at": "2026-12-02 04:20:31",
-  "current_site": "thegioididong.com",
-  "total_crawled_session": 620,
-  "total_in_dataset": 1034,
+  "status": "INTERRUPTED",
+  "session_id": "crawl-20261202-123618-4372",
+  "started_at": "2026-12-02 12:36:18",
+  "updated_at": "2026-12-02 12:48:09",
+  "current_site": "phongvu.vn",
+  "total_crawled_session": 1772,
+  "total_in_dataset": 17561,
+  "process_id": 4372,
+  "log_file": "data/crawl_full.log",
+  "history_file": "data/crawl_history.json",
+  "lock_file": "data/crawl_full.lock",
+  "last_error": null,
   "sites": {
     "nguyencongpc.vn": {
       "status": "DONE",
-      "found_urls": 396,
-      "crawled": 183,
-      "errors": 213
-    },
-    "memoryzone.com.vn": {
-      "status": "DONE",
-      "found_urls": 50,
+      "found_urls": 0,
       "crawled": 0,
       "errors": 0
     },
     "tinhocngoisao.com": {
       "status": "DONE",
-      "found_urls": 238,
-      "crawled": 176,
-      "errors": 62
+      "found_urls": 3725,
+      "crawled": 1503,
+      "errors": 2222
     },
     "gearvn.com": {
       "status": "DONE",
-      "found_urls": 118,
-      "crawled": 118,
+      "found_urls": 0,
+      "crawled": 0,
+      "errors": 0
+    },
+    "memoryzone.com.vn": {
+      "status": "DONE",
+      "found_urls": 0,
+      "crawled": 0,
       "errors": 0
     },
     "phongvu.vn": {
-      "status": "DONE",
-      "found_urls": 131,
-      "crawled": 96,
-      "errors": 35
+      "status": "CRAWLING",
+      "found_urls": 11228,
+      "crawled": 269,
+      "errors": 990
     },
     "cellphones.com.vn": {
-      "status": "DONE",
-      "found_urls": 20,
-      "crawled": 20,
+      "status": "PENDING",
+      "found_urls": 0,
+      "crawled": 0,
       "errors": 0
     },
     "thegioididong.com": {
-      "status": "DONE",
-      "found_urls": 138,
-      "crawled": 27,
-      "errors": 111
+      "status": "PENDING",
+      "found_urls": 0,
+      "crawled": 0,
+      "errors": 0
     }
   },
   "recent_items": [
     {
-      "site": "thegioididong.com",
-      "title": "Huawei Watch 5 46mm viền thép dây cao su",
-      "price": 8990000,
-      "time": "04:20:31"
+      "site": "phongvu.vn",
+      "title": "Màn hình Cảm Ứng Viewsonic 23.8\" TD2423 (VS18312) (1920 x 1080/VA",
+      "price": 6590000,
+      "time": "12:48:07"
     },
     {
-      "site": "thegioididong.com",
-      "title": "Amazfit Bip Max 49.5mm dây silicone",
-      "price": 2990000,
-      "time": "04:20:29"
+      "site": "phongvu.vn",
+      "title": "Màn hình LCD Asus 23.8\" VY249HG2 (90LM06A3-B01O21) (1920 x 1080/I",
+      "price": 2290000,
+      "time": "12:48:07"
     },
     {
-      "site": "thegioididong.com",
-      "title": "Máy tính bảng OPPO Pad 3 8GB/256GB",
-      "price": 11580000,
-      "time": "04:20:27"
+      "site": "phongvu.vn",
+      "title": "Màn hình LCD LG 27\" OLED 27GX790A-B.ATV (2K/ OLED/ 480 Hz/ 0.03ms",
+      "price": 19990000,
+      "time": "12:48:07"
     },
     {
-      "site": "thegioididong.com",
-      "title": "Äiá»n thoáº¡i OPPO Find X10 Pro Max 5G 16GB/512GB",
-      "price": 46990000,
-      "time": "04:20:23"
+      "site": "phongvu.vn",
+      "title": "Màn hình LCD Asus 27\" VY279HG2 (90LM06D3-B01921)(1920 x 1080/IPS/",
+      "price": 2790000,
+      "time": "12:48:07"
     },
     {
-      "site": "thegioididong.com",
-      "title": "Máy tính bảng Moto Pad 70 Pro WiFi 8GB/256GB",
-      "price": 17990000,
-      "time": "04:20:22"
+      "site": "phongvu.vn",
+      "title": "Màn hình LCD LG 32'' 32GX870A OLED Gaming (3840 x 2160/ OLED/ 240",
+      "price": 26990000,
+      "time": "12:48:07"
     },
     {
-      "site": "thegioididong.com",
-      "title": "Äiá»n thoáº¡i Xiaomi 18 Pro 5G 12GB/256GB",
-      "price": 39990000,
-      "time": "04:20:17"
+      "site": "phongvu.vn",
+      "title": "Màn hình LCD Samsung Odyssey OLED G9 G93SD 49\" LS49DG930SEXXV (51",
+      "price": 29990000,
+      "time": "12:48:07"
     },
     {
-      "site": "thegioididong.com",
-      "title": "Äiá»n thoáº¡i Xiaomi 18 Pro Max 12GB/512GB",
-      "price": 47990000,
-      "time": "04:20:15"
+      "site": "phongvu.vn",
+      "title": "Màn hình LCD Xiaomi 24.5\" G25i 2026 (ELA6734EU) (1920 x 1080/ IPS",
+      "price": 3590000,
+      "time": "12:48:07"
     },
     {
-      "site": "thegioididong.com",
-      "title": "Äiá»n thoáº¡i OPPO Find X10 5G 12GB/512GB",
-      "price": 36990000,
-      "time": "04:20:15"
+      "site": "phongvu.vn",
+      "title": "Màn hình LCD ViewSonic 23.8\" VX2425-HD-PRO (1920x1080/VA/ 200Hz/ ",
+      "price": 2390000,
+      "time": "12:48:06"
     },
     {
-      "site": "thegioididong.com",
-      "title": "Äiá»n thoáº¡i OPPO Find X10 5G 12GB/256GB",
-      "price": 31990000,
-      "time": "04:20:15"
+      "site": "phongvu.vn",
+      "title": "Màn hình LCD Lenovo 23.8\" L24D-4C (67DCUAC6VN) (1920x1080/ IPS/ 1",
+      "price": 3990000,
+      "time": "12:48:06"
     },
     {
-      "site": "thegioididong.com",
-      "title": "Acer Aspire Lite 14 AL14-57P-59HB - NX.X1XSV.002 (Core 5 320, 16G",
-      "price": 22990000,
-      "time": "04:20:14"
+      "site": "phongvu.vn",
+      "title": "Màn hình LCD Xiaomi 34\" G34WQi 2026 (ELA6562EU) (3440 x 1440/ VA/",
+      "price": 7490000,
+      "time": "12:48:06"
     },
     {
-      "site": "thegioididong.com",
-      "title": "Laptop Dell 15 DC15250 - 71092479 (i5 1334U, 16GB, 512GB, Full HD",
-      "price": 22990000,
-      "time": "04:20:14"
+      "site": "phongvu.vn",
+      "title": "Màn hình LCD ACER 27\" EK271K L1 (UM.HE1SV.101)(3840x2160/ IPS/ 72",
+      "price": 4990000,
+      "time": "12:48:06"
     },
     {
-      "site": "thegioididong.com",
-      "title": "Äiá»n thoáº¡i Xiaomi 18 Pro Max 12GB/256GB",
-      "price": 43990000,
-      "time": "04:20:14"
+      "site": "phongvu.vn",
+      "title": "Màn hình LCD ASUS 24\" ProArt PA249CGV (90LM0031-B01K21) (1920x108",
+      "price": 5390000,
+      "time": "12:48:06"
     },
     {
-      "site": "thegioididong.com",
-      "title": "Laptop Acer Aspire Lite 15 AL15-53P-56EC - NX.DG3SV.002.16G (Core",
-      "price": 20490000,
-      "time": "04:20:14"
+      "site": "phongvu.vn",
+      "title": "Màn hình LCD Samsung 27\" Odyssey G5 (G50F) (LS27FG502EEXXV) (2560",
+      "price": 4890000,
+      "time": "12:48:04"
     },
     {
-      "site": "thegioididong.com",
-      "title": "Laptop Asus Vivobook S14 S3407VA - LY146W (Core 5 210H, 16GB, 512",
-      "price": 21890000,
-      "time": "04:20:14"
+      "site": "phongvu.vn",
+      "title": "Màn hình LCD Samsung 37\" ViewFinity S7 S70D (LS37D702EAEXXV) (384",
+      "price": 11990000,
+      "time": "12:48:04"
     },
     {
-      "site": "thegioididong.com",
-      "title": "Laptop Asus Zenbook 14 UX3405CA - ST629W (Ultra 7 255H, 32GB, 512",
-      "price": 35590000,
-      "time": "04:20:14"
+      "site": "phongvu.vn",
+      "title": "Màn hình LCD Samsung 27\" OLED LS27FG812SEXXV (4K/ OLED/ 240Hz/ 0.",
+      "price": 23990000,
+      "time": "12:48:04"
     }
   ]
 }

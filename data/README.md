@@ -22,3 +22,24 @@ Chạy tiền xử lý thủ công:
 python scripts/preprocess_products.py
 python scripts/seed_products.py --dataset data/processed/products_processed.json
 ```
+
+## File cần tải về sau mỗi lần crawl
+
+Sau khi crawler kết thúc với trạng thái `COMPLETED` hoặc `DATA_SAVED`, cần lấy các file sau từ repository hoặc máy chạy crawler:
+
+| Thứ tự | File | Vai trò | Có bắt buộc cập nhật sau crawl? |
+|---|---|---|---|
+| 1 | `data/products_dataset.json` | Dữ liệu thô crawler thu thập và là nguồn dữ liệu gốc để chạy lại tiền xử lý | Có |
+| 2 | `data/processed/products_processed.json` | Dữ liệu đã sửa lỗi tên, chuẩn hóa, phân loại và giữ giá thấp nhất khi trùng | Có |
+| 3 | `data/crawl_status.json` | Trạng thái phiên crawl, số lượng bản ghi, website và lỗi gần nhất | Nên tải để theo dõi |
+
+Quy trình sau mỗi lần crawl:
+
+```powershell
+python scripts/preprocess_products.py
+python scripts/seed_products.py --dataset data/processed/products_processed.json
+```
+
+`titan_silicon.db` không phải file dữ liệu gốc cần tải thủ công. Đây là database sinh ra từ file đã xử lý; có thể tạo lại bằng `seed_products.py`. Không tải `crawl_full.log`, file lock hoặc file tạm lên GitHub.
+
+Khi commit dữ liệu, phải commit đồng thời `products_dataset.json`, `processed/products_processed.json` và `crawl_status.json` để người khác không dùng nhầm phiên dữ liệu cũ.
