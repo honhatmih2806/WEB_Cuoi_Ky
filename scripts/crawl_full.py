@@ -100,6 +100,27 @@ logger = logging.getLogger("utetechstore.crawler")
 logger.info("Crawler module loaded pid=%s", os.getpid())
 
 
+def _is_process_running(pid: int) -> bool:
+    """Check a lock owner reliably on Windows and POSIX."""
+    if os.name == "nt":
+        try:
+            result = subprocess.run(
+                ["tasklist", "/FI", f"PID eq {pid}"],
+                capture_output=True,
+                text=True,
+                timeout=5,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
+            return str(pid) in result.stdout
+        except (OSError, subprocess.SubprocessError):
+            return False
+    try:
+        os.kill(pid, 0)
+        return True
+    except (ProcessLookupError, PermissionError, OSError):
+        return False
+
+
 def _atomic_json_write(path: str, payload: Dict) -> None:
     os.makedirs(os.path.dirname(path), exist_ok=True)
     temporary = f"{path}.{os.getpid()}.{threading.get_ident()}.tmp"
@@ -151,16 +172,12 @@ def _acquire_crawl_lock() -> None:
             pass
         owner_pid = existing.get("pid")
         if owner_pid:
-            try:
-                os.kill(int(owner_pid), 0)
+            if _is_process_running(int(owner_pid)):
                 raise RuntimeError(
                     f"Crawler đang chạy ở PID {owner_pid}. Không được chạy thêm crawl_full.bat."
                 )
-            except ProcessLookupError:
-                os.remove(LOCK_PATH)
-                return _acquire_crawl_lock()
-            except PermissionError:
-                raise RuntimeError("Crawler khác đang giữ khóa dữ liệu.")
+            os.remove(LOCK_PATH)
+            return _acquire_crawl_lock()
         raise RuntimeError("Đã tồn tại khóa crawl; hãy kiểm tra data/crawl_full.lock.")
 
 
