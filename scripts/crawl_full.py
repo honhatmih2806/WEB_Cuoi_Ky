@@ -74,6 +74,16 @@ BRAND_MAPPING = {
     "oppo": ("oppo", "OPPO"),
 }
 
+MONITOR_CATEGORY_SITES = [
+    "thegioididong-monitors",
+    "tinhocngoisao-monitors",
+]
+
+# Các URL màn hình cũ đã bỏ khỏi luồng crawl để tránh trùng dữ liệu:
+# https://cellphones.com.vn/man-hinh.html
+# https://tinhocngoisao.com/sitemap.xml (sitemap toàn bộ sản phẩm)
+# https://www.thegioididong.com/dong-ho-thong-minh (không phải màn hình)
+
 _status_lock = threading.Lock()
 _dataset_write_lock = threading.Lock()
 _crawl_status: Dict = {}
@@ -274,6 +284,9 @@ def _parse_vnd(text: str) -> int:
 
 
 def _detect_brand(brand_raw: str, title: str) -> Tuple[str, str]:
+    if isinstance(brand_raw, (list, tuple)):
+        brand_raw = " ".join(str(item) for item in brand_raw)
+    brand_raw = str(brand_raw or "")
     combined = f"{brand_raw} {title}".lower()
     for key, pair in BRAND_MAPPING.items():
         if key in combined:
@@ -326,7 +339,7 @@ def _scrape_product_html(url: str, base_url: str, site_name: str) -> Optional[Di
         ld = _extract_jsonld_product(soup)
 
         h1 = soup.find("h1")
-        title = (ld.get("name") or (h1.get_text(strip=True) if h1 else "")).strip()
+        title = html.unescape((ld.get("name") or (h1.get_text(strip=True) if h1 else "")).strip())
         if not title or len(title) < 3:
             return None
 
@@ -512,6 +525,34 @@ def discover_all_urls_for_site(site_name: str, limit: Optional[int] = None) -> L
                     if h.count("/") == 2 and h.startswith(cat + "/"):
                         urls.append(urljoin("https://www.thegioididong.com", h.split("?")[0]))
         urls = list(dict.fromkeys(urls))
+    elif site_name == "thegioididong-monitors":
+        urls = []
+        category_url = "https://www.thegioididong.com/man-hinh-may-tinh"
+        try:
+            r = requests.get(category_url, headers=HEADERS, timeout=20)
+            if r.status_code == 200:
+                soup = BeautifulSoup(r.text, "html.parser")
+                for a in soup.find_all("a", href=True):
+                    href = a["href"].strip().split("?")[0]
+                    if href.startswith("/man-hinh-may-tinh/") and href.count("/") == 2:
+                        urls.append(urljoin(category_url, href))
+        except Exception:
+            pass
+        urls = list(dict.fromkeys(urls))
+    elif site_name == "tinhocngoisao-monitors":
+        urls = []
+        category_url = "https://tinhocngoisao.com/collections/man-hinh-may-tinh"
+        try:
+            r = requests.get(category_url, headers=HEADERS, timeout=20)
+            if r.status_code == 200:
+                soup = BeautifulSoup(r.text, "html.parser")
+                for a in soup.find_all("a", href=True):
+                    href = a["href"].strip().split("?")[0]
+                    if "/products/" in href:
+                        urls.append(urljoin(category_url, href))
+        except Exception:
+            pass
+        urls = list(dict.fromkeys(urls))
     else:
         urls = []
 
@@ -582,7 +623,11 @@ def crawl_site_full(
     _update_site_status(site_name, found_urls=len(urls))
     logger.info("[%s] discovered urls=%s", site_name, len(urls))
 
-    base_url = f"https://www.{site_name}" if site_name == "thegioididong.com" else f"https://{site_name}"
+    base_url = {
+        "thegioididong.com": "https://www.thegioididong.com",
+        "thegioididong-monitors": "https://www.thegioididong.com",
+        "tinhocngoisao-monitors": "https://tinhocngoisao.com",
+    }.get(site_name, f"https://{site_name}")
     crawled_count = 0
     batch_buffer: List[Dict] = []
 
@@ -635,6 +680,7 @@ def _run_crawl() -> None:
         "phongvu.vn",
         "cellphones.com.vn",
         "thegioididong.com",
+        *MONITOR_CATEGORY_SITES,
     ]
 
     parser = argparse.ArgumentParser(description="crawl_full - Full-Site Sitemap Product Crawler")
@@ -642,7 +688,10 @@ def _run_crawl() -> None:
     parser.add_argument("--limit", type=int, default=None, help="Giới hạn số sản phẩm/trang (mặc định: CÀO HẾT 100%)")
     args = parser.parse_args()
 
-    target_sites = all_sites if args.site == "all" else [s.strip() for s in args.site.split(",") if s.strip() in all_sites]
+    if args.site == "monitors":
+        target_sites = MONITOR_CATEGORY_SITES
+    else:
+        target_sites = all_sites if args.site == "all" else [s.strip() for s in args.site.split(",") if s.strip() in all_sites]
     if not target_sites:
         target_sites = all_sites
 
