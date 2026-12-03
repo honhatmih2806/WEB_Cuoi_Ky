@@ -19,7 +19,7 @@ sys.path.append(os.path.join(ROOT_DIR, "apps", "api"))
 
 from core.database import SessionLocal, engine, Base
 from models.entities import Brand, Category, Product, ProductSpecification, BundleItem, Review
-from sqlalchemy import text
+from sqlalchemy import inspect, text
 
 
 def seed():
@@ -32,7 +32,7 @@ def seed():
     print(f"📦 [seed_products] Đang nạp dữ liệu từ {DATASET_PATH} ...")
     Base.metadata.create_all(bind=engine)
     with engine.begin() as conn:
-        existing_columns = {row[1] for row in conn.execute(text("PRAGMA table_info(products)"))}
+        existing_columns = {column["name"] for column in inspect(conn).get_columns("products")}
         for column, sql_type in {
             "seller_name": "VARCHAR(255)",
             "source_url": "VARCHAR(1000)",
@@ -153,7 +153,7 @@ def seed():
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Seed a product dataset into SQLite")
+    parser = argparse.ArgumentParser(description="Seed a product dataset into MySQL")
     parser.add_argument("--dataset", default=None, help="Path to dataset JSON")
     args = parser.parse_args()
     if args.dataset:

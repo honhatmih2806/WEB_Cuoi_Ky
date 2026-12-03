@@ -2,7 +2,7 @@
 
 ## `api/`
 
-Backend FastAPI, model SQLite/PostgreSQL, API sản phẩm, đơn hàng và quản trị kho.
+Backend FastAPI, SQLAlchemy/MySQL, API sản phẩm, đơn hàng và quản trị kho.
 
 ## `web/`
 

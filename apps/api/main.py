@@ -98,7 +98,7 @@ def health_check():
         "status": "HEALTHY",
         "service": "titan-silicon-api",
         "version": settings.VERSION,
-        "database_url": settings.DATABASE_URL.split("@")[-1] if "@" in settings.DATABASE_URL else "sqlite",
+        "database_url": settings.DATABASE_URL.split("://", 1)[0],
         "timestamp": datetime.utcnow().isoformat()
     })
 

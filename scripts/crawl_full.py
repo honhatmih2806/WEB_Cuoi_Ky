@@ -12,7 +12,6 @@ import json
 import logging
 import os
 import re
-import shutil
 import subprocess
 import sys
 import threading
@@ -684,7 +683,7 @@ def _run_crawl() -> None:
         logger.error("Preprocess failed: %s", preprocess.stderr)
         raise SystemExit(preprocess.returncode)
 
-    logger.info("Seeding processed dataset into SQLite")
+    logger.info("Seeding processed dataset into configured database")
     res = subprocess.run(
         [sys.executable, SEED_SCRIPT, "--dataset", PROCESSED_DATASET_PATH],
         cwd=ROOT_DIR,
@@ -699,26 +698,14 @@ def _run_crawl() -> None:
         logger.error("Seed database failed returncode=%s", res.returncode)
         raise SystemExit(res.returncode)
 
-    src_db = os.path.join(ROOT_DIR, "titan_silicon.db")
-    dst_db = os.path.join(ROOT_DIR, "apps", "api", "titan_silicon.db")
-    if not os.path.exists(src_db):
-        _crawl_status["status"] = "FAILED"
-        _crawl_status["database_sync"] = "SOURCE_DB_MISSING"
-        _write_status()
-        raise FileNotFoundError(f"Không tìm thấy database sau khi seed: {src_db}")
-
-    # Ghi đè database mà API dùng, sau đó kiểm tra kích thước để phát hiện copy lỗi.
-    shutil.copy2(src_db, dst_db)
-    if not os.path.exists(dst_db) or os.path.getsize(dst_db) != os.path.getsize(src_db):
-        _crawl_status["status"] = "FAILED"
-        _crawl_status["database_sync"] = "COPY_FAILED"
-        _write_status()
-        raise IOError("Không đồng bộ được database sang apps/api/titan_silicon.db")
-
+    # MySQL is the source of truth; do not copy SQLite files after seeding.
     _crawl_status["status"] = "COMPLETED"
-    _crawl_status["database_sync"] = "OK"
+    _crawl_status["database_sync"] = "OK_CONFIGURED_DATABASE"
     _write_status()
     _record_history()
+    logger.info("Dataset and configured database synchronized successfully")
+    return
+
     logger.info("Dataset and database synchronized successfully")
 
 

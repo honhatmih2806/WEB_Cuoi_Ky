@@ -3,7 +3,7 @@
 ## Luồng dữ liệu
 
 ```text
-Crawler → products_dataset.json → preprocess_products.py → products_processed.json → seed_products.py → SQLite → FastAPI → Next.js
+Crawler → products_dataset.json → preprocess_products.py → products_processed.json → seed_products.py → MySQL → FastAPI → Next.js
 ```
 
 - `products_dataset.json`: dataset trung tâm được crawler nạp thêm.
