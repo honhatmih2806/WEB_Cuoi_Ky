@@ -33,6 +33,8 @@ def seed():
     Base.metadata.create_all(bind=engine)
     with engine.begin() as conn:
         existing_columns = {column["name"] for column in inspect(conn).get_columns("products")}
+        if engine.dialect.name == "mysql":
+            conn.execute(text("ALTER TABLE products MODIFY COLUMN title VARCHAR(512) NOT NULL"))
         for column, sql_type in {
             "seller_name": "VARCHAR(255)",
             "source_url": "VARCHAR(1000)",

@@ -52,7 +52,7 @@ class Product(Base):
     brand_id = Column(String(36), ForeignKey("brands.id", ondelete="SET NULL"), nullable=True)
     category_id = Column(String(36), ForeignKey("categories.id", ondelete="SET NULL"), nullable=True)
     
-    title = Column(String(255), nullable=False, index=True)
+    title = Column(String(512), nullable=False, index=True)
     slug = Column(String(255), unique=True, nullable=False, index=True)
     sku = Column(String(64), unique=True, nullable=False)
     

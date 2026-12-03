@@ -4,18 +4,13 @@
     "version": "4.0.0",
     "currency": "VND",
     "sources": [
-      "nguyencongpc.vn",
-      "tinhocngoisao.com",
-      "gearvn.com",
-      "memoryzone.com.vn",
-      "phongvu.vn",
-      "cellphones.com.vn",
-      "thegioididong.com"
+      "thegioididong-monitors",
+      "tinhocngoisao-monitors"
     ],
-    "last_crawled_at": "2026-12-02 12:48:02",
-    "total_brands": 406,
+    "last_crawled_at": "2026-12-03 14:54:36",
+    "total_brands": 407,
     "total_categories": 7,
-    "total_products": 17542
+    "total_products": 17602
   },
   "brands": [
     {
@@ -2047,6 +2042,11 @@
       "slug": "thunderobot",
       "name": "Thunderobot",
       "description": "Thiết bị chính hãng từ thương hiệu Thunderobot."
+    },
+    {
+      "slug": "aivision",
+      "name": "Aivision",
+      "description": "Thiết bị chính hãng từ thương hiệu Aivision."
     }
   ],
   "categories": [
@@ -846238,6 +846238,2516 @@
       "source_site": "phongvu.vn",
       "source_url": "https://phongvu.vn/man-hinh-viewsonic-va1655-3--s260105715",
       "crawled_at": "2026-12-02 12:48:02"
+    },
+    {
+      "title": "Màn hình Xiaomi A27i 2026 (27 inch Full HD, IPS, 144Hz, 6ms)",
+      "slug": "theg-man-hinh-xiaomi-a27i-2026-27-inch-full-hd-ips-144hz-6ms",
+      "sku": "THEG-3641273000548",
+      "brand_slug": "xiaomi",
+      "category_slug": "monitors",
+      "price": 2590000,
+      "original_price": 3090000,
+      "discount_percent": 16,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": true,
+      "badge": "GIẢM 16%",
+      "thumbnail": "{'@type': 'ImageObject', 'url': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000548-thumb530-20261116-75a5aa0e.jpg', 'contentUrl': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000548-thumb530-20261116-75a5aa0e.jpg', 'caption': 'Màn hình Xiaomi A27i 2026 (27 inch Full HD, IPS, 144Hz, 6ms)'}",
+      "gallery": [
+        "{'@type': 'ImageObject', 'url': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000548-thumb530-20261116-75a5aa0e.jpg', 'contentUrl': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000548-thumb530-20261116-75a5aa0e.jpg', 'caption': 'Màn hình Xiaomi A27i 2026 (27 inch Full HD, IPS, 144Hz, 6ms)'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/365874/man-hinh-xiaomi-a27i-2026-27-inch-full-hd-full-hd-144hz-6ms-den-1-639120150412185722.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/365874/man-hinh-xiaomi-a27i-2026-27-inch-full-hd-full-hd-144hz-6ms-den-1-639120150412185722.jpg', 'caption': 'Màn hình Xiaomi A27i 2026 (27 inch Full HD, IPS, 144Hz, 6ms)'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/365874/man-hinh-xiaomi-a27i-2026-27-inch-full-hd-full-hd-144hz-6ms-den-2-639120150454457146.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/365874/man-hinh-xiaomi-a27i-2026-27-inch-full-hd-full-hd-144hz-6ms-den-2-639120150454457146.jpg', 'caption': 'Màn hình Xiaomi A27i 2026 (27 inch Full HD, IPS, 144Hz, 6ms)'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/365874/man-hinh-xiaomi-a27i-2026-27-inch-full-hd-full-hd-144hz-6ms-den-3-639120150516995061.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/365874/man-hinh-xiaomi-a27i-2026-27-inch-full-hd-full-hd-144hz-6ms-den-3-639120150516995061.jpg', 'caption': 'Màn hình Xiaomi A27i 2026 (27 inch Full HD, IPS, 144Hz, 6ms)'}"
+      ],
+      "brief_desc": "Xiaomi 27 inch Full HD A27i 2026 chính hãng - Mua online, hỗ trợ trả góp xét duyệt nhanh. Thanh toán tại nhà, giao hàng miễn phí trong 1 giờ. Bảo hành trên toàn quốc. Xem ngay!",
+      "full_desc": "Xiaomi 27 inch Full HD A27i 2026 chính hãng - Mua online, hỗ trợ trả góp xét duyệt nhanh. Thanh toán tại nhà, giao hàng miễn phí trong 1 giờ. Bảo hành trên toàn quốc. Xem ngay! Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [],
+      "source_site": "thegioididong-monitors",
+      "source_url": "https://www.thegioididong.com/man-hinh-may-tinh/man-hinh-xiaomi-a27i-2026-27-inch-full-hd-ips-144hz-6ms",
+      "crawled_at": "2026-12-03 14:54:24"
+    },
+    {
+      "title": "Màn hình Samsung S3 S30GD LS24D300GAEXXV 23.8 inch FHD/IPS/100Hz/1ms",
+      "slug": "theg-samsung-ls24d300gaexxv-23-8-inch-fhd-ips-100hz-1ms",
+      "sku": "THEG-3641273000422",
+      "brand_slug": "samsung",
+      "category_slug": "monitors",
+      "price": 2090000,
+      "original_price": 2490000,
+      "discount_percent": 16,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": true,
+      "badge": "GIẢM 16%",
+      "thumbnail": "{'@type': 'ImageObject', 'url': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000422-thumb530-20261116-92f5d029.jpg', 'contentUrl': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000422-thumb530-20261116-92f5d029.jpg', 'caption': 'Màn hình Samsung S3 S30GD LS24D300GAEXXV 23.8 inch FHD/IPS/100Hz/1ms'}",
+      "gallery": [
+        "{'@type': 'ImageObject', 'url': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000422-thumb530-20261116-92f5d029.jpg', 'contentUrl': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000422-thumb530-20261116-92f5d029.jpg', 'caption': 'Màn hình Samsung S3 S30GD LS24D300GAEXXV 23.8 inch FHD/IPS/100Hz/1ms'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/335749/samsung-ls24d300gaexxv-23-8-inch-fhd-ips-100hz-1ms-den-2-638777495063548990.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/335749/samsung-ls24d300gaexxv-23-8-inch-fhd-ips-100hz-1ms-den-2-638777495063548990.jpg', 'caption': 'Màn hình Samsung S3 S30GD LS24D300GAEXXV 23.8 inch FHD/IPS/100Hz/1ms'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/335749/samsung-ls24d300gaexxv-23-8-inch-fhd-ips-100hz-1ms-den-3-638777495047742177.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/335749/samsung-ls24d300gaexxv-23-8-inch-fhd-ips-100hz-1ms-den-3-638777495047742177.jpg', 'caption': 'Màn hình Samsung S3 S30GD LS24D300GAEXXV 23.8 inch FHD/IPS/100Hz/1ms'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/335749/samsung-ls24d300gaexxv-23-8-inch-fhd-ips-100hz-1ms-den-4-638777495055385114.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/335749/samsung-ls24d300gaexxv-23-8-inch-fhd-ips-100hz-1ms-den-4-638777495055385114.jpg', 'caption': 'Màn hình Samsung S3 S30GD LS24D300GAEXXV 23.8 inch FHD/IPS/100Hz/1ms'}"
+      ],
+      "brief_desc": "Màn hình Samsung LS24D300GAEXXV 23.8 inch, độ phân giải Full HD, giá rẻ, có góp, tấm nền IPS, chuyển động mượt mà, BH 2 năm, hư gì đổi nấy 12 tháng, giao nhanh. Mua ngay!",
+      "full_desc": "Màn hình Samsung LS24D300GAEXXV 23.8 inch, độ phân giải Full HD, giá rẻ, có góp, tấm nền IPS, chuyển động mượt mà, BH 2 năm, hư gì đổi nấy 12 tháng, giao nhanh. Mua ngay! Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [],
+      "source_site": "thegioididong-monitors",
+      "source_url": "https://www.thegioididong.com/man-hinh-may-tinh/samsung-ls24d300gaexxv-23-8-inch-fhd-ips-100hz-1ms",
+      "crawled_at": "2026-12-03 14:54:24"
+    },
+    {
+      "title": "Màn hình Gaming Asus TUF VG27AQE5A (27 inch, QHD, IPS, 165Hz, 0.3ms)",
+      "slug": "theg-asus-gaming-tuf-27-inch-qhd-vg27aqe5a",
+      "sku": "THEG-3641273000504",
+      "brand_slug": "asus",
+      "category_slug": "monitors",
+      "price": 3690000,
+      "original_price": 4290000,
+      "discount_percent": 14,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": true,
+      "badge": "GIẢM 14%",
+      "thumbnail": "{'@type': 'ImageObject', 'url': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000504-thumb530-20261116-11d616ac.jpg', 'contentUrl': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000504-thumb530-20261116-11d616ac.jpg', 'caption': 'Màn hình Gaming Asus TUF VG27AQE5A (27 inch, QHD, IPS, 165Hz, 0.3ms)'}",
+      "gallery": [
+        "{'@type': 'ImageObject', 'url': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000504-thumb530-20261116-11d616ac.jpg', 'contentUrl': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000504-thumb530-20261116-11d616ac.jpg', 'caption': 'Màn hình Gaming Asus TUF VG27AQE5A (27 inch, QHD, IPS, 165Hz, 0.3ms)'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/363460/asus-gaming-tuf-27-inch-qhd-vg27aqe5a-1-639086448648781008.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/363460/asus-gaming-tuf-27-inch-qhd-vg27aqe5a-1-639086448648781008.jpg', 'caption': 'Màn hình Gaming Asus TUF VG27AQE5A (27 inch, QHD, IPS, 165Hz, 0.3ms)'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/363460/asus-gaming-tuf-27-inch-qhd-vg27aqe5a-2-639086448657484727.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/363460/asus-gaming-tuf-27-inch-qhd-vg27aqe5a-2-639086448657484727.jpg', 'caption': 'Màn hình Gaming Asus TUF VG27AQE5A (27 inch, QHD, IPS, 165Hz, 0.3ms)'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/363460/asus-gaming-tuf-27-inch-qhd-vg27aqe5a-3-639086448667967173.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/363460/asus-gaming-tuf-27-inch-qhd-vg27aqe5a-3-639086448667967173.jpg', 'caption': 'Màn hình Gaming Asus TUF VG27AQE5A (27 inch, QHD, IPS, 165Hz, 0.3ms)'}"
+      ],
+      "brief_desc": "Asus Gaming TUF 27 inch QHD VG27AQE5A chính hãng Mua online, hỗ trợ trả góp xét duyệt nhanh. Thanh toán tại nhà, giao hàng miễn phí trong 1 giờ. Bảo hành trên toàn quốc. Xem ngay!",
+      "full_desc": "Asus Gaming TUF 27 inch QHD VG27AQE5A chính hãng Mua online, hỗ trợ trả góp xét duyệt nhanh. Thanh toán tại nhà, giao hàng miễn phí trong 1 giờ. Bảo hành trên toàn quốc. Xem ngay! Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [],
+      "source_site": "thegioididong-monitors",
+      "source_url": "https://www.thegioididong.com/man-hinh-may-tinh/asus-gaming-tuf-27-inch-qhd-vg27aqe5a",
+      "crawled_at": "2026-12-03 14:54:24"
+    },
+    {
+      "title": "Màn hình Gaming Acer Nitro KG240Y X1 23.8 inch FHD/IPS/200Hz/4ms",
+      "slug": "theg-acer-nitro-kg240y-x1-23-8-inch-fhd-ips-200hz-4ms",
+      "sku": "THEG-3641273000400",
+      "brand_slug": "acer",
+      "category_slug": "monitors",
+      "price": 2590000,
+      "original_price": 2990000,
+      "discount_percent": 13,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": true,
+      "badge": "GIẢM 13%",
+      "thumbnail": "{'@type': 'ImageObject', 'url': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000400-thumb530-20261116-8508a846.jpg', 'contentUrl': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000400-thumb530-20261116-8508a846.jpg', 'caption': 'Màn hình Gaming Acer Nitro KG240Y X1 23.8 inch FHD/IPS/200Hz/4ms'}",
+      "gallery": [
+        "{'@type': 'ImageObject', 'url': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000400-thumb530-20261116-8508a846.jpg', 'contentUrl': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000400-thumb530-20261116-8508a846.jpg', 'caption': 'Màn hình Gaming Acer Nitro KG240Y X1 23.8 inch FHD/IPS/200Hz/4ms'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/334381/kg240y-x1-23-8-inch-fhd-ips-200hz-4ms-den-1-638766838497052274.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/334381/kg240y-x1-23-8-inch-fhd-ips-200hz-4ms-den-1-638766838497052274.jpg', 'caption': 'Màn hình Gaming Acer Nitro KG240Y X1 23.8 inch FHD/IPS/200Hz/4ms'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/334381/kg240y-x1-23-8-inch-fhd-ips-200hz-4ms-den-2-638766838505210551.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/334381/kg240y-x1-23-8-inch-fhd-ips-200hz-4ms-den-2-638766838505210551.jpg', 'caption': 'Màn hình Gaming Acer Nitro KG240Y X1 23.8 inch FHD/IPS/200Hz/4ms'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/334381/kg240y-x1-23-8-inch-fhd-ips-200hz-4ms-den-3-638766838515411153.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/334381/kg240y-x1-23-8-inch-fhd-ips-200hz-4ms-den-3-638766838515411153.jpg', 'caption': 'Màn hình Gaming Acer Nitro KG240Y X1 23.8 inch FHD/IPS/200Hz/4ms'}"
+      ],
+      "brief_desc": "Màn hình Gaming Acer Nitro KG240Y X1 giá rẻ, có góp, tấm nền IPS, độ phân giải cao, hiển thị sắc nét, trả trước 0đ, BH 3 năm, hư gì đổi nấy, giao nhanh. Mua ngay!",
+      "full_desc": "Màn hình Gaming Acer Nitro KG240Y X1 giá rẻ, có góp, tấm nền IPS, độ phân giải cao, hiển thị sắc nét, trả trước 0đ, BH 3 năm, hư gì đổi nấy, giao nhanh. Mua ngay! Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [],
+      "source_site": "thegioididong-monitors",
+      "source_url": "https://www.thegioididong.com/man-hinh-may-tinh/acer-nitro-kg240y-x1-23-8-inch-fhd-ips-200hz-4ms",
+      "crawled_at": "2026-12-03 14:54:24"
+    },
+    {
+      "title": "Màn hình Gaming Lenovo LOQ 24-10 68F1GACBVN (23.8 inch Full HD, IPS, 200Hz, 0.5ms)",
+      "slug": "theg-lenovo-gaming-loq-23-8-inch-full-hd-24-10-68f1gacbvn",
+      "sku": "THEG-3641273000561",
+      "brand_slug": "lenovo",
+      "category_slug": "monitors",
+      "price": 2490000,
+      "original_price": 2990000,
+      "discount_percent": 17,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": true,
+      "badge": "GIẢM 17%",
+      "thumbnail": "{'@type': 'ImageObject', 'url': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000561-thumb530-20261116-123fd5c3.jpg', 'contentUrl': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000561-thumb530-20261116-123fd5c3.jpg', 'caption': 'Màn hình Gaming Lenovo LOQ 24-10 68F1GACBVN (23.8 inch Full HD, IPS, 200Hz, 0.5ms)'}",
+      "gallery": [
+        "{'@type': 'ImageObject', 'url': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000561-thumb530-20261116-123fd5c3.jpg', 'contentUrl': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000561-thumb530-20261116-123fd5c3.jpg', 'caption': 'Màn hình Gaming Lenovo LOQ 24-10 68F1GACBVN (23.8 inch Full HD, IPS, 200Hz, 0.5ms)'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/368644/lenovo-gaming-loq-23-8-inch-full-hd-24-10-68f1gacbvn-1-639188433272692929.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/368644/lenovo-gaming-loq-23-8-inch-full-hd-24-10-68f1gacbvn-1-639188433272692929.jpg', 'caption': 'Màn hình Gaming Lenovo LOQ 24-10 68F1GACBVN (23.8 inch Full HD, IPS, 200Hz, 0.5ms)'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/368644/lenovo-gaming-loq-23-8-inch-full-hd-24-10-68f1gacbvn-2-639188433288195564.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/368644/lenovo-gaming-loq-23-8-inch-full-hd-24-10-68f1gacbvn-2-639188433288195564.jpg', 'caption': 'Màn hình Gaming Lenovo LOQ 24-10 68F1GACBVN (23.8 inch Full HD, IPS, 200Hz, 0.5ms)'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/368644/lenovo-gaming-loq-23-8-inch-full-hd-24-10-68f1gacbvn-3-639188433294519882.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/368644/lenovo-gaming-loq-23-8-inch-full-hd-24-10-68f1gacbvn-3-639188433294519882.jpg', 'caption': 'Màn hình Gaming Lenovo LOQ 24-10 68F1GACBVN (23.8 inch Full HD, IPS, 200Hz, 0.5ms)'}"
+      ],
+      "brief_desc": "Lenovo Gaming LOQ 23.8 inch Full HD 24-10 68F1GACBVN chính hãng - Mua online, hỗ trợ trả góp xét duyệt nhanh. Thanh toán tại nhà, giao hàng miễn phí trong 1 giờ. Bảo hành trên toàn",
+      "full_desc": "Lenovo Gaming LOQ 23.8 inch Full HD 24-10 68F1GACBVN chính hãng - Mua online, hỗ trợ trả góp xét duyệt nhanh. Thanh toán tại nhà, giao hàng miễn phí trong 1 giờ. Bảo hành trên toàn quốc. Xem ngay! Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [],
+      "source_site": "thegioididong-monitors",
+      "source_url": "https://www.thegioididong.com/man-hinh-may-tinh/lenovo-gaming-loq-23-8-inch-full-hd-24-10-68f1gacbvn",
+      "crawled_at": "2026-12-03 14:54:24"
+    },
+    {
+      "title": "Màn hình Gaming Philips Evnia 27M2N2500NF (27 inch QHD, Fast IPS, 144Hz, 0.5ms)",
+      "slug": "theg-philips-gaming-evnia-27-inch-qhd-27m2n2500nf",
+      "sku": "THEG-3641273000496",
+      "brand_slug": "philips",
+      "category_slug": "monitors",
+      "price": 3290000,
+      "original_price": 3890000,
+      "discount_percent": 15,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": true,
+      "badge": "GIẢM 15%",
+      "thumbnail": "{'@type': 'ImageObject', 'url': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000496-thumb530-20261116-f9aa0bfc.jpg', 'contentUrl': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000496-thumb530-20261116-f9aa0bfc.jpg', 'caption': 'Màn hình Gaming Philips Evnia 27M2N2500NF (27 inch QHD, Fast IPS, 144Hz, 0.5ms)'}",
+      "gallery": [
+        "{'@type': 'ImageObject', 'url': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000496-thumb530-20261116-f9aa0bfc.jpg', 'contentUrl': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000496-thumb530-20261116-f9aa0bfc.jpg', 'caption': 'Màn hình Gaming Philips Evnia 27M2N2500NF (27 inch QHD, Fast IPS, 144Hz, 0.5ms)'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/361204/philips-gaming-evnia-27-inch-qhd-27m2n2500nf-den-1-639023558175206631.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/361204/philips-gaming-evnia-27-inch-qhd-27m2n2500nf-den-1-639023558175206631.jpg', 'caption': 'Màn hình Gaming Philips Evnia 27M2N2500NF (27 inch QHD, Fast IPS, 144Hz, 0.5ms)'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/361204/philips-gaming-evnia-27-inch-qhd-27m2n2500nf-den-2-639023558181922365.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/361204/philips-gaming-evnia-27-inch-qhd-27m2n2500nf-den-2-639023558181922365.jpg', 'caption': 'Màn hình Gaming Philips Evnia 27M2N2500NF (27 inch QHD, Fast IPS, 144Hz, 0.5ms)'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/361204/philips-gaming-evnia-27-inch-qhd-27m2n2500nf-den-3-639023558130514189.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/361204/philips-gaming-evnia-27-inch-qhd-27m2n2500nf-den-3-639023558130514189.jpg', 'caption': 'Màn hình Gaming Philips Evnia 27M2N2500NF (27 inch QHD, Fast IPS, 144Hz, 0.5ms)'}"
+      ],
+      "brief_desc": "Philips Gaming Evnia 27 inch QHD 27M2N2500NF chính hãng - Mua online, hỗ trợ trả góp xét duyệt nhanh. Thanh toán tại nhà, giao hàng miễn phí trong 1 giờ. Bảo hành trên toàn quốc. X",
+      "full_desc": "Philips Gaming Evnia 27 inch QHD 27M2N2500NF chính hãng - Mua online, hỗ trợ trả góp xét duyệt nhanh. Thanh toán tại nhà, giao hàng miễn phí trong 1 giờ. Bảo hành trên toàn quốc. Xem ngay! Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [],
+      "source_site": "thegioididong-monitors",
+      "source_url": "https://www.thegioididong.com/man-hinh-may-tinh/philips-gaming-evnia-27-inch-qhd-27m2n2500nf",
+      "crawled_at": "2026-12-03 14:54:24"
+    },
+    {
+      "title": "Màn hình máy tính AOC 27B36XE/71 (27 inch Full HD, IPS, 144Hz, 0.5ms)",
+      "slug": "theg-man-hinh-may-tinh-aoc-27b36xe-71-27fhd",
+      "sku": "THEG-3641273000614",
+      "brand_slug": "aoc",
+      "category_slug": "monitors",
+      "price": 2490000,
+      "original_price": 2990000,
+      "discount_percent": 17,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": true,
+      "badge": "GIẢM 17%",
+      "thumbnail": "{'@type': 'ImageObject', 'url': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000614-thumb530-20261116-b31fc519.jpg', 'contentUrl': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000614-thumb530-20261116-b31fc519.jpg', 'caption': 'Màn hình máy tính AOC 27B36XE/71 (27 inch Full HD, IPS, 144Hz, 0.5ms)'}",
+      "gallery": [
+        "{'@type': 'ImageObject', 'url': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000614-thumb530-20261116-b31fc519.jpg', 'contentUrl': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000614-thumb530-20261116-b31fc519.jpg', 'caption': 'Màn hình máy tính AOC 27B36XE/71 (27 inch Full HD, IPS, 144Hz, 0.5ms)'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/pim/cdn/images/202610/man-hinh-may-tinh-aoc-27b36xe-71-27fhd-4102130.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/pim/cdn/images/202610/man-hinh-may-tinh-aoc-27b36xe-71-27fhd-4102130.jpg', 'caption': 'Màn hình máy tính AOC 27B36XE/71 (27 inch Full HD, IPS, 144Hz, 0.5ms)'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/pim/cdn/images/202610/man-hinh-may-tinh-aoc-27b36xe-71-27fhd-5102130.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/pim/cdn/images/202610/man-hinh-may-tinh-aoc-27b36xe-71-27fhd-5102130.jpg', 'caption': 'Màn hình máy tính AOC 27B36XE/71 (27 inch Full HD, IPS, 144Hz, 0.5ms)'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/pim/cdn/images/202610/man-hinh-may-tinh-aoc-27b36xe-71-27fhd-7102130.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/pim/cdn/images/202610/man-hinh-may-tinh-aoc-27b36xe-71-27fhd-7102130.jpg', 'caption': 'Màn hình máy tính AOC 27B36XE/71 (27 inch Full HD, IPS, 144Hz, 0.5ms)'}"
+      ],
+      "brief_desc": "Màn hình máy tính AOC 27B36XE/71 (27 inch Full HD, IPS, 144Hz, 0.5ms) giá tốt, chính hãng, có trả góp 0%, giao hàng tận nơi, nhiều quà tặng hấp dẫn, bảo hành chu đáo. Click xem nga",
+      "full_desc": "Màn hình máy tính AOC 27B36XE/71 (27 inch Full HD, IPS, 144Hz, 0.5ms) giá tốt, chính hãng, có trả góp 0%, giao hàng tận nơi, nhiều quà tặng hấp dẫn, bảo hành chu đáo. Click xem ngay! Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [],
+      "source_site": "thegioididong-monitors",
+      "source_url": "https://www.thegioididong.com/man-hinh-may-tinh/man-hinh-may-tinh-aoc-27b36xe-71-27fhd",
+      "crawled_at": "2026-12-03 14:54:24"
+    },
+    {
+      "title": "Màn hình Asus ProArt PA248QFV (24.1 inch, Full HD, IPS, 100Hz, 5ms)",
+      "slug": "theg-asus-proart-24-1-inch-full-hd-pa248qfv",
+      "sku": "THEG-3641273000485",
+      "brand_slug": "asus",
+      "category_slug": "monitors",
+      "price": 4890000,
+      "original_price": 5490000,
+      "discount_percent": 11,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": true,
+      "badge": "GIẢM 11%",
+      "thumbnail": "{'@type': 'ImageObject', 'url': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000485-thumb530-20261116-51979bb2.jpg', 'contentUrl': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000485-thumb530-20261116-51979bb2.jpg', 'caption': 'Màn hình Asus ProArt PA248QFV (24.1 inch, Full HD, IPS, 100Hz, 5ms)'}",
+      "gallery": [
+        "{'@type': 'ImageObject', 'url': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000485-thumb530-20261116-51979bb2.jpg', 'contentUrl': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000485-thumb530-20261116-51979bb2.jpg', 'caption': 'Màn hình Asus ProArt PA248QFV (24.1 inch, Full HD, IPS, 100Hz, 5ms)'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/358519/asus-proart-24-1-inch-full-hd-pa248qfv-1-638977777943800032.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/358519/asus-proart-24-1-inch-full-hd-pa248qfv-1-638977777943800032.jpg', 'caption': 'Màn hình Asus ProArt PA248QFV (24.1 inch, Full HD, IPS, 100Hz, 5ms)'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/358519/asus-proart-24-1-inch-full-hd-pa248qfv-2-638977777951274022.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/358519/asus-proart-24-1-inch-full-hd-pa248qfv-2-638977777951274022.jpg', 'caption': 'Màn hình Asus ProArt PA248QFV (24.1 inch, Full HD, IPS, 100Hz, 5ms)'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/358519/asus-proart-24-1-inch-full-hd-pa248qfv-3-638977777958509793.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/358519/asus-proart-24-1-inch-full-hd-pa248qfv-3-638977777958509793.jpg', 'caption': 'Màn hình Asus ProArt PA248QFV (24.1 inch, Full HD, IPS, 100Hz, 5ms)'}"
+      ],
+      "brief_desc": "Asus ProArt 24.1 inch Full HD PA248QFV chính hãng. Mua online, hỗ trợ trả góp xét duyệt nhanh. Thanh toán tại nhà, giao hàng miễn phí trong 1 giờ. Bảo hành trên toàn quốc. Xem ngay",
+      "full_desc": "Asus ProArt 24.1 inch Full HD PA248QFV chính hãng. Mua online, hỗ trợ trả góp xét duyệt nhanh. Thanh toán tại nhà, giao hàng miễn phí trong 1 giờ. Bảo hành trên toàn quốc. Xem ngay! Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [],
+      "source_site": "thegioididong-monitors",
+      "source_url": "https://www.thegioididong.com/man-hinh-may-tinh/asus-proart-24-1-inch-full-hd-pa248qfv",
+      "crawled_at": "2026-12-03 14:54:24"
+    },
+    {
+      "title": "Màn hình MSI PRO MP252L 24.5 inch FHD/IPS/100Hz/1ms",
+      "slug": "theg-msi-pro-mp252l-24-5-inch-fhd-ips-100hz-1ms",
+      "sku": "THEG-3641273000399",
+      "brand_slug": "msi",
+      "category_slug": "monitors",
+      "price": 1990000,
+      "original_price": 2190000,
+      "discount_percent": 9,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": false,
+      "badge": "GIẢM 9%",
+      "thumbnail": "{'@type': 'ImageObject', 'url': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000399-thumb530-20261116-0bc2bc1d.jpg', 'contentUrl': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000399-thumb530-20261116-0bc2bc1d.jpg', 'caption': 'Màn hình MSI PRO MP252L 24.5 inch FHD/IPS/100Hz/1ms'}",
+      "gallery": [
+        "{'@type': 'ImageObject', 'url': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000399-thumb530-20261116-0bc2bc1d.jpg', 'contentUrl': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000399-thumb530-20261116-0bc2bc1d.jpg', 'caption': 'Màn hình MSI PRO MP252L 24.5 inch FHD/IPS/100Hz/1ms'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/334003/msi-pro-mp252l-24-5-inch-fhd-ips-100hz-1ms-den-1-638727057923984545.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/334003/msi-pro-mp252l-24-5-inch-fhd-ips-100hz-1ms-den-1-638727057923984545.jpg', 'caption': 'Màn hình MSI PRO MP252L 24.5 inch FHD/IPS/100Hz/1ms'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/334003/msi-pro-mp252l-24-5-inch-fhd-ips-100hz-1ms-den-2-638727057931273551.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/334003/msi-pro-mp252l-24-5-inch-fhd-ips-100hz-1ms-den-2-638727057931273551.jpg', 'caption': 'Màn hình MSI PRO MP252L 24.5 inch FHD/IPS/100Hz/1ms'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/334003/msi-pro-mp252l-24-5-inch-fhd-ips-100hz-1ms-den-3-638727057937752401.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/334003/msi-pro-mp252l-24-5-inch-fhd-ips-100hz-1ms-den-3-638727057937752401.jpg', 'caption': 'Màn hình MSI PRO MP252L 24.5 inch FHD/IPS/100Hz/1ms'}"
+      ],
+      "brief_desc": "Màn hình MSI PRO MP252L 24.5 inch, màn hình siêu nhẹ, độ phân giải Full HD sắt nét, chi tiết. Mua online, thanh toán tại nhà, giao hàng miễn phí, bảo hành chính hãng.",
+      "full_desc": "Màn hình MSI PRO MP252L 24.5 inch, màn hình siêu nhẹ, độ phân giải Full HD sắt nét, chi tiết. Mua online, thanh toán tại nhà, giao hàng miễn phí, bảo hành chính hãng. Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [],
+      "source_site": "thegioididong-monitors",
+      "source_url": "https://www.thegioididong.com/man-hinh-may-tinh/msi-pro-mp252l-24-5-inch-fhd-ips-100hz-1ms",
+      "crawled_at": "2026-12-03 14:54:24"
+    },
+    {
+      "title": "Màn hình SingPC Q25F100-IPS (24.5 inch Full HD, IPS, 100Hz, 1ms)",
+      "slug": "theg-singpc-24-5-inch-full-hd-q25f100-ips",
+      "sku": "THEG-3641273000480",
+      "brand_slug": "singpc",
+      "category_slug": "monitors",
+      "price": 1650000,
+      "original_price": 2150000,
+      "discount_percent": 23,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": true,
+      "badge": "GIẢM 23%",
+      "thumbnail": "{'@type': 'ImageObject', 'url': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000480-thumb530-20261116-70375f56.jpg', 'contentUrl': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000480-thumb530-20261116-70375f56.jpg', 'caption': 'Màn hình SingPC Q25F100-IPS (24.5 inch Full HD, IPS, 100Hz, 1ms)'}",
+      "gallery": [
+        "{'@type': 'ImageObject', 'url': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000480-thumb530-20261116-70375f56.jpg', 'contentUrl': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000480-thumb530-20261116-70375f56.jpg', 'caption': 'Màn hình SingPC Q25F100-IPS (24.5 inch Full HD, IPS, 100Hz, 1ms)'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/358205/singpc-24-5-inch-full-hd-q25f100-ips-den-1-638968303656373911.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/358205/singpc-24-5-inch-full-hd-q25f100-ips-den-1-638968303656373911.jpg', 'caption': 'Màn hình SingPC Q25F100-IPS (24.5 inch Full HD, IPS, 100Hz, 1ms)'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/358205/singpc-24-5-inch-full-hd-q25f100-ips-den-2-638968303667525501.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/358205/singpc-24-5-inch-full-hd-q25f100-ips-den-2-638968303667525501.jpg', 'caption': 'Màn hình SingPC Q25F100-IPS (24.5 inch Full HD, IPS, 100Hz, 1ms)'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/358205/singpc-24-5-inch-full-hd-q25f100-ips-den-3-638968303674056015.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/358205/singpc-24-5-inch-full-hd-q25f100-ips-den-3-638968303674056015.jpg', 'caption': 'Màn hình SingPC Q25F100-IPS (24.5 inch Full HD, IPS, 100Hz, 1ms)'}"
+      ],
+      "brief_desc": "SingPC 24.5 inch Full HD Q25F100-IPS chính hãng Mua online, hỗ trợ trả góp xét duyệt nhanh. Thanh toán tại nhà, giao hàng miễn phí trong 1 giờ. Bảo hành trên toàn quốc. Xem ngay!",
+      "full_desc": "SingPC 24.5 inch Full HD Q25F100-IPS chính hãng Mua online, hỗ trợ trả góp xét duyệt nhanh. Thanh toán tại nhà, giao hàng miễn phí trong 1 giờ. Bảo hành trên toàn quốc. Xem ngay! Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [],
+      "source_site": "thegioididong-monitors",
+      "source_url": "https://www.thegioididong.com/man-hinh-may-tinh/singpc-24-5-inch-full-hd-q25f100-ips",
+      "crawled_at": "2026-12-03 14:54:24"
+    },
+    {
+      "title": "Màn hình Dell Pro P2726H (27 inch Full HD, IPS, 120Hz, 5ms)",
+      "slug": "theg-man-hinh-dell-pro-27-inch-full-hd-ips-120hz-5ms-p2726h",
+      "sku": "THEG-3641273000583",
+      "brand_slug": "dell",
+      "category_slug": "monitors",
+      "price": 5990000,
+      "original_price": 6990000,
+      "discount_percent": 14,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": true,
+      "badge": "GIẢM 14%",
+      "thumbnail": "{'@type': 'ImageObject', 'url': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000583-thumb530-20261116-9f27c270.jpg', 'contentUrl': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000583-thumb530-20261116-9f27c270.jpg', 'caption': 'Màn hình Dell Pro P2726H (27 inch Full HD, IPS, 120Hz, 5ms)'}",
+      "gallery": [
+        "{'@type': 'ImageObject', 'url': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000583-thumb530-20261116-9f27c270.jpg', 'contentUrl': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000583-thumb530-20261116-9f27c270.jpg', 'caption': 'Màn hình Dell Pro P2726H (27 inch Full HD, IPS, 120Hz, 5ms)'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/370884/man-hinh-dell-pro-27-inch-full-hd-ips-120hz-5ms-p2726h-1-639236368518914062.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/370884/man-hinh-dell-pro-27-inch-full-hd-ips-120hz-5ms-p2726h-1-639236368518914062.jpg', 'caption': 'Màn hình Dell Pro P2726H (27 inch Full HD, IPS, 120Hz, 5ms)'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/370884/man-hinh-dell-pro-27-inch-full-hd-ips-120hz-5ms-p2726h-2-639236368512823124.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/370884/man-hinh-dell-pro-27-inch-full-hd-ips-120hz-5ms-p2726h-2-639236368512823124.jpg', 'caption': 'Màn hình Dell Pro P2726H (27 inch Full HD, IPS, 120Hz, 5ms)'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/370884/man-hinh-dell-pro-27-inch-full-hd-ips-120hz-5ms-p2726h-3-639236368492469593.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/370884/man-hinh-dell-pro-27-inch-full-hd-ips-120hz-5ms-p2726h-3-639236368492469593.jpg', 'caption': 'Màn hình Dell Pro P2726H (27 inch Full HD, IPS, 120Hz, 5ms)'}"
+      ],
+      "brief_desc": "Màn hình máy tính Dell Pro P2726H 27\"FHD/IPS/120Hz/5ms/300cd2/HDMI/DP/Cáp DP/Cáp USB/Đen giá tốt, chính hãng, có trả góp 0%, giao hàng tận nơi, nhiều quà tặng hấp dẫn, bảo hành chu",
+      "full_desc": "Màn hình máy tính Dell Pro P2726H 27\"FHD/IPS/120Hz/5ms/300cd2/HDMI/DP/Cáp DP/Cáp USB/Đen giá tốt, chính hãng, có trả góp 0%, giao hàng tận nơi, nhiều quà tặng hấp dẫn, bảo hành chu đáo. Click xem ngay! Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [],
+      "source_site": "thegioididong-monitors",
+      "source_url": "https://www.thegioididong.com/man-hinh-may-tinh/man-hinh-dell-pro-27-inch-full-hd-ips-120hz-5ms-p2726h",
+      "crawled_at": "2026-12-03 14:54:25"
+    },
+    {
+      "title": "Màn hình Gaming SingPC Q27CF120-VAG (27 inch, Full HD, VA, 120Hz, 2ms)",
+      "slug": "theg-singpc-gaming-27-inch-full-hd-q27cf120-vag",
+      "sku": "THEG-3641273000524",
+      "brand_slug": "singpc",
+      "category_slug": "monitors",
+      "price": 2090000,
+      "original_price": 2790000,
+      "discount_percent": 25,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": true,
+      "badge": "GIẢM 25%",
+      "thumbnail": "{'@type': 'ImageObject', 'url': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000524-thumb530-20261116-52c7563f.jpg', 'contentUrl': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000524-thumb530-20261116-52c7563f.jpg', 'caption': 'Màn hình Gaming SingPC Q27CF120-VAG (27 inch, Full HD, VA, 120Hz, 2ms)'}",
+      "gallery": [
+        "{'@type': 'ImageObject', 'url': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000524-thumb530-20261116-52c7563f.jpg', 'contentUrl': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000524-thumb530-20261116-52c7563f.jpg', 'caption': 'Màn hình Gaming SingPC Q27CF120-VAG (27 inch, Full HD, VA, 120Hz, 2ms)'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/364381/singpc-gaming-27-inch-full-hd-q27cf120-vag-den-1-639101149951879162.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/364381/singpc-gaming-27-inch-full-hd-q27cf120-vag-den-1-639101149951879162.jpg', 'caption': 'Màn hình Gaming SingPC Q27CF120-VAG (27 inch, Full HD, VA, 120Hz, 2ms)'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/364381/singpc-gaming-27-inch-full-hd-q27cf120-vag-den-2-639101149959178108.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/364381/singpc-gaming-27-inch-full-hd-q27cf120-vag-den-2-639101149959178108.jpg', 'caption': 'Màn hình Gaming SingPC Q27CF120-VAG (27 inch, Full HD, VA, 120Hz, 2ms)'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/364381/singpc-gaming-27-inch-full-hd-q27cf120-vag-den-3-639101149968396146.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/364381/singpc-gaming-27-inch-full-hd-q27cf120-vag-den-3-639101149968396146.jpg', 'caption': 'Màn hình Gaming SingPC Q27CF120-VAG (27 inch, Full HD, VA, 120Hz, 2ms)'}"
+      ],
+      "brief_desc": "SingPC Gaming 27 inch Full HD Q27CF120-VAG chính hãng Mua online, hỗ trợ trả góp xét duyệt nhanh. Thanh toán tại nhà, giao hàng miễn phí trong 1 giờ. Bảo hành trên toàn quốc. Xem n",
+      "full_desc": "SingPC Gaming 27 inch Full HD Q27CF120-VAG chính hãng Mua online, hỗ trợ trả góp xét duyệt nhanh. Thanh toán tại nhà, giao hàng miễn phí trong 1 giờ. Bảo hành trên toàn quốc. Xem ngay! Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [],
+      "source_site": "thegioididong-monitors",
+      "source_url": "https://www.thegioididong.com/man-hinh-may-tinh/singpc-gaming-27-inch-full-hd-q27cf120-vag",
+      "crawled_at": "2026-12-03 14:54:25"
+    },
+    {
+      "title": "Màn hình Gaming Samsung Odyssey G3 LS27DG302EEXXV 27 inch Full HD/VA/180Hz/1ms",
+      "slug": "theg-samsung-odyssey-ls27dg302eexxv-27-inch-full-hd",
+      "sku": "THEG-3641273000466",
+      "brand_slug": "samsung",
+      "category_slug": "monitors",
+      "price": 2990000,
+      "original_price": 3490000,
+      "discount_percent": 14,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": true,
+      "badge": "GIẢM 14%",
+      "thumbnail": "{'@type': 'ImageObject', 'url': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000466-thumb530-20261116-8d77ac4e.jpg', 'contentUrl': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000466-thumb530-20261116-8d77ac4e.jpg', 'caption': 'Màn hình Gaming Samsung Odyssey G3 LS27DG302EEXXV 27 inch Full HD/VA/180Hz/1ms'}",
+      "gallery": [
+        "{'@type': 'ImageObject', 'url': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000466-thumb530-20261116-8d77ac4e.jpg', 'contentUrl': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000466-thumb530-20261116-8d77ac4e.jpg', 'caption': 'Màn hình Gaming Samsung Odyssey G3 LS27DG302EEXXV 27 inch Full HD/VA/180Hz/1ms'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/342212/samsung-odyssey-ls27dg302eexxv-27-inch-full-hd-den-1-638905219632822600.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/342212/samsung-odyssey-ls27dg302eexxv-27-inch-full-hd-den-1-638905219632822600.jpg', 'caption': 'Màn hình Gaming Samsung Odyssey G3 LS27DG302EEXXV 27 inch Full HD/VA/180Hz/1ms'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/342212/samsung-odyssey-ls27dg302eexxv-27-inch-full-hd-den-2-638905219625117639.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/342212/samsung-odyssey-ls27dg302eexxv-27-inch-full-hd-den-2-638905219625117639.jpg', 'caption': 'Màn hình Gaming Samsung Odyssey G3 LS27DG302EEXXV 27 inch Full HD/VA/180Hz/1ms'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/342212/samsung-odyssey-ls27dg302eexxv-27-inch-full-hd-den-3-638905219619272863.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/342212/samsung-odyssey-ls27dg302eexxv-27-inch-full-hd-den-3-638905219619272863.jpg', 'caption': 'Màn hình Gaming Samsung Odyssey G3 LS27DG302EEXXV 27 inch Full HD/VA/180Hz/1ms'}"
+      ],
+      "brief_desc": "Samsung Gaming Odyssey 27 inch Full HD LS27DG302EEXXV chính hãng. Mua online, hỗ trợ trả góp xét duyệt nhanh. Thanh toán tại nhà, giao hàng miễn phí trong 1 giờ. Bảo hành trên toàn",
+      "full_desc": "Samsung Gaming Odyssey 27 inch Full HD LS27DG302EEXXV chính hãng. Mua online, hỗ trợ trả góp xét duyệt nhanh. Thanh toán tại nhà, giao hàng miễn phí trong 1 giờ. Bảo hành trên toàn quốc. Xem ngay! Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [],
+      "source_site": "thegioididong-monitors",
+      "source_url": "https://www.thegioididong.com/man-hinh-may-tinh/samsung-odyssey-ls27dg302eexxv-27-inch-full-hd",
+      "crawled_at": "2026-12-03 14:54:25"
+    },
+    {
+      "title": "Màn hình Gaming GIGABYTE G34WQC2 (34 inch WQHD, VA, 200Hz, 1ms)",
+      "slug": "theg-gigabyte-gaming-34-inch-wqhd-g34wqc2",
+      "sku": "THEG-3641273000609",
+      "brand_slug": "gigabyte",
+      "category_slug": "monitors",
+      "price": 7390000,
+      "original_price": 8990000,
+      "discount_percent": 18,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": true,
+      "badge": "GIẢM 18%",
+      "thumbnail": "{'@type': 'ImageObject', 'url': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000609-thumb530-20261116-1c739068.jpg', 'contentUrl': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000609-thumb530-20261116-1c739068.jpg', 'caption': 'Màn hình Gaming GIGABYTE G34WQC2 (34 inch WQHD, VA, 200Hz, 1ms)'}",
+      "gallery": [
+        "{'@type': 'ImageObject', 'url': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000609-thumb530-20261116-1c739068.jpg', 'contentUrl': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000609-thumb530-20261116-1c739068.jpg', 'caption': 'Màn hình Gaming GIGABYTE G34WQC2 (34 inch WQHD, VA, 200Hz, 1ms)'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/pim/cdn/images/202610/gigabyte-gaming-34-inch-wqhd-g34wqc2-11-639250212385387180131235.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/pim/cdn/images/202610/gigabyte-gaming-34-inch-wqhd-g34wqc2-11-639250212385387180131235.jpg', 'caption': 'Màn hình Gaming GIGABYTE G34WQC2 (34 inch WQHD, VA, 200Hz, 1ms)'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/pim/cdn/images/202610/gigabyte-gaming-34-inch-wqhd-g34wqc2-12-639250212400391296131235.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/pim/cdn/images/202610/gigabyte-gaming-34-inch-wqhd-g34wqc2-12-639250212400391296131235.jpg', 'caption': 'Màn hình Gaming GIGABYTE G34WQC2 (34 inch WQHD, VA, 200Hz, 1ms)'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/pim/cdn/images/202610/gigabyte-gaming-34-inch-wqhd-g34wqc2-13-639250212410381818131235.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/pim/cdn/images/202610/gigabyte-gaming-34-inch-wqhd-g34wqc2-13-639250212410381818131235.jpg', 'caption': 'Màn hình Gaming GIGABYTE G34WQC2 (34 inch WQHD, VA, 200Hz, 1ms)'}"
+      ],
+      "brief_desc": "Màn hình Gaming GIGABYTE G34WQC2 (34 inch WQHD, VA, 200Hz, 1ms) giá tốt, chính hãng, có trả góp 0%, giao hàng tận nơi, nhiều quà tặng hấp dẫn, bảo hành chu đáo. Click xem ngay!",
+      "full_desc": "Màn hình Gaming GIGABYTE G34WQC2 (34 inch WQHD, VA, 200Hz, 1ms) giá tốt, chính hãng, có trả góp 0%, giao hàng tận nơi, nhiều quà tặng hấp dẫn, bảo hành chu đáo. Click xem ngay! Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [],
+      "source_site": "thegioididong-monitors",
+      "source_url": "https://www.thegioididong.com/man-hinh-may-tinh/gigabyte-gaming-34-inch-wqhd-g34wqc2",
+      "crawled_at": "2026-12-03 14:54:25"
+    },
+    {
+      "title": "Màn hình Gaming Asus TUF VG279QM5F 27 inch Full HD/IPS/260Hz/0.3ms",
+      "slug": "theg-man-hinh-asus-27fhd-ips-260hz-0-3ms-vg279qm5f",
+      "sku": "THEG-3641273000574",
+      "brand_slug": "asus",
+      "category_slug": "monitors",
+      "price": 3990000,
+      "original_price": 4090000,
+      "discount_percent": 2,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": false,
+      "badge": "CHÍNH HÃNG",
+      "thumbnail": "{'@type': 'ImageObject', 'url': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000574-thumb530-20261116-5b0d0646.jpg', 'contentUrl': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000574-thumb530-20261116-5b0d0646.jpg', 'caption': 'Màn hình Gaming Asus TUF VG279QM5F 27 inch Full HD/IPS/260Hz/0.3ms'}",
+      "gallery": [
+        "{'@type': 'ImageObject', 'url': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000574-thumb530-20261116-5b0d0646.jpg', 'contentUrl': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000574-thumb530-20261116-5b0d0646.jpg', 'caption': 'Màn hình Gaming Asus TUF VG279QM5F 27 inch Full HD/IPS/260Hz/0.3ms'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/370876/man-hinh-gaming-asus-tuf-vg279qm5f-27-inch-full-hd-ips-260hz-0-3ms-1-639234479517037154.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/370876/man-hinh-gaming-asus-tuf-vg279qm5f-27-inch-full-hd-ips-260hz-0-3ms-1-639234479517037154.jpg', 'caption': 'Màn hình Gaming Asus TUF VG279QM5F 27 inch Full HD/IPS/260Hz/0.3ms'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/370876/man-hinh-gaming-asus-tuf-vg279qm5f-27-inch-full-hd-ips-260hz-0-3ms-2-639234479523974290.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/370876/man-hinh-gaming-asus-tuf-vg279qm5f-27-inch-full-hd-ips-260hz-0-3ms-2-639234479523974290.jpg', 'caption': 'Màn hình Gaming Asus TUF VG279QM5F 27 inch Full HD/IPS/260Hz/0.3ms'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/370876/man-hinh-gaming-asus-tuf-vg279qm5f-27-inch-full-hd-ips-260hz-0-3ms-3-639234479530403846.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/370876/man-hinh-gaming-asus-tuf-vg279qm5f-27-inch-full-hd-ips-260hz-0-3ms-3-639234479530403846.jpg', 'caption': 'Màn hình Gaming Asus TUF VG279QM5F 27 inch Full HD/IPS/260Hz/0.3ms'}"
+      ],
+      "brief_desc": "Màn hình Gaming Asus TUF VG279QM5F 27 inch Full HD/IPS/260Hz/0.3ms giá tốt, chính hãng, có trả góp 0%, giao hàng tận nơi, nhiều quà tặng hấp dẫn, bảo hành chu đáo. Click xem ngay!",
+      "full_desc": "Màn hình Gaming Asus TUF VG279QM5F 27 inch Full HD/IPS/260Hz/0.3ms giá tốt, chính hãng, có trả góp 0%, giao hàng tận nơi, nhiều quà tặng hấp dẫn, bảo hành chu đáo. Click xem ngay! Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [],
+      "source_site": "thegioididong-monitors",
+      "source_url": "https://www.thegioididong.com/man-hinh-may-tinh/man-hinh-asus-27fhd-ips-260hz-0-3ms-vg279qm5f",
+      "crawled_at": "2026-12-03 14:54:25"
+    },
+    {
+      "title": "Màn hình Gaming Philips Evnia 24M2N2500NF (23.8 inch QHD, Fast IPS, 144Hz, 0.5ms)",
+      "slug": "theg-philips-gaming-evnia-23-8-inch-qhd-24m2n2500nf",
+      "sku": "THEG-3641273000495",
+      "brand_slug": "philips",
+      "category_slug": "monitors",
+      "price": 2990000,
+      "original_price": 3290000,
+      "discount_percent": 9,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": false,
+      "badge": "GIẢM 9%",
+      "thumbnail": "{'@type': 'ImageObject', 'url': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000495-thumb530-20261116-a21533cb.jpg', 'contentUrl': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000495-thumb530-20261116-a21533cb.jpg', 'caption': 'Màn hình Gaming Philips Evnia 24M2N2500NF (23.8 inch QHD, Fast IPS, 144Hz, 0.5ms)'}",
+      "gallery": [
+        "{'@type': 'ImageObject', 'url': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000495-thumb530-20261116-a21533cb.jpg', 'contentUrl': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000495-thumb530-20261116-a21533cb.jpg', 'caption': 'Màn hình Gaming Philips Evnia 24M2N2500NF (23.8 inch QHD, Fast IPS, 144Hz, 0.5ms)'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/361203/philips-gaming-evnia-23-8-inch-qhd-24m2n2500nf-den-1-639023556564603468.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/361203/philips-gaming-evnia-23-8-inch-qhd-24m2n2500nf-den-1-639023556564603468.jpg', 'caption': 'Màn hình Gaming Philips Evnia 24M2N2500NF (23.8 inch QHD, Fast IPS, 144Hz, 0.5ms)'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/361203/philips-gaming-evnia-23-8-inch-qhd-24m2n2500nf-den-2-639023556570702912.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/361203/philips-gaming-evnia-23-8-inch-qhd-24m2n2500nf-den-2-639023556570702912.jpg', 'caption': 'Màn hình Gaming Philips Evnia 24M2N2500NF (23.8 inch QHD, Fast IPS, 144Hz, 0.5ms)'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/361203/philips-gaming-evnia-23-8-inch-qhd-24m2n2500nf-den-3-639023556522615778.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/361203/philips-gaming-evnia-23-8-inch-qhd-24m2n2500nf-den-3-639023556522615778.jpg', 'caption': 'Màn hình Gaming Philips Evnia 24M2N2500NF (23.8 inch QHD, Fast IPS, 144Hz, 0.5ms)'}"
+      ],
+      "brief_desc": "Philips Gaming Evnia 23.8 inch QHD 24M2N2500NF chính hãng - Mua online, hỗ trợ trả góp xét duyệt nhanh. Thanh toán tại nhà, giao hàng miễn phí trong 1 giờ. Bảo hành trên toàn quốc.",
+      "full_desc": "Philips Gaming Evnia 23.8 inch QHD 24M2N2500NF chính hãng - Mua online, hỗ trợ trả góp xét duyệt nhanh. Thanh toán tại nhà, giao hàng miễn phí trong 1 giờ. Bảo hành trên toàn quốc. Xem ngay! Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [],
+      "source_site": "thegioididong-monitors",
+      "source_url": "https://www.thegioididong.com/man-hinh-may-tinh/philips-gaming-evnia-23-8-inch-qhd-24m2n2500nf",
+      "crawled_at": "2026-12-03 14:54:25"
+    },
+    {
+      "title": "Màn hình Gaming VSP IP2709SG (27 inch Full HD, IPS, 144Hz, 1ms)",
+      "slug": "theg-man-hinh-gaming-vsp-ip2709sg-27-inch-full-hd-ips-144hz-1ms",
+      "sku": "THEG-3641273000544",
+      "brand_slug": "vsp",
+      "category_slug": "monitors",
+      "price": 2190000,
+      "original_price": 2490000,
+      "discount_percent": 12,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": true,
+      "badge": "GIẢM 12%",
+      "thumbnail": "{'@type': 'ImageObject', 'url': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000544-thumb530-20261116-b51fbd62.jpg', 'contentUrl': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000544-thumb530-20261116-b51fbd62.jpg', 'caption': 'Màn hình Gaming VSP IP2709SG (27 inch Full HD, IPS, 144Hz, 1ms)'}",
+      "gallery": [
+        "{'@type': 'ImageObject', 'url': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000544-thumb530-20261116-b51fbd62.jpg', 'contentUrl': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000544-thumb530-20261116-b51fbd62.jpg', 'caption': 'Màn hình Gaming VSP IP2709SG (27 inch Full HD, IPS, 144Hz, 1ms)'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/365862/man-hinh-gaming-vsp-ip2709sg-27-inch-full-hd-ips-144hz-1ms-den-1-639118452137378119.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/365862/man-hinh-gaming-vsp-ip2709sg-27-inch-full-hd-ips-144hz-1ms-den-1-639118452137378119.jpg', 'caption': 'Màn hình Gaming VSP IP2709SG (27 inch Full HD, IPS, 144Hz, 1ms)'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/365862/man-hinh-gaming-vsp-ip2709sg-27-inch-full-hd-ips-144hz-1ms-den-2-639118452144811049.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/365862/man-hinh-gaming-vsp-ip2709sg-27-inch-full-hd-ips-144hz-1ms-den-2-639118452144811049.jpg', 'caption': 'Màn hình Gaming VSP IP2709SG (27 inch Full HD, IPS, 144Hz, 1ms)'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/365862/man-hinh-gaming-vsp-ip2709sg-27-inch-full-hd-ips-144hz-1ms-den-3-639118452151573973.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/365862/man-hinh-gaming-vsp-ip2709sg-27-inch-full-hd-ips-144hz-1ms-den-3-639118452151573973.jpg', 'caption': 'Màn hình Gaming VSP IP2709SG (27 inch Full HD, IPS, 144Hz, 1ms)'}"
+      ],
+      "brief_desc": "VSP Gaming 27 inch Full HD IP2709SG chính hãng Mua online, hỗ trợ trả góp xét duyệt nhanh. Thanh toán tại nhà, giao hàng miễn phí trong 1 giờ. Bảo hành trên toàn quốc. Xem ngay!",
+      "full_desc": "VSP Gaming 27 inch Full HD IP2709SG chính hãng Mua online, hỗ trợ trả góp xét duyệt nhanh. Thanh toán tại nhà, giao hàng miễn phí trong 1 giờ. Bảo hành trên toàn quốc. Xem ngay! Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [],
+      "source_site": "thegioididong-monitors",
+      "source_url": "https://www.thegioididong.com/man-hinh-may-tinh/man-hinh-gaming-vsp-ip2709sg-27-inch-full-hd-ips-144hz-1ms",
+      "crawled_at": "2026-12-03 14:54:25"
+    },
+    {
+      "title": "Màn hình Gaming Asus VY249HG2 (23.8 inch Full HD, IPS, 144Hz, 1ms)",
+      "slug": "theg-asus-gaming-vy249hg2-23-8-inch-full-hd",
+      "sku": "THEG-3641273000569",
+      "brand_slug": "asus",
+      "category_slug": "monitors",
+      "price": 2290000,
+      "original_price": 2390000,
+      "discount_percent": 4,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": false,
+      "badge": "CHÍNH HÃNG",
+      "thumbnail": "{'@type': 'ImageObject', 'url': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000569-thumb530-20261116-32ed9f9e.jpg', 'contentUrl': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000569-thumb530-20261116-32ed9f9e.jpg', 'caption': 'Màn hình Gaming Asus VY249HG2 (23.8 inch Full HD, IPS, 144Hz, 1ms)'}",
+      "gallery": [
+        "{'@type': 'ImageObject', 'url': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000569-thumb530-20261116-32ed9f9e.jpg', 'contentUrl': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000569-thumb530-20261116-32ed9f9e.jpg', 'caption': 'Màn hình Gaming Asus VY249HG2 (23.8 inch Full HD, IPS, 144Hz, 1ms)'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/370021/asus-gaming-vy249hg2-23-8-inch-full-hd-10-639221273750497077.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/370021/asus-gaming-vy249hg2-23-8-inch-full-hd-10-639221273750497077.jpg', 'caption': 'Màn hình Gaming Asus VY249HG2 (23.8 inch Full HD, IPS, 144Hz, 1ms)'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/370021/asus-gaming-vy249hg2-23-8-inch-full-hd-11-639221273757073494.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/370021/asus-gaming-vy249hg2-23-8-inch-full-hd-11-639221273757073494.jpg', 'caption': 'Màn hình Gaming Asus VY249HG2 (23.8 inch Full HD, IPS, 144Hz, 1ms)'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/370021/asus-gaming-vy249hg2-23-8-inch-full-hd-12-639221273763818906.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/370021/asus-gaming-vy249hg2-23-8-inch-full-hd-12-639221273763818906.jpg', 'caption': 'Màn hình Gaming Asus VY249HG2 (23.8 inch Full HD, IPS, 144Hz, 1ms)'}"
+      ],
+      "brief_desc": "Màn hình Gaming Asus VY249HG2 (23.8 inch Full HD, IPS, 144Hz, 1ms) giá tốt, chính hãng, có trả góp 0%, giao hàng tận nơi, nhiều quà tặng hấp dẫn, bảo hành chu đáo. Click xem ngay!",
+      "full_desc": "Màn hình Gaming Asus VY249HG2 (23.8 inch Full HD, IPS, 144Hz, 1ms) giá tốt, chính hãng, có trả góp 0%, giao hàng tận nơi, nhiều quà tặng hấp dẫn, bảo hành chu đáo. Click xem ngay! Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [],
+      "source_site": "thegioididong-monitors",
+      "source_url": "https://www.thegioididong.com/man-hinh-may-tinh/asus-gaming-vy249hg2-23-8-inch-full-hd",
+      "crawled_at": "2026-12-03 14:54:25"
+    },
+    {
+      "title": "Màn hình Viewsonic VA2432-H-2 (24 inch Full HD, IPS, 100Hz, 1ms)",
+      "slug": "theg-viewsonic-24-inch-full-hd-va2432-h-2",
+      "sku": "THEG-3641273000538",
+      "brand_slug": "viewsonic",
+      "category_slug": "monitors",
+      "price": 1940000,
+      "original_price": 2190000,
+      "discount_percent": 11,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": true,
+      "badge": "GIẢM 11%",
+      "thumbnail": "{'@type': 'ImageObject', 'url': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000538-thumb530-20261116-ed92c282.jpg', 'contentUrl': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000538-thumb530-20261116-ed92c282.jpg', 'caption': 'Màn hình Viewsonic VA2432-H-2 (24 inch Full HD, IPS, 100Hz, 1ms)'}",
+      "gallery": [
+        "{'@type': 'ImageObject', 'url': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000538-thumb530-20261116-ed92c282.jpg', 'contentUrl': 'https://cdn.tgdd.vn/2026/11/timerseo/3641273000538-thumb530-20261116-ed92c282.jpg', 'caption': 'Màn hình Viewsonic VA2432-H-2 (24 inch Full HD, IPS, 100Hz, 1ms)'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/365786/viewsonic-24-inch-full-hd-va2432-h-2-den-1-639117567509718595.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/365786/viewsonic-24-inch-full-hd-va2432-h-2-den-1-639117567509718595.jpg', 'caption': 'Màn hình Viewsonic VA2432-H-2 (24 inch Full HD, IPS, 100Hz, 1ms)'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/365786/viewsonic-24-inch-full-hd-va2432-h-2-den-2-639117567517327178.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/365786/viewsonic-24-inch-full-hd-va2432-h-2-den-2-639117567517327178.jpg', 'caption': 'Màn hình Viewsonic VA2432-H-2 (24 inch Full HD, IPS, 100Hz, 1ms)'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/365786/viewsonic-24-inch-full-hd-va2432-h-2-den-3-639117567526375147.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/365786/viewsonic-24-inch-full-hd-va2432-h-2-den-3-639117567526375147.jpg', 'caption': 'Màn hình Viewsonic VA2432-H-2 (24 inch Full HD, IPS, 100Hz, 1ms)'}"
+      ],
+      "brief_desc": "Viewsonic 24 inch Full HD VA2432-H-2 chính hãng Mua online, hỗ trợ trả góp xét duyệt nhanh. Thanh toán tại nhà, giao hàng miễn phí trong 1 giờ. Bảo hành trên toàn quốc. Xem ngay!",
+      "full_desc": "Viewsonic 24 inch Full HD VA2432-H-2 chính hãng Mua online, hỗ trợ trả góp xét duyệt nhanh. Thanh toán tại nhà, giao hàng miễn phí trong 1 giờ. Bảo hành trên toàn quốc. Xem ngay! Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [],
+      "source_site": "thegioididong-monitors",
+      "source_url": "https://www.thegioididong.com/man-hinh-may-tinh/viewsonic-24-inch-full-hd-va2432-h-2",
+      "crawled_at": "2026-12-03 14:54:26"
+    },
+    {
+      "title": "Màn hình Gaming GIGABYTE GS24F14A (23.8 inch, Full HD, IPS, 175Hz, 1ms)",
+      "slug": "theg-gigabyte-gaming-23-8-inch-full-hd-gs24f14a",
+      "sku": "THEG-3641273000505",
+      "brand_slug": "gigabyte",
+      "category_slug": "monitors",
+      "price": 2290000,
+      "original_price": 2590000,
+      "discount_percent": 12,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": true,
+      "badge": "GIẢM 12%",
+      "thumbnail": "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/363462/gigabyte-gaming-23-8-inch-full-hd-gs24f14a-thumb-639088433079795316-600x600.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/363462/gigabyte-gaming-23-8-inch-full-hd-gs24f14a-thumb-639088433079795316-600x600.jpg', 'caption': 'Màn hình Gaming GIGABYTE GS24F14A (23.8 inch, Full HD, IPS, 175Hz, 1ms)'}",
+      "gallery": [
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/363462/gigabyte-gaming-23-8-inch-full-hd-gs24f14a-thumb-639088433079795316-600x600.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/363462/gigabyte-gaming-23-8-inch-full-hd-gs24f14a-thumb-639088433079795316-600x600.jpg', 'caption': 'Màn hình Gaming GIGABYTE GS24F14A (23.8 inch, Full HD, IPS, 175Hz, 1ms)'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/363462/gigabyte-gaming-23-8-inch-full-hd-gs24f14a-den--639082157902711166.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/363462/gigabyte-gaming-23-8-inch-full-hd-gs24f14a-den--639082157902711166.jpg', 'caption': 'Màn hình Gaming GIGABYTE GS24F14A (23.8 inch, Full HD, IPS, 175Hz, 1ms)'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/363462/gigabyte-gaming-23-8-inch-full-hd-gs24f14a-den-1-639082157909997497.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/363462/gigabyte-gaming-23-8-inch-full-hd-gs24f14a-den-1-639082157909997497.jpg', 'caption': 'Màn hình Gaming GIGABYTE GS24F14A (23.8 inch, Full HD, IPS, 175Hz, 1ms)'}",
+        "{'@type': 'ImageObject', 'url': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/363462/gigabyte-gaming-23-8-inch-full-hd-gs24f14a-den-2-639082157916587496.jpg', 'contentUrl': 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/5697/363462/gigabyte-gaming-23-8-inch-full-hd-gs24f14a-den-2-639082157916587496.jpg', 'caption': 'Màn hình Gaming GIGABYTE GS24F14A (23.8 inch, Full HD, IPS, 175Hz, 1ms)'}"
+      ],
+      "brief_desc": "GIGABYTE Gaming 23.8 inch Full HD GS24F14A chính hãng Mua online, hỗ trợ trả góp xét duyệt nhanh. Thanh toán tại nhà, giao hàng miễn phí trong 1 giờ. Bảo hành trên toàn quốc. Xem n",
+      "full_desc": "GIGABYTE Gaming 23.8 inch Full HD GS24F14A chính hãng Mua online, hỗ trợ trả góp xét duyệt nhanh. Thanh toán tại nhà, giao hàng miễn phí trong 1 giờ. Bảo hành trên toàn quốc. Xem ngay! Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [],
+      "source_site": "thegioididong-monitors",
+      "source_url": "https://www.thegioididong.com/man-hinh-may-tinh/gigabyte-gaming-23-8-inch-full-hd-gs24f14a",
+      "crawled_at": "2026-12-03 14:54:26"
+    },
+    {
+      "title": "Màn hình Văn phòng Aivision A2510FV1 | 24.5 inch, Full HD, VA, 100Hz, 5ms, Đen",
+      "slug": "tinh-man-hinh-van-phong-aivision-a2510fv1-24-5-inch-full-hd-va-100hz-5ms-den",
+      "sku": "TINH-L.25.AVS.A2510FV1",
+      "brand_slug": "aivision",
+      "category_slug": "monitors",
+      "price": 1550000,
+      "original_price": 1550000,
+      "discount_percent": 0,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": false,
+      "badge": "CHÍNH HÃNG",
+      "thumbnail": "https://cdn.hstatic.net/products/200000420363/l.25.avs.a2510fv1555_37c38ee7242b4a2dbf08f5f850e67aa1_1024x1024.jpg",
+      "gallery": [
+        "https://cdn.hstatic.net/products/200000420363/l.25.avs.a2510fv1555_37c38ee7242b4a2dbf08f5f850e67aa1_1024x1024.jpg",
+        "https://cdn.hstatic.net/products/200000420363/l.25.avs.a2510fv1_b914bc66c7ac43609ab608ad3a769aa9_1024x1024.jpg",
+        "https://cdn.hstatic.net/products/200000420363/l.25.avs.a2510fv14_1bd57679d77d4c5899929fb876a015e7_1024x1024.jpg",
+        "https://cdn.hstatic.net/products/200000420363/l.25.avs.a2510fv12_6b135e9979844222958e7f76505a1970_1024x1024.jpg"
+      ],
+      "brief_desc": "DELL: AMD, HP: WESTERN, TOSHIBA: AOC",
+      "full_desc": "M&#224;n h&#236;nh VSP AIVISION A2510FV1 | 24.5 inch, Full HD, VA, 100Hz, 5ms, ĐenM&#224;n h&#236;nh VSP AIVISION A2510FV1 l&#224; mẫu m&#224;n h&#236;nh m&#225;y t&#237;nh 24.5 inch được thiết kế d&#224;nh cho nhu cầu học tập, l&#224;m việc văn ph&#242;ng v&#224; giải tr&#237; hằng ng&#224;y. Sản phẩm sở hữu độ ph&#226;n... Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "DELL",
+          "spec_value": "AMD"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "HP",
+          "spec_value": "WESTERN"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "TOSHIBA",
+          "spec_value": "AOC"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "MSI",
+          "spec_value": "INTEL"
+        }
+      ],
+      "source_site": "tinhocngoisao-monitors",
+      "source_url": "https://tinhocngoisao.com/products/man-hinh-van-phong-aivision-a2510fv1-24-5-inch-full-hd-va-100hz-5ms-den",
+      "crawled_at": "2026-12-03 14:54:30"
+    },
+    {
+      "title": "Màn hình Gaming 2K Samsung Odyssey G5 G55H LS32HG552EEXXV | 32 inch, QHD, VA, Curved 1000R, 180Hz, 1ms GTG, HDR10",
+      "slug": "tinh-man-hinh-gaming-2k-samsung-odyssey-g5-g55h-ls32hg552eexxv-32-inch-qhd-va-curved-1000r-180hz-1ms-gtg-hdr10",
+      "sku": "TINH-L.32.SS.LS32HG552EEXXV",
+      "brand_slug": "samsung",
+      "category_slug": "monitors",
+      "price": 5890000,
+      "original_price": 5890000,
+      "discount_percent": 0,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": false,
+      "badge": "CHÍNH HÃNG",
+      "thumbnail": "https://cdn.hstatic.net/products/200000420363/l.32.ss.ls32hg552eexxv_d3fd52a947e349bb900b144684e45395_1024x1024.png",
+      "gallery": [
+        "https://cdn.hstatic.net/products/200000420363/l.32.ss.ls32hg552eexxv_d3fd52a947e349bb900b144684e45395_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.32.ss.ls32hg552eexxv1_5147f3e447c84a6992c1fbcbe16a2372_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.32.ss.ls32hg552eexxv2_54bb3330fe8f4187899741caca21a675_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.32.ss.ls32hg552eexxv6_48bc0aba26dd441f8babf0ed32f07d5e_1024x1024.png"
+      ],
+      "brief_desc": "DELL: AMD, HP: WESTERN, TOSHIBA: AOC",
+      "full_desc": "M&#224;n h&#236;nh Gaming Samsung Odyssey G5 G55H LS32HG552EEXXV | 32 inch, QHD, VA, Curved 1000R, 180Hz, 1ms GTG, HDR10M&#224;n h&#236;nh Gaming Samsung Odyssey G5 G55H LS32HG552EEXXV l&#224; lựa chọn đ&#225;ng ch&#250; &#253; d&#224;nh cho game thủ đang t&#236;m kiếm một chiếc m&#224;n h&#236;nh k&#237;ch thước lớn, độ ph&#226;n giải cao... Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "DELL",
+          "spec_value": "AMD"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "HP",
+          "spec_value": "WESTERN"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "TOSHIBA",
+          "spec_value": "AOC"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "MSI",
+          "spec_value": "INTEL"
+        }
+      ],
+      "source_site": "tinhocngoisao-monitors",
+      "source_url": "https://tinhocngoisao.com/products/man-hinh-gaming-2k-samsung-odyssey-g5-g55h-ls32hg552eexxv-32-inch-qhd-va-curved-1000r-180hz-1ms-gtg-hdr10",
+      "crawled_at": "2026-12-03 14:54:30"
+    },
+    {
+      "title": "Màn hình Gaming 2K AOC Q27G4ZD/71 | 27 inch, QD-OLED, QHD, 280Hz, 0.03ms, HDR, Delta E < 2",
+      "slug": "tinh-man-hinh-gaming-2k-aoc-q27g4zd-71-27-inch-qd-oled-qhd-280hz-0-03ms-hdr-delta-e-2",
+      "sku": "TINH-L.27.AOC.Q27G4ZD",
+      "brand_slug": "aoc",
+      "category_slug": "monitors",
+      "price": 11900000,
+      "original_price": 11900000,
+      "discount_percent": 0,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": false,
+      "badge": "CHÍNH HÃNG",
+      "thumbnail": "https://cdn.hstatic.net/products/200000420363/l.27.aoc.q27g4zd_5304e71e0032417f98455e000faec0dd_1024x1024.png",
+      "gallery": [
+        "https://cdn.hstatic.net/products/200000420363/l.27.aoc.q27g4zd_5304e71e0032417f98455e000faec0dd_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.27.aoc.q27g4zd1_e38631012db34f9ea35566e868b2935e_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.27.aoc.q27g4zd2_c93fb2cc00b84c8f97263fdb762c9018_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.27.aoc.q27g4zd4_79a59f0458354c69ac9d89a857a35879_1024x1024.png"
+      ],
+      "brief_desc": "DELL: AMD, HP: WESTERN, TOSHIBA: AOC",
+      "full_desc": "M&#224;n h&#236;nh Gaming AOC Q27G4ZD 27 inch | QD-OLED, QHD, 280Hz, 0.03ms, HDRM&#224;n h&#236;nh Gaming AOC Q27G4ZD 27 inch l&#224; lựa chọn cao cấp d&#224;nh cho game thủ y&#234;u cầu chất lượng hiển thị sắc n&#233;t, tốc độ phản hồi cực nhanh v&#224; m&#224;u sắc sống động. Sở hữu tấm... Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "DELL",
+          "spec_value": "AMD"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "HP",
+          "spec_value": "WESTERN"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "TOSHIBA",
+          "spec_value": "AOC"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "MSI",
+          "spec_value": "INTEL"
+        }
+      ],
+      "source_site": "tinhocngoisao-monitors",
+      "source_url": "https://tinhocngoisao.com/products/man-hinh-gaming-2k-aoc-q27g4zd-71-27-inch-qd-oled-qhd-280hz-0-03ms-hdr-delta-e-2",
+      "crawled_at": "2026-12-03 14:54:30"
+    },
+    {
+      "title": "C.Mới. Màn Hình Văn Phòng Aivision A272FS | 27 inch, Full HD, IPS, 144Hz, 5ms, Đen",
+      "slug": "tinh-c-moi-man-hinh-van-phong-aivision-a272fs-27-inch-full-hd-ips-144hz-5ms-den",
+      "sku": "TINH-L.27.AVS.A272FS.144",
+      "brand_slug": "aivision",
+      "category_slug": "monitors",
+      "price": 1890000,
+      "original_price": 1890000,
+      "discount_percent": 0,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": false,
+      "badge": "CHÍNH HÃNG",
+      "thumbnail": "https://cdn.hstatic.net/products/200000420363/l.27.avs.a272fs.144555_4f9190da67cc4685bf21e098bae66a52_1024x1024.jpg",
+      "gallery": [
+        "https://cdn.hstatic.net/products/200000420363/l.27.avs.a272fs.144555_4f9190da67cc4685bf21e098bae66a52_1024x1024.jpg",
+        "https://cdn.hstatic.net/products/200000420363/l.27.avs.a272fs.144_e704aa11c7044929847af17b1056016a_1024x1024.jpg",
+        "https://cdn.hstatic.net/products/200000420363/l.27.avs.a272fs.1442_56ffc45b8f8247a6962f581774bb3486_1024x1024.jpg",
+        "https://cdn.hstatic.net/products/200000420363/l.27.avs.a272fs.1441_50ac6a11ee854543828795adc7a9a0ff_1024x1024.jpg"
+      ],
+      "brief_desc": "DELL: AMD, HP: WESTERN, TOSHIBA: AOC",
+      "full_desc": "M&#224;n h&#236;nh VSP AIVISION A272FS | 27 inch, Full HD, IPS, 144Hz, 5ms, ĐenM&#224;n h&#236;nh VSP AIVISION A272FS l&#224; mẫu m&#224;n h&#236;nh m&#225;y t&#237;nh 27 inch sở hữu thiết kế phẳng hiện đại, độ ph&#226;n giải Full HD v&#224; tấm nền IPS, đ&#225;p ứng tốt nhu cầu học tập, l&#224;m... Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "DELL",
+          "spec_value": "AMD"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "HP",
+          "spec_value": "WESTERN"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "TOSHIBA",
+          "spec_value": "AOC"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "MSI",
+          "spec_value": "INTEL"
+        }
+      ],
+      "source_site": "tinhocngoisao-monitors",
+      "source_url": "https://tinhocngoisao.com/products/c-moi-man-hinh-van-phong-aivision-a272fs-27-inch-full-hd-ips-144hz-5ms-den",
+      "crawled_at": "2026-12-03 14:54:30"
+    },
+    {
+      "title": "Màn hình Gaming Samsung Odyssey G3 G30H LS24HG300EEXXV | 24 inch, Full HD, IPS, 200Hz, 1ms MPRT, HDR10",
+      "slug": "tinh-man-hinh-gaming-samsung-odyssey-g3-g30h-ls24hg300eexxv-24-inch-full-hd-ips-200hz-1ms-mprt-hdr10",
+      "sku": "TINH-L.24.SS.LS24HG300EEXXV",
+      "brand_slug": "samsung",
+      "category_slug": "monitors",
+      "price": 2690000,
+      "original_price": 2690000,
+      "discount_percent": 0,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": false,
+      "badge": "CHÍNH HÃNG",
+      "thumbnail": "https://cdn.hstatic.net/products/200000420363/l.24.ss.ls24hg300eexxv_299fd96226dd412abd2784e1b81f94bb_1024x1024.png",
+      "gallery": [
+        "https://cdn.hstatic.net/products/200000420363/l.24.ss.ls24hg300eexxv_299fd96226dd412abd2784e1b81f94bb_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.24.ss.ls24hg300eexxv3_f1eb632cff7e4abd9f7dd80b80120765_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.24.ss.ls24hg300eexxv5_03b5a8866ce94115ad3ae7835024517d_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.24.ss.ls24hg300eexxv7_c865c13fee9d4aff81b650823987e7b0_1024x1024.png"
+      ],
+      "brief_desc": "DELL: AMD, HP: WESTERN, TOSHIBA: AOC",
+      "full_desc": "M&#224;n h&#236;nh Gaming Samsung Odyssey G3 G30H LS24HG300EEXXV | 24 inch, FHD, IPS, 200Hz, 1ms MPRT, HDR10M&#224;n h&#236;nh Gaming Samsung Odyssey G3 G30H LS24HG300EEXXV l&#224; lựa chọn d&#224;nh cho game thủ đang t&#236;m kiếm một thiết bị hiển thị c&#243; tốc độ l&#224;m mới cao, h&#236;nh ảnh sắc n&#233;t v&#224;... Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "DELL",
+          "spec_value": "AMD"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "HP",
+          "spec_value": "WESTERN"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "TOSHIBA",
+          "spec_value": "AOC"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "MSI",
+          "spec_value": "INTEL"
+        }
+      ],
+      "source_site": "tinhocngoisao-monitors",
+      "source_url": "https://tinhocngoisao.com/products/man-hinh-gaming-samsung-odyssey-g3-g30h-ls24hg300eexxv-24-inch-full-hd-ips-200hz-1ms-mprt-hdr10",
+      "crawled_at": "2026-12-03 14:54:30"
+    },
+    {
+      "title": "Màn hình Gaming 2K AOC Q27G50F | 27 inch, QHD, IPS, 180Hz (OC), 0.5ms MPRT",
+      "slug": "tinh-default-handle",
+      "sku": "TINH-L.27.AOC.2K.Q27G50F",
+      "brand_slug": "aoc",
+      "category_slug": "monitors",
+      "price": 3590000,
+      "original_price": 3590000,
+      "discount_percent": 0,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": false,
+      "badge": "CHÍNH HÃNG",
+      "thumbnail": "https://cdn.hstatic.net/products/200000420363/l.27.aoc.2k.q27g50f_70580ba8294d4f369ef7751afc083e88_1024x1024.jpg",
+      "gallery": [
+        "https://cdn.hstatic.net/products/200000420363/l.27.aoc.2k.q27g50f_70580ba8294d4f369ef7751afc083e88_1024x1024.jpg",
+        "https://cdn.hstatic.net/products/200000420363/l.27.aoc.2k.q27g50f1_2cf57897f42447139f66d7440146d4d1_1024x1024.jpg",
+        "https://cdn.hstatic.net/products/200000420363/l.27.aoc.2k.q27g50f2_7a437f7a42a44c6e955973bcd28000ca_1024x1024.jpg",
+        "https://cdn.hstatic.net/products/200000420363/l.27.aoc.2k.q27g50f5_4720220050db499b8d44fbf06d660245_1024x1024.jpg"
+      ],
+      "brief_desc": "DELL: AMD, HP: WESTERN, TOSHIBA: AOC",
+      "full_desc": "Giới thiệu m&#224;n h&#236;nh Gaming AOC Q27G50FM&#224;n h&#236;nh Gaming AOC Q27G50F l&#224; lựa chọn đ&#225;ng ch&#250; &#253; d&#224;nh cho game thủ đang t&#236;m kiếm một thiết bị hiển thị c&#243; độ ph&#226;n giải cao, tần số qu&#233;t nhanh v&#224; chất lượng h&#236;nh ảnh sống động. Sở hữu k&#237;ch thước 27... Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "DELL",
+          "spec_value": "AMD"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "HP",
+          "spec_value": "WESTERN"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "TOSHIBA",
+          "spec_value": "AOC"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "MSI",
+          "spec_value": "INTEL"
+        }
+      ],
+      "source_site": "tinhocngoisao-monitors",
+      "source_url": "https://tinhocngoisao.com/products/default-handle",
+      "crawled_at": "2026-12-03 14:54:30"
+    },
+    {
+      "title": "Màn hình Gaming Samsung Odyssey G4 G40H LS25HG400EEXXV | 25 inch, Full HD, IPS, 300Hz, 1ms GTG, HDR10, Chân CTH",
+      "slug": "tinh-man-hinh-gaming-samsung-odyssey-g4-g40h-ls25hg400eexxv-25-inch-full-hd-ips-300hz-1ms-gtg-hdr10-chan-cth",
+      "sku": "TINH-L.25.SS.LS25HG400EEXXV",
+      "brand_slug": "samsung",
+      "category_slug": "monitors",
+      "price": 3790000,
+      "original_price": 3790000,
+      "discount_percent": 0,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": false,
+      "badge": "CHÍNH HÃNG",
+      "thumbnail": "https://cdn.hstatic.net/products/200000420363/l.25.ss.ls25hg400eexxv_35d8d5e1ba21448f934ae71be32b8ac5_1024x1024.png",
+      "gallery": [
+        "https://cdn.hstatic.net/products/200000420363/l.25.ss.ls25hg400eexxv_35d8d5e1ba21448f934ae71be32b8ac5_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.25.ss.ls25hg400eexxv3_df81200c99e346149486385e356b531c_1024x1024.jpg",
+        "https://cdn.hstatic.net/products/200000420363/l.25.ss.ls25hg400eexxv23_229d05cb0d134ffca44d9298008e77b7_1024x1024.jpg",
+        "https://cdn.hstatic.net/products/200000420363/l.25.ss.ls25hg400eexxv25_8e777b9cbd864dffbce709cded5aba1c_1024x1024.jpg"
+      ],
+      "brief_desc": "DELL: AMD, HP: WESTERN, TOSHIBA: AOC",
+      "full_desc": "M&#224;n h&#236;nh Gaming Samsung Odyssey G4 G40H LS25HG400EEXXV | 25 inch, FHD, IPS, 300Hz, 1ms GTG, HDR10M&#224;n h&#236;nh Gaming Samsung Odyssey G4 G40H LS25HG400EEXXV l&#224; lựa chọn đ&#225;ng ch&#250; &#253; d&#224;nh cho game thủ y&#234;u th&#237;ch tốc độ hiển thị cao, h&#236;nh ảnh sắc n&#233;t v&#224; khả năng phản hồi... Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "DELL",
+          "spec_value": "AMD"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "HP",
+          "spec_value": "WESTERN"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "TOSHIBA",
+          "spec_value": "AOC"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "MSI",
+          "spec_value": "INTEL"
+        }
+      ],
+      "source_site": "tinhocngoisao-monitors",
+      "source_url": "https://tinhocngoisao.com/products/man-hinh-gaming-samsung-odyssey-g4-g40h-ls25hg400eexxv-25-inch-full-hd-ips-300hz-1ms-gtg-hdr10-chan-cth",
+      "crawled_at": "2026-12-03 14:54:31"
+    },
+    {
+      "title": "Màn hình Gaming 2K AOC Q24G50F | 23.8 inch, QHD, IPS, 144Hz, 0.5ms",
+      "slug": "tinh-man-hinh-gaming-2k-aoc-q24g50f-23-8-inch-qhd-ips-144hz-0-5ms",
+      "sku": "TINH-L.24.AOC.2K.Q24G50F",
+      "brand_slug": "aoc",
+      "category_slug": "monitors",
+      "price": 2950000,
+      "original_price": 2950000,
+      "discount_percent": 0,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": false,
+      "badge": "CHÍNH HÃNG",
+      "thumbnail": "https://cdn.hstatic.net/products/200000420363/l.24.aoc.2k.q24g50f_a9660fb589b5423f83c818053e6d3eb5_1024x1024.jpg",
+      "gallery": [
+        "https://cdn.hstatic.net/products/200000420363/l.24.aoc.2k.q24g50f_a9660fb589b5423f83c818053e6d3eb5_1024x1024.jpg",
+        "https://cdn.hstatic.net/products/200000420363/l.24.aoc.2k.q24g50f1_abe99ddc44a24b26bb766e7254b6e98b_1024x1024.jpg",
+        "https://cdn.hstatic.net/products/200000420363/l.24.aoc.2k.q24g50f2_75847b801c5b46fd8e7f3b9499dd7448_1024x1024.jpg",
+        "https://cdn.hstatic.net/products/200000420363/l.24.aoc.2k.q24g50f4_67d33630014c43ff851a480fc0b04a30_1024x1024.jpg"
+      ],
+      "brief_desc": "DELL: AMD, HP: WESTERN, TOSHIBA: AOC",
+      "full_desc": "Giới thiệu m&#224;n h&#236;nh Gaming AOC Q24G50FM&#224;n h&#236;nh Gaming AOC Q24G50F l&#224; lựa chọn đ&#225;ng ch&#250; &#253; d&#224;nh cho game thủ v&#224; người d&#249;ng đang t&#236;m kiếm một chiếc m&#224;n h&#236;nh c&#243; chất lượng hiển thị sắc n&#233;t, tốc độ l&#224;m mới cao c&#249;ng khả năng t&#225;i tạo m&#224;u sắc... Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "DELL",
+          "spec_value": "AMD"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "HP",
+          "spec_value": "WESTERN"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "TOSHIBA",
+          "spec_value": "AOC"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "MSI",
+          "spec_value": "INTEL"
+        }
+      ],
+      "source_site": "tinhocngoisao-monitors",
+      "source_url": "https://tinhocngoisao.com/products/man-hinh-gaming-2k-aoc-q24g50f-23-8-inch-qhd-ips-144hz-0-5ms",
+      "crawled_at": "2026-12-03 14:54:31"
+    },
+    {
+      "title": "Màn hình Văn phòng AOC 25B40HM | 25 inch, Full HD, VA, 100Hz, 0.5ms, 103% sRGB",
+      "slug": "tinh-man-hinh-van-phong-aoc-25b40hm-25-inch-full-hd-va-100hz-0-5ms-103-srgb",
+      "sku": "TINH-L25.AOC.25B40HM",
+      "brand_slug": "aoc",
+      "category_slug": "monitors",
+      "price": 1850000,
+      "original_price": 1850000,
+      "discount_percent": 0,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": false,
+      "badge": "CHÍNH HÃNG",
+      "thumbnail": "https://cdn.hstatic.net/products/200000420363/l25.aoc.25b40hm_e62730f3f0d941728355fd6851270a94_1024x1024.jpg",
+      "gallery": [
+        "https://cdn.hstatic.net/products/200000420363/l25.aoc.25b40hm_e62730f3f0d941728355fd6851270a94_1024x1024.jpg",
+        "https://cdn.hstatic.net/products/200000420363/l25.aoc.25b40hm1_9a6a48ef625d4d59ba92096953007d5f_1024x1024.jpg",
+        "https://cdn.hstatic.net/products/200000420363/l25.aoc.25b40hm2_df513e8003184d45841fad1b973437b4_1024x1024.jpg",
+        "https://cdn.hstatic.net/products/200000420363/l25.aoc.25b40hm4_4d49c520445248b1b9d7aa9f9b9be296_1024x1024.jpg"
+      ],
+      "brief_desc": "DELL: AMD, HP: WESTERN, TOSHIBA: AOC",
+      "full_desc": "Giới thiệu m&#224;n h&#236;nh AOC 25B40HMM&#224;n h&#236;nh AOC 25B40HM l&#224; lựa chọn ph&#249; hợp d&#224;nh cho người d&#249;ng đang t&#236;m kiếm một thiết bị hiển thị k&#237;ch thước lớn, chất lượng h&#236;nh ảnh tốt v&#224; khả năng vận h&#224;nh mượt m&#224; cho c&#244;ng việc cũng như giải tr&#237; hằng ng&#224;y.... Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "DELL",
+          "spec_value": "AMD"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "HP",
+          "spec_value": "WESTERN"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "TOSHIBA",
+          "spec_value": "AOC"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "MSI",
+          "spec_value": "INTEL"
+        }
+      ],
+      "source_site": "tinhocngoisao-monitors",
+      "source_url": "https://tinhocngoisao.com/products/man-hinh-van-phong-aoc-25b40hm-25-inch-full-hd-va-100hz-0-5ms-103-srgb",
+      "crawled_at": "2026-12-03 14:54:31"
+    },
+    {
+      "title": "Màn hình Văn phòng VSP IP2405F | 23.8 inch, Full HD, IPS, 144Hz, 1ms, Đen",
+      "slug": "tinh-man-hinh-van-phong-vsp-ip2405f-23-8-inch-full-hd-ips-144hz-1ms-den",
+      "sku": "TINH-L.24.VSP.IP2405F.144",
+      "brand_slug": "vsp",
+      "category_slug": "monitors",
+      "price": 1890000,
+      "original_price": 1890000,
+      "discount_percent": 0,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": false,
+      "badge": "CHÍNH HÃNG",
+      "thumbnail": "https://cdn.hstatic.net/products/200000420363/l.24.vsp.ip2405f.14422_561d70c0dec64fde9c63dcc07e35a10c_1024x1024.jpg",
+      "gallery": [
+        "https://cdn.hstatic.net/products/200000420363/l.24.vsp.ip2405f.14422_561d70c0dec64fde9c63dcc07e35a10c_1024x1024.jpg",
+        "https://cdn.hstatic.net/products/200000420363/l.24.vsp.ip2405f.144_ebbc107c74bf4dc9861b72729977428b_1024x1024.jpg",
+        "https://cdn.hstatic.net/products/200000420363/l.24.vsp.ip2405f.1448_1608a41f780244caab98a677bfdd5ba9_1024x1024.jpg",
+        "https://cdn.hstatic.net/products/200000420363/l.24.vsp.ip2405f.1443_1546c4609eb4426c9c13cf5c00069d81_1024x1024.jpg"
+      ],
+      "brief_desc": "DELL: AMD, HP: WESTERN, TOSHIBA: AOC",
+      "full_desc": "M&#224;n h&#236;nh VSP IP2405F | 23.8 inch, Full HD, IPS, 144Hz, 1ms, ĐenM&#224;n h&#236;nh VSP IP2405F l&#224; mẫu m&#224;n h&#236;nh m&#225;y t&#237;nh 23.8 inch được thiết kế hướng đến nhu cầu l&#224;m việc văn ph&#242;ng, học tập, giải tr&#237; v&#224; chơi game hằng ng&#224;y. Sở hữu độ ph&#226;n giải Full... Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "DELL",
+          "spec_value": "AMD"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "HP",
+          "spec_value": "WESTERN"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "TOSHIBA",
+          "spec_value": "AOC"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "MSI",
+          "spec_value": "INTEL"
+        }
+      ],
+      "source_site": "tinhocngoisao-monitors",
+      "source_url": "https://tinhocngoisao.com/products/man-hinh-van-phong-vsp-ip2405f-23-8-inch-full-hd-ips-144hz-1ms-den",
+      "crawled_at": "2026-12-03 14:54:31"
+    },
+    {
+      "title": "Màn hình Gaming Samsung Essential Monitor G3 LS24HG320EEXXV | 24 inch, FHD, IPS, 144Hz, 1ms MPRT, HAS Pivot, Đen",
+      "slug": "tinh-man-hinh-gaming-samsung-essential-monitor-g3-ls24hg320eexxv-24-inch-fhd-ips-144hz-1ms-mprt-has-pivot-den",
+      "sku": "TINH-L.24.SS.LS24HG320EEXXV",
+      "brand_slug": "samsung",
+      "category_slug": "monitors",
+      "price": 2690000,
+      "original_price": 2690000,
+      "discount_percent": 0,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": false,
+      "badge": "CHÍNH HÃNG",
+      "thumbnail": "https://cdn.hstatic.net/products/200000420363/l.24.ss.ls24hg320eexxv_fc057c2b5aea48d9b4039090cbe41b20_1024x1024.png",
+      "gallery": [
+        "https://cdn.hstatic.net/products/200000420363/l.24.ss.ls24hg320eexxv_fc057c2b5aea48d9b4039090cbe41b20_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.24.ss.ls24hg320eexxv1_65d0eb44833d4de580229f57d46e00d5_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.24.ss.ls24hg320eexxv6_0b63e62c78374f92a7d3abffb4d2ddd5_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.24.ss.ls24hg320eexxv12_5b68ab95c420452f8401314e98de5a6f_1024x1024.png"
+      ],
+      "brief_desc": "DELL: AMD, HP: WESTERN, TOSHIBA: AOC",
+      "full_desc": "M&#224;n h&#236;nh Gaming Samsung Essential Monitor G3 LS24HG320EEXXV | 24 inch, FHD, IPS, 144Hz, 1ms MPRT, HAS Pivot, ĐenM&#224;n h&#236;nh Samsung Essential Monitor G3 LS24HG320EEXXV l&#224; lựa chọn ph&#249; hợp cho người d&#249;ng đang t&#236;m kiếm một chiếc m&#224;n h&#236;nh 24 inch c&#243; khả năng hiển thị mượt m&#224;, h&#236;nh... Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "DELL",
+          "spec_value": "AMD"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "HP",
+          "spec_value": "WESTERN"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "TOSHIBA",
+          "spec_value": "AOC"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "MSI",
+          "spec_value": "INTEL"
+        }
+      ],
+      "source_site": "tinhocngoisao-monitors",
+      "source_url": "https://tinhocngoisao.com/products/man-hinh-gaming-samsung-essential-monitor-g3-ls24hg320eexxv-24-inch-fhd-ips-144hz-1ms-mprt-has-pivot-den",
+      "crawled_at": "2026-12-03 14:54:31"
+    },
+    {
+      "title": "Màn hình Gaming Samsung Odyssey G3 G30H LS27HG300EEXXV | 27 inch, Full HD, IPS, 200Hz, 1ms MPRT, HDR10",
+      "slug": "tinh-man-hinh-gaming-samsung-odyssey-g3-g30h-ls27hg300eexxv-27-inch-full-hd-ips-200hz-1ms-mprt-hdr10",
+      "sku": "TINH-L.27.SS.LS27HG300EEXXV",
+      "brand_slug": "samsung",
+      "category_slug": "monitors",
+      "price": 2950000,
+      "original_price": 2950000,
+      "discount_percent": 0,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": false,
+      "badge": "CHÍNH HÃNG",
+      "thumbnail": "https://cdn.hstatic.net/products/200000420363/l.27.ss.ls27hg300eexxv_98149a31d735470a971b1223ef579271_1024x1024.png",
+      "gallery": [
+        "https://cdn.hstatic.net/products/200000420363/l.27.ss.ls27hg300eexxv_98149a31d735470a971b1223ef579271_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.27.ss.ls27hg300eexxv3_21f4a7fd89a848e98d938f3b5a476e1c_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.27.ss.ls27hg300eexxv4_1c5df7b9289b42be90ad0ae35604c247_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.27.ss.ls27hg300eexxv6_9dd5c769bdfc4e9889a052216565ed9b_1024x1024.png"
+      ],
+      "brief_desc": "DELL: AMD, HP: WESTERN, TOSHIBA: AOC",
+      "full_desc": "M&#224;n h&#236;nh Gaming Samsung Odyssey G3 G30H LS27HG300EEXXV | 27 inch, FHD, IPS, 200Hz, 1ms MPRT, HDR10M&#224;n h&#236;nh Gaming Samsung Odyssey G3 G30H LS27HG300EEXXV l&#224; lựa chọn ph&#249; hợp cho game thủ v&#224; người d&#249;ng đang t&#236;m kiếm một m&#224;n h&#236;nh k&#237;ch thước lớn, tốc độ l&#224;m mới cao c&#249;ng... Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "DELL",
+          "spec_value": "AMD"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "HP",
+          "spec_value": "WESTERN"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "TOSHIBA",
+          "spec_value": "AOC"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "MSI",
+          "spec_value": "INTEL"
+        }
+      ],
+      "source_site": "tinhocngoisao-monitors",
+      "source_url": "https://tinhocngoisao.com/products/man-hinh-gaming-samsung-odyssey-g3-g30h-ls27hg300eexxv-27-inch-full-hd-ips-200hz-1ms-mprt-hdr10",
+      "crawled_at": "2026-12-03 14:54:32"
+    },
+    {
+      "title": "Màn hình Gaming 2K Samsung Odyssey G5 G55H LS27HG552EEXXV | 27 inch, QHD, VA, Curved 1000R, 180Hz, 1ms GTG, HDR10",
+      "slug": "tinh-man-hinh-gaming-2k-samsung-odyssey-g5-g55h-ls27hg552eexxv-27-inch-qhd-va-curved-1000r-180hz-1ms-gtg-hdr10",
+      "sku": "TINH-L.27.SS.LS27HG552EEXXV",
+      "brand_slug": "samsung",
+      "category_slug": "monitors",
+      "price": 5450000,
+      "original_price": 5450000,
+      "discount_percent": 0,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": false,
+      "badge": "CHÍNH HÃNG",
+      "thumbnail": "https://cdn.hstatic.net/products/200000420363/l.27.ss.ls27hg552eexxv_e0c987c84ee74e3fb343310b83436ce5_1024x1024.png",
+      "gallery": [
+        "https://cdn.hstatic.net/products/200000420363/l.27.ss.ls27hg552eexxv_e0c987c84ee74e3fb343310b83436ce5_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.27.ss.ls27hg552eexxv1_8ff6ce999ee04007adecb543ef329ed0_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.27.ss.ls27hg552eexxv2_9573209f183e46c492ebcb466c77b28b_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.27.ss.ls27hg552eexxv5_4274bd337f6c48f3a5f62c00a1c1cfaf_1024x1024.png"
+      ],
+      "brief_desc": "DELL: AMD, HP: WESTERN, TOSHIBA: AOC",
+      "full_desc": "M&#224;n h&#236;nh Gaming Samsung Odyssey G5 G55H LS27HG552EEXXV | 27 inch, QHD, VA, Curved 1000R, 180Hz, 1ms GTG, HDR10M&#224;n h&#236;nh Gaming Samsung Odyssey G5 G55H LS27HG552EEXXV l&#224; lựa chọn d&#224;nh cho game thủ đang t&#236;m kiếm một thiết bị hiển thị c&#243; độ ph&#226;n giải cao, tần số qu&#233;t nhanh... Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "DELL",
+          "spec_value": "AMD"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "HP",
+          "spec_value": "WESTERN"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "TOSHIBA",
+          "spec_value": "AOC"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "MSI",
+          "spec_value": "INTEL"
+        }
+      ],
+      "source_site": "tinhocngoisao-monitors",
+      "source_url": "https://tinhocngoisao.com/products/man-hinh-gaming-2k-samsung-odyssey-g5-g55h-ls27hg552eexxv-27-inch-qhd-va-curved-1000r-180hz-1ms-gtg-hdr10",
+      "crawled_at": "2026-12-03 14:54:32"
+    },
+    {
+      "title": "Màn hình Văn phòng Asus VY249HGR | 24 inch, FHD, 120Hz, IPS",
+      "slug": "tinh-man-hinh-van-phong-asus-vy249hgr-23-8-inch-full-hd-ips-120hz-1ms",
+      "sku": "TINH-L.24.AS.VY249HGR",
+      "brand_slug": "asus",
+      "category_slug": "monitors",
+      "price": 2090000,
+      "original_price": 2090000,
+      "discount_percent": 0,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": false,
+      "badge": "CHÍNH HÃNG",
+      "thumbnail": "https://cdn.hstatic.net/products/200000420363/t_i_xu_ng_-_2026-01-27t143017.382_e681fdb6af324d8caf886e9e3962c79d_1024x1024.jpg",
+      "gallery": [
+        "https://cdn.hstatic.net/products/200000420363/t_i_xu_ng_-_2026-01-27t143017.382_e681fdb6af324d8caf886e9e3962c79d_1024x1024.jpg",
+        "https://product.hstatic.net/200000420363/product/tai_xuong__3__7fb82ef14e964134966c250dfdbf6fc2_1024x1024.png",
+        "https://product.hstatic.net/200000420363/product/tai_xuong__2__cf7654efe44540eebf78ae5cc2fcdf8e_1024x1024.png",
+        "https://product.hstatic.net/200000420363/product/tai_xuong__4__b8a88433b57040f381bb5739083c5a6f_1024x1024.png"
+      ],
+      "brief_desc": "DELL: AMD, HP: WESTERN, TOSHIBA: AOC",
+      "full_desc": "#####ModelVY249HGRPanel Size (inch)23.8Aspect Ratio16:9Display Viewing Area (H x V)527.04 x 296.46 mmDisplay SurfaceNon-GlareBacklight TypeLEDPanel TypeIPSViewing Angle (CR≧10, H/V)178&#176;/ 178&#176;Pixel Pitch0.2745mmResolution1920x1080Brightness (Typ.)250cd/㎡Contrast Ratio (Typ.)1500:1Display Colors16.7MResponse Time1ms MPRTRefresh Rate (Max)120HzFlicker-freeYesTrace Free TechnologyYesSPLENDID TechnologyYesColor Temp. SelectionYes (4 modes)GamePlusYesQuickFitYesHDCPYes, 1.4VRR TechnologyYes (Adaptive-Sync)GameFast Input technologyYesShadow BoostYesMotion SyncYesLow Blue LightYesEye Care+ TechnologyYesSpeakerNoI/O PortsHDMI(v1.4) x 1, VGA... Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "DELL",
+          "spec_value": "AMD"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "HP",
+          "spec_value": "WESTERN"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "TOSHIBA",
+          "spec_value": "AOC"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "MSI",
+          "spec_value": "INTEL"
+        }
+      ],
+      "source_site": "tinhocngoisao-monitors",
+      "source_url": "https://tinhocngoisao.com/products/man-hinh-van-phong-asus-vy249hgr-23-8-inch-full-hd-ips-120hz-1ms",
+      "crawled_at": "2026-12-03 14:54:32"
+    },
+    {
+      "title": "Màn hình Gaming ASUS ROG Strix XG32UCWMG | 32 inch, 4K Dual Mode UHD 240Hz / FHD 480Hz, WOLED, 0.03ms, HDR10",
+      "slug": "tinh-man-hinh-gaming-asus-rog-strix-xg32ucwmg-32-inch-4k-dual-mode-uhd-240hz-fhd-480hz-woled-0-03ms-hdr10",
+      "sku": "TINH-L.32.AS.XG32UCWMG",
+      "brand_slug": "asus",
+      "category_slug": "monitors",
+      "price": 28900000,
+      "original_price": 28900000,
+      "discount_percent": 0,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": false,
+      "badge": "CHÍNH HÃNG",
+      "thumbnail": "https://cdn.hstatic.net/products/200000420363/h732__3__5db47cca58224231906a848438c1e0b2_1024x1024.png",
+      "gallery": [
+        "https://cdn.hstatic.net/products/200000420363/h732__3__5db47cca58224231906a848438c1e0b2_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/h732__1__8e037c71a9e44ee6879429b50f337af9_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/h732__4__9168bd0dc7ec4da89711a87b6bf47a9f_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/h732__7__6c7dc9a01aeb4468908ed45f83d2cdf0_1024x1024.png"
+      ],
+      "brief_desc": "DELL: AMD, HP: WESTERN, TOSHIBA: AOC",
+      "full_desc": "M&#224;n h&#236;nh Gaming ASUS ROG Strix XG32UCWMG d&#224;nh cho game thủ chuy&#234;n nghiệpM&#224;n h&#236;nh Gaming ASUS ROG Strix XG32UCWMG l&#224; mẫu m&#224;n h&#236;nh cao cấp thuộc d&#242;ng ROG Strix OLED của ASUS, được thiết kế d&#224;nh ri&#234;ng cho game thủ chuy&#234;n nghiệp, nh&#224; s&#225;ng tạo nội dung v&#224; người d&#249;ng... Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "DELL",
+          "spec_value": "AMD"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "HP",
+          "spec_value": "WESTERN"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "TOSHIBA",
+          "spec_value": "AOC"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "MSI",
+          "spec_value": "INTEL"
+        }
+      ],
+      "source_site": "tinhocngoisao-monitors",
+      "source_url": "https://tinhocngoisao.com/products/man-hinh-gaming-asus-rog-strix-xg32ucwmg-32-inch-4k-dual-mode-uhd-240hz-fhd-480hz-woled-0-03ms-hdr10",
+      "crawled_at": "2026-12-03 14:54:32"
+    },
+    {
+      "title": "Màn hình Gaming Samsung Essential Monitor G3 G31H LS24HG310EEXXV | 24 inch, Full HD, IPS, 144Hz, 1ms MPRT",
+      "slug": "tinh-man-hinh-gaming-samsung-essential-monitor-g3-g31h-ls24hg310eexxv-24-inch-full-hd-ips-144hz-1ms-mprt",
+      "sku": "TINH-L.24.SS.LS24HG310EEXXV",
+      "brand_slug": "samsung",
+      "category_slug": "monitors",
+      "price": 2250000,
+      "original_price": 2250000,
+      "discount_percent": 0,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": false,
+      "badge": "CHÍNH HÃNG",
+      "thumbnail": "https://cdn.hstatic.net/products/200000420363/l.24.ss.ls24hg310eexxv_4697191927284fb9bd2b11ded33485e2_1024x1024.png",
+      "gallery": [
+        "https://cdn.hstatic.net/products/200000420363/l.24.ss.ls24hg310eexxv_4697191927284fb9bd2b11ded33485e2_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.24.ss.ls24hg310eexxv1_04f3a905bc484cd7a6c94fc1fc003bff_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.24.ss.ls24hg310eexxv4_56766922ccb44ee480c4013d4aee8e7b_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.24.ss.ls24hg310eexxv6_560a70adbb184fc78410b2a35d79b31d_1024x1024.png"
+      ],
+      "brief_desc": "DELL: AMD, HP: WESTERN, TOSHIBA: AOC",
+      "full_desc": "M&#224;n h&#236;nh Gaming Samsung Essential Monitor G3 G31H LS24HG310EEXXV | 24 inch, Full HD, IPS, 144Hz, 1ms MPRTM&#224;n h&#236;nh Gaming Samsung Essential Monitor G3 G31H LS24HG310EEXXV l&#224; lựa chọn ph&#249; hợp d&#224;nh cho game thủ, học sinh, sinh vi&#234;n v&#224; người d&#249;ng đang t&#236;m kiếm một chiếc m&#224;n h&#236;nh 24... Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "DELL",
+          "spec_value": "AMD"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "HP",
+          "spec_value": "WESTERN"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "TOSHIBA",
+          "spec_value": "AOC"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "MSI",
+          "spec_value": "INTEL"
+        }
+      ],
+      "source_site": "tinhocngoisao-monitors",
+      "source_url": "https://tinhocngoisao.com/products/man-hinh-gaming-samsung-essential-monitor-g3-g31h-ls24hg310eexxv-24-inch-full-hd-ips-144hz-1ms-mprt",
+      "crawled_at": "2026-12-03 14:54:32"
+    },
+    {
+      "title": "Màn hình Gaming Samsung Essential Monitor G3 G35H LS27HG350EEXXV | 27 inch, Full HD, VA, Curved 1800R, 144Hz, 1ms MPRT",
+      "slug": "tinh-man-hinh-gaming-samsung-essential-monitor-g3-g35h-ls27hg350eexxv-27-inch-full-hd-va-curved-1800r-144hz-1ms-mprt",
+      "sku": "TINH-L.27.SS.LS27HG350EEXXV",
+      "brand_slug": "samsung",
+      "category_slug": "monitors",
+      "price": 2690000,
+      "original_price": 2690000,
+      "discount_percent": 0,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": false,
+      "badge": "CHÍNH HÃNG",
+      "thumbnail": "https://cdn.hstatic.net/products/200000420363/l.27.ss.ls27hg350eexxv_a7683acf08bf41a3a78995044a9656ea_1024x1024.png",
+      "gallery": [
+        "https://cdn.hstatic.net/products/200000420363/l.27.ss.ls27hg350eexxv_a7683acf08bf41a3a78995044a9656ea_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.27.ss.ls27hg350eexxv1_862afd54c6bf46cdb96fdd861f02d80e_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.27.ss.ls27hg350eexxv3_dfe34597b93c4f5f9bbdf1cfea1db4d7_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.27.ss.ls27hg350eexxv7_5276a3f97030453fb115d57828322b11_1024x1024.png"
+      ],
+      "brief_desc": "DELL: AMD, HP: WESTERN, TOSHIBA: AOC",
+      "full_desc": "M&#224;n h&#236;nh Gaming Samsung Essential Monitor G3 G35H LS27HG350EEXXV | 27 inch, FHD, VA, Curved 1800R, 144Hz, 1ms MPRTM&#224;n h&#236;nh Gaming Samsung Essential Monitor G3 G35H LS27HG350EEXXV l&#224; lựa chọn đ&#225;ng c&#226;n nhắc d&#224;nh cho game thủ v&#224; người d&#249;ng đang t&#236;m kiếm m&#224;n h&#236;nh k&#237;ch thước lớn, h&#236;nh ảnh... Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "DELL",
+          "spec_value": "AMD"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "HP",
+          "spec_value": "WESTERN"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "TOSHIBA",
+          "spec_value": "AOC"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "MSI",
+          "spec_value": "INTEL"
+        }
+      ],
+      "source_site": "tinhocngoisao-monitors",
+      "source_url": "https://tinhocngoisao.com/products/man-hinh-gaming-samsung-essential-monitor-g3-g35h-ls27hg350eexxv-27-inch-full-hd-va-curved-1800r-144hz-1ms-mprt",
+      "crawled_at": "2026-12-03 14:54:32"
+    },
+    {
+      "title": "Màn hình Gaming BenQ ZOWIE Esports 2K XQ2566X | 24.1 inch, QHD 2K, 360Hz, TN, DyAc 3",
+      "slug": "tinh-man-hinh-gaming-benq-zowie-esports-2k-xq2566x-24-1-inch-qhd-2k-360hz-tn-dyac-3",
+      "sku": "TINH-L.25.BQ.2K.XQ2566X",
+      "brand_slug": "zowie",
+      "category_slug": "monitors",
+      "price": 25350000,
+      "original_price": 25350000,
+      "discount_percent": 0,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": false,
+      "badge": "CHÍNH HÃNG",
+      "thumbnail": "https://cdn.hstatic.net/products/200000420363/l.25.bq.2k.xq2566x_d4a94429916a497f9ba736e87df59484_1024x1024.png",
+      "gallery": [
+        "https://cdn.hstatic.net/products/200000420363/l.25.bq.2k.xq2566x_d4a94429916a497f9ba736e87df59484_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.25.bq.2k.xq2566x1_3e8f49fc8db34630932a7f3d9c8114c8_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.25.bq.2k.xq2566x4_c4a458bd57ec4babb40e10edb508d53b_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.25.bq.2k.xq2566x5_ce0beaf4d36a40648e34f4ca8794bf15_1024x1024.png"
+      ],
+      "brief_desc": "DELL: AMD, HP: WESTERN, TOSHIBA: AOC",
+      "full_desc": "M&#224;n h&#236;nh Gaming BenQ ZOWIE Esports 2K XQ2566X - Chuẩn mực thi đấu đỉnh cao với tần số qu&#233;t 360Hz v&#224; c&#244;ng nghệ DyAc 3M&#224;n h&#236;nh Gaming BenQ ZOWIE Esports 2K XQ2566X l&#224; vũ kh&#237; tối thượng được chế t&#225;c d&#224;nh ri&#234;ng cho c&#225;c tuyển thủ thể thao điện tử... Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "DELL",
+          "spec_value": "AMD"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "HP",
+          "spec_value": "WESTERN"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "TOSHIBA",
+          "spec_value": "AOC"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "MSI",
+          "spec_value": "INTEL"
+        }
+      ],
+      "source_site": "tinhocngoisao-monitors",
+      "source_url": "https://tinhocngoisao.com/products/man-hinh-gaming-benq-zowie-esports-2k-xq2566x-24-1-inch-qhd-2k-360hz-tn-dyac-3",
+      "crawled_at": "2026-12-03 14:54:33"
+    },
+    {
+      "title": "Màn hình Văn phòng Asus  ASUS PA278QGV | 27 inch, 2K/QHD, 120Hz, IPS",
+      "slug": "tinh-man-hinh-do-hoa-2k-asus-proart-pa278qgv-27-inch-2k-ips-120hz-hdmi-db-usb-loa-chan-cth",
+      "sku": "TINH-L.27.AS.PA278QGV",
+      "brand_slug": "asus",
+      "category_slug": "monitors",
+      "price": 7790000,
+      "original_price": 7790000,
+      "discount_percent": 0,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": false,
+      "badge": "CHÍNH HÃNG",
+      "thumbnail": "https://cdn.hstatic.net/products/200000420363/t_i_xu_ng_-_2026-01-27t142829.250_4081ab83523746f7856fed08672ae472_1024x1024.jpg",
+      "gallery": [
+        "https://cdn.hstatic.net/products/200000420363/t_i_xu_ng_-_2026-01-27t142829.250_4081ab83523746f7856fed08672ae472_1024x1024.jpg",
+        "https://cdn.hstatic.net/products/200000420363/t_i_xu_ng__8__92826316cc10429c81499b0975133aa8_1024x1024.jpg",
+        "https://cdn.hstatic.net/products/200000420363/t_i_xu_ng__7__1ab95913fd4545cf9b26c0ca7d5c4544_1024x1024.jpg",
+        "https://cdn.hstatic.net/products/200000420363/t_i_xu_ng__9__a3fa8b04632e45d8a6d3bb33388f29aa_1024x1024.jpg"
+      ],
+      "brief_desc": "DELL: AMD, HP: WESTERN, TOSHIBA: AOC",
+      "full_desc": "M&#224;n H&#236;nh Đồ Họa 2K ASUS ProArt PA278QGV – Hiển thị chuẩn m&#224;u, mượt m&#224; cho d&#226;n s&#225;ng tạoASUS ProArt Display PA278QGV l&#224; thế hệ m&#224;n h&#236;nh chuy&#234;n nghiệp mới nhất của d&#242;ng ProArt, được thiết kế d&#224;nh ri&#234;ng cho nh&#224; thiết kế đồ họa, nhiếp ảnh gia, kỹ sư... Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "DELL",
+          "spec_value": "AMD"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "HP",
+          "spec_value": "WESTERN"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "TOSHIBA",
+          "spec_value": "AOC"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "MSI",
+          "spec_value": "INTEL"
+        }
+      ],
+      "source_site": "tinhocngoisao-monitors",
+      "source_url": "https://tinhocngoisao.com/products/man-hinh-do-hoa-2k-asus-proart-pa278qgv-27-inch-2k-ips-120hz-hdmi-db-usb-loa-chan-cth",
+      "crawled_at": "2026-12-03 14:54:33"
+    },
+    {
+      "title": "Màn hình đồ hoạ ASUS ProArt PA248QFV | 24 inch, FHD, 100Hz, IPS",
+      "slug": "tinh-man-hinh-do-hoa-asus-proart-pa248qfv-24-inch-fhd-100hz-ips",
+      "sku": "TINH-L.24.AS.PA248QFV",
+      "brand_slug": "asus",
+      "category_slug": "monitors",
+      "price": 4650000,
+      "original_price": 4650000,
+      "discount_percent": 0,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": false,
+      "badge": "CHÍNH HÃNG",
+      "thumbnail": "https://cdn.hstatic.net/products/200000420363/download_-_2026-09-26t131555.810_9cc79deb17e5482882f125e90f4a69b1_1024x1024.png",
+      "gallery": [
+        "https://cdn.hstatic.net/products/200000420363/download_-_2026-09-26t131555.810_9cc79deb17e5482882f125e90f4a69b1_1024x1024.png"
+      ],
+      "brief_desc": "DELL: AMD, HP: WESTERN, TOSHIBA: AOC",
+      "full_desc": "M&#224;n h&#236;nh đồ hoạ ASUS ProArt PA248QFV - Hiển thị m&#224;u sắc chuẩn x&#225;cM&#224;n h&#236;nh đồ hoạ ASUS ProArt PA248QFV l&#224; lựa chọn h&#224;ng đầu d&#224;nh cho c&#225;c nh&#224; s&#225;ng tạo nội dung, nhiếp ảnh gia, nh&#224; thiết kế, kỹ thuật vi&#234;n dựng phim v&#224; người d&#249;ng chuy&#234;n nghiệp y&#234;u... Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "DELL",
+          "spec_value": "AMD"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "HP",
+          "spec_value": "WESTERN"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "TOSHIBA",
+          "spec_value": "AOC"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "MSI",
+          "spec_value": "INTEL"
+        }
+      ],
+      "source_site": "tinhocngoisao-monitors",
+      "source_url": "https://tinhocngoisao.com/products/man-hinh-do-hoa-asus-proart-pa248qfv-24-inch-fhd-100hz-ips",
+      "crawled_at": "2026-12-03 14:54:33"
+    },
+    {
+      "title": "Màn hình Gaming Asus VG249QE5A | 24 inch, FHD, 144Hz (OC 146Hz), IPS",
+      "slug": "tinh-man-hinh-gaming-asus-vg249qe5a-24-inch-fhd-144hz-oc-146hz-ips",
+      "sku": "TINH-L.24.AS.VG249QE5A",
+      "brand_slug": "asus",
+      "category_slug": "monitors",
+      "price": 2390000,
+      "original_price": 2390000,
+      "discount_percent": 0,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": false,
+      "badge": "CHÍNH HÃNG",
+      "thumbnail": "https://product.hstatic.net/200000420363/product/_new_-anh-sp-web_c67436abc00f42babe6173046a5e1cf1_1024x1024.png",
+      "gallery": [
+        "https://product.hstatic.net/200000420363/product/_new_-anh-sp-web_c67436abc00f42babe6173046a5e1cf1_1024x1024.png",
+        "https://product.hstatic.net/200000420363/product/tinhocngoisao.com1__4__cec37172a42e404bad3f9890fb365b51_1024x1024.png",
+        "https://product.hstatic.net/200000420363/product/tinhocngoisao.com1__3__2d45c85832264e219879ae7df6546ed3_1024x1024.png",
+        "https://product.hstatic.net/200000420363/product/tinhocngoisao.com1__2__7733dccf1cde4969822e091ec01a4a12_1024x1024.png"
+      ],
+      "brief_desc": "DELL: AMD, HP: WESTERN, TOSHIBA: AOC",
+      "full_desc": "M&#224;n h&#236;nh Gaming ASUS TUF Gaming VG249QE5A | 23.8 inch, Full HD, IPS, 144Hz, 1ms - Gi&#225; Tốt tại Tin Học Ng&#244;i SaoASUS TUF Gaming VG249QE5A l&#224; m&#224;n h&#236;nh gaming l&#253; tưởng d&#224;nh cho game thủ đam m&#234; sự ch&#237;nh x&#225;c v&#224; tốc độ. Với m&#224;n h&#236;nh IPS 23.8 inch,... Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "DELL",
+          "spec_value": "AMD"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "HP",
+          "spec_value": "WESTERN"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "TOSHIBA",
+          "spec_value": "AOC"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "MSI",
+          "spec_value": "INTEL"
+        }
+      ],
+      "source_site": "tinhocngoisao-monitors",
+      "source_url": "https://tinhocngoisao.com/products/man-hinh-gaming-asus-vg249qe5a-24-inch-fhd-144hz-oc-146hz-ips",
+      "crawled_at": "2026-12-03 14:54:33"
+    },
+    {
+      "title": "Màn hình Gaming ASUS ROG Strix XG259QNSR Ace | 25 inch, Full HD, IPS, 420Hz, 0.3ms, HDR400",
+      "slug": "tinh-man-hinh-gaming-asus-rog-strix-xg259qnsr-ace-25-inch-full-hd-ips-420hz-0-3ms-hdr400",
+      "sku": "TINH-L.25.AS.XG259QNSR",
+      "brand_slug": "asus",
+      "category_slug": "monitors",
+      "price": 6890000,
+      "original_price": 6890000,
+      "discount_percent": 0,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": false,
+      "badge": "CHÍNH HÃNG",
+      "thumbnail": "https://cdn.hstatic.net/products/200000420363/l.25.as.xg259qnsr_7ab6f9bd5c934e929c009105c75625ec_1024x1024.png",
+      "gallery": [
+        "https://cdn.hstatic.net/products/200000420363/l.25.as.xg259qnsr_7ab6f9bd5c934e929c009105c75625ec_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.25.as.xg259qnsr1_f67b6cbdc25e4a11b98268831b268282_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.25.as.xg259qnsr2_e4c36aeaf61d406ba1b9bb7d5ea1cb42_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.25.as.xg259qnsr6_81aa53fd002840fa8e6f5c2f9952ad76_1024x1024.png"
+      ],
+      "brief_desc": "DELL: AMD, HP: WESTERN, TOSHIBA: AOC",
+      "full_desc": "M&#224;n h&#236;nh Gaming ASUS ROG Strix XG259QNSR Ace d&#224;nh cho game thủ eSportsM&#224;n h&#236;nh Gaming ASUS ROG Strix XG259QNSR Ace được thiết kế hướng đến game thủ chuy&#234;n nghiệp v&#224; những người y&#234;u th&#237;ch c&#225;c tựa game FPS, MOBA hay eSports y&#234;u cầu tốc độ phản hồi cực nhanh. Với... Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "DELL",
+          "spec_value": "AMD"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "HP",
+          "spec_value": "WESTERN"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "TOSHIBA",
+          "spec_value": "AOC"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "MSI",
+          "spec_value": "INTEL"
+        }
+      ],
+      "source_site": "tinhocngoisao-monitors",
+      "source_url": "https://tinhocngoisao.com/products/man-hinh-gaming-asus-rog-strix-xg259qnsr-ace-25-inch-full-hd-ips-420hz-0-3ms-hdr400",
+      "crawled_at": "2026-12-03 14:54:33"
+    },
+    {
+      "title": "Màn hình Gaming Xiaomi Monitor G24i 2026 | 23.8 inch, Full HD, 200Hz, 400 nits, 1ms",
+      "slug": "tinh-man-hinh-gaming-xiaomi-monitor-g24i-2026-23-8-inch-full-hd-200hz-400-nits-1ms",
+      "sku": "TINH-L.24.XIAOMI.G24I",
+      "brand_slug": "xiaomi",
+      "category_slug": "monitors",
+      "price": 2690000,
+      "original_price": 2690000,
+      "discount_percent": 0,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": false,
+      "badge": "CHÍNH HÃNG",
+      "thumbnail": "https://cdn.hstatic.net/products/200000420363/l.24.xiaomi.g24i_e229efb0e198436d9ce71790ad707bc7_1024x1024.png",
+      "gallery": [
+        "https://cdn.hstatic.net/products/200000420363/l.24.xiaomi.g24i_e229efb0e198436d9ce71790ad707bc7_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/gaming-xiaomi-monitor-g24i-2026-23-8-inch-full-hd-200hz-400-nits-1ms-1_5ba9459af4aa4ac38605d59ea36e0804_1024x1024.jpg"
+      ],
+      "brief_desc": "DELL: AMD, HP: WESTERN, TOSHIBA: AOC",
+      "full_desc": "M&#224;n h&#236;nh Gaming Xiaomi Gaming Monitor G24i 2026 | 23.8 inch, Full HD, 200Hz, 400 nitsM&#224;n h&#236;nh Gaming Xiaomi Gaming Monitor G24i 2026 l&#224; lựa chọn đ&#225;ng c&#226;n nhắc d&#224;nh cho game thủ đang t&#236;m kiếm một chiếc m&#224;n h&#236;nh c&#243; tốc độ l&#224;m mới cao, k&#237;ch thước gọn g&#224;ng... Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "DELL",
+          "spec_value": "AMD"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "HP",
+          "spec_value": "WESTERN"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "TOSHIBA",
+          "spec_value": "AOC"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "MSI",
+          "spec_value": "INTEL"
+        }
+      ],
+      "source_site": "tinhocngoisao-monitors",
+      "source_url": "https://tinhocngoisao.com/products/man-hinh-gaming-xiaomi-monitor-g24i-2026-23-8-inch-full-hd-200hz-400-nits-1ms",
+      "crawled_at": "2026-12-03 14:54:33"
+    },
+    {
+      "title": "Màn hình Gaming Xiaomi Mini LED G Pro 27Qi | 27 inch, QHD, Fast IPS, Mini LED, 180Hz, 1ms, Delta E<1",
+      "slug": "tinh-man-hinh-gaming-xiaomi-mini-led-g-pro-27qi-27-inch-qhd-fast-ips-mini-led-180hz-1ms-delta-e-1",
+      "sku": "TINH-L.27.XIAOMI.2K.GPRO27I",
+      "brand_slug": "xiaomi",
+      "category_slug": "monitors",
+      "price": 8290000,
+      "original_price": 8290000,
+      "discount_percent": 0,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": false,
+      "badge": "CHÍNH HÃNG",
+      "thumbnail": "https://cdn.hstatic.net/products/200000420363/l.27.xiaomi.2k.gpro27i_874ec2a0b4754950b5a6baec0e57a040_1024x1024.png",
+      "gallery": [
+        "https://cdn.hstatic.net/products/200000420363/l.27.xiaomi.2k.gpro27i_874ec2a0b4754950b5a6baec0e57a040_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/download_-_2026-11-19t134756.653_1bbe295cc4514c369c4db70c00f212f7_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/download_-_2026-11-19t134803.231_38b14d027a96405f83ca3403bf8a690f_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/mhv_2__1_103_704ff58bf3b24a85a611ece753c02d36_1024x1024.png"
+      ],
+      "brief_desc": "DELL: AMD, HP: WESTERN, TOSHIBA: AOC",
+      "full_desc": "M&#224;n h&#236;nh Gaming Xiaomi Mini LED G Pro 27Qi -&amp;nbsp;Chuẩn mực hiển thị 2K tốc độ caoM&#224;n h&#236;nh Gaming Xiaomi Mini LED G Pro 27Qi 2026 l&#224; lựa chọn đ&#225;ng ch&#250; &#253; d&#224;nh cho game thủ, nh&#224; s&#225;ng tạo nội dung v&#224; người d&#249;ng y&#234;u cầu chất lượng hiển thị... Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "DELL",
+          "spec_value": "AMD"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "HP",
+          "spec_value": "WESTERN"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "TOSHIBA",
+          "spec_value": "AOC"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "MSI",
+          "spec_value": "INTEL"
+        }
+      ],
+      "source_site": "tinhocngoisao-monitors",
+      "source_url": "https://tinhocngoisao.com/products/man-hinh-gaming-xiaomi-mini-led-g-pro-27qi-27-inch-qhd-fast-ips-mini-led-180hz-1ms-delta-e-1",
+      "crawled_at": "2026-12-03 14:54:34"
+    },
+    {
+      "title": "Màn hình Văn phòng Xiaomi Monitor A27i 2026 | 27 inch, Full HD, IPS, 144Hz, Delta E<1",
+      "slug": "tinh-man-hinh-van-phong-xiaomi-monitor-a27i-2026-27-inch-full-hd-ips-144hz-delta-e-1",
+      "sku": "TINH-L.27.XIAOMI.A27I",
+      "brand_slug": "xiaomi",
+      "category_slug": "monitors",
+      "price": 2550000,
+      "original_price": 2550000,
+      "discount_percent": 0,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": false,
+      "badge": "CHÍNH HÃNG",
+      "thumbnail": "https://cdn.hstatic.net/products/200000420363/bf0905f6-db2b-4c29-90c8-18e917b44ac2_9d7291c8e2b04c9b882b68196e689752_1024x1024.jpg",
+      "gallery": [
+        "https://cdn.hstatic.net/products/200000420363/bf0905f6-db2b-4c29-90c8-18e917b44ac2_9d7291c8e2b04c9b882b68196e689752_1024x1024.jpg",
+        "https://cdn.hstatic.net/products/200000420363/l.27.xiaomi.a27i_e3e6da9cbd1c4046b462b1f6c28a5b81_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.27.xiaomi.a27i7_8811fe735e9f4d75b5b4091a44e7eca5_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.27.xiaomi.a27i3_4dd6d07ad2dd4316afc79867f48354f3_1024x1024.png"
+      ],
+      "brief_desc": "DELL: AMD, HP: WESTERN, TOSHIBA: AOC",
+      "full_desc": "M&#224;n h&#236;nh văn ph&#242;ng Xiaomi A27i 2026 - Hiển thị 27 inch 144Hz mượt m&#224;, chuẩn m&#224;u Delta E&amp;lt;1M&#224;n h&#236;nh văn ph&#242;ng Xiaomi A27i 2026 l&#224; lựa chọn ph&#249; hợp d&#224;nh cho người d&#249;ng cần một kh&#244;ng gian hiển thị rộng r&#227;i, h&#236;nh ảnh r&#245; n&#233;t v&#224; khả năng vận... Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "DELL",
+          "spec_value": "AMD"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "HP",
+          "spec_value": "WESTERN"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "TOSHIBA",
+          "spec_value": "AOC"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "MSI",
+          "spec_value": "INTEL"
+        }
+      ],
+      "source_site": "tinhocngoisao-monitors",
+      "source_url": "https://tinhocngoisao.com/products/man-hinh-van-phong-xiaomi-monitor-a27i-2026-27-inch-full-hd-ips-144hz-delta-e-1",
+      "crawled_at": "2026-12-03 14:54:34"
+    },
+    {
+      "title": "Màn hình Gaming Xiaomi 2K Gaming Monitor G27Qi 2026 | 27 inch, 2K/QHD, IPS, 200Hz, 1ms GTG, 400 nits",
+      "slug": "tinh-man-hinh-gaming-xiaomi-2k-gaming-monitor-g27qi-2026-27-inch-2k-qhd-ips-200hz-1ms-gtg-400-nits",
+      "sku": "TINH-L.27.XIAOMI.2K.G27QI",
+      "brand_slug": "xiaomi",
+      "category_slug": "monitors",
+      "price": 4350000,
+      "original_price": 4350000,
+      "discount_percent": 0,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": false,
+      "badge": "CHÍNH HÃNG",
+      "thumbnail": "https://cdn.hstatic.net/products/200000420363/l.27.xiaomi.2k.g27qi_939db305222942969acf15997cc49266_1024x1024.png",
+      "gallery": [
+        "https://cdn.hstatic.net/products/200000420363/l.27.xiaomi.2k.g27qi_939db305222942969acf15997cc49266_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.27.xiaomi.2k.g27qi5_f1fb39e8321946c58b018af999edebaf_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.27.xiaomi.2k.g27qi2_349555a5779d4efd970308249b7bd5a1_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.27.xiaomi.2k.g27qi3_f769d6a917e54cf2b29ee05eb590be49_1024x1024.png"
+      ],
+      "brief_desc": "DELL: AMD, HP: WESTERN, TOSHIBA: AOC",
+      "full_desc": "Giới thiệu m&#224;n h&#236;nh Gaming Xiaomi 2K Gaming Monitor G27Qi 2026M&#224;n h&#236;nh Gaming Xiaomi 2K Gaming Monitor G27Qi 2026 l&#224; lựa chọn đ&#225;ng ch&#250; &#253; d&#224;nh cho game thủ đang t&#236;m kiếm một chiếc m&#224;n h&#236;nh c&#243; độ ph&#226;n giải cao, tần số qu&#233;t nhanh v&#224; khả năng hiển thị... Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "DELL",
+          "spec_value": "AMD"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "HP",
+          "spec_value": "WESTERN"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "TOSHIBA",
+          "spec_value": "AOC"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "MSI",
+          "spec_value": "INTEL"
+        }
+      ],
+      "source_site": "tinhocngoisao-monitors",
+      "source_url": "https://tinhocngoisao.com/products/man-hinh-gaming-xiaomi-2k-gaming-monitor-g27qi-2026-27-inch-2k-qhd-ips-200hz-1ms-gtg-400-nits",
+      "crawled_at": "2026-12-03 14:54:34"
+    },
+    {
+      "title": "Màn hình Văn phòng Xiaomi 2K Monitor A27Qi 2026 | 27 inch, QHD, IPS, 100Hz, Delta E<2",
+      "slug": "tinh-man-hinh-van-phong-xiaomi-2k-monitor-a27qi-2026-27-inch-qhd-ips-100hz-delta-e-2",
+      "sku": "TINH-L.27.XIAOMI.2K.A27QI",
+      "brand_slug": "xiaomi",
+      "category_slug": "monitors",
+      "price": 3450000,
+      "original_price": 3450000,
+      "discount_percent": 0,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": false,
+      "badge": "CHÍNH HÃNG",
+      "thumbnail": "https://cdn.hstatic.net/products/200000420363/l.27.xiaomi.2k.a27qi_2d842c30f1ed43da8528b47c95b47f3e_1024x1024.png",
+      "gallery": [
+        "https://cdn.hstatic.net/products/200000420363/l.27.xiaomi.2k.a27qi_2d842c30f1ed43da8528b47c95b47f3e_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.27.xiaomi.2k.a27qi2_3c2ba3153ef54215af0f24d19faa8238_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.27.xiaomi.2k.a27qi4_295a63650b9e4ba0bacbd5be28ad1d4b_1024x1024.png"
+      ],
+      "brief_desc": "DELL: AMD, HP: WESTERN, TOSHIBA: AOC",
+      "full_desc": "M&#224;n h&#236;nh Xiaomi 2K Monitor A27Qi | 27 inch, QHD, IPS, 100HzM&#224;n h&#236;nh Xiaomi 2K Monitor A27Qi l&#224; lựa chọn ph&#249; hợp d&#224;nh cho người d&#249;ng văn ph&#242;ng, học tập, l&#224;m việc s&#225;ng tạo nội dung v&#224; giải tr&#237; đa phương tiện. Sở hữu k&#237;ch thước 27 inch c&#249;ng độ... Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "DELL",
+          "spec_value": "AMD"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "HP",
+          "spec_value": "WESTERN"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "TOSHIBA",
+          "spec_value": "AOC"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "MSI",
+          "spec_value": "INTEL"
+        }
+      ],
+      "source_site": "tinhocngoisao-monitors",
+      "source_url": "https://tinhocngoisao.com/products/man-hinh-van-phong-xiaomi-2k-monitor-a27qi-2026-27-inch-qhd-ips-100hz-delta-e-2",
+      "crawled_at": "2026-12-03 14:54:34"
+    },
+    {
+      "title": "Màn hình Gaming 2K Xiaomi Curved Monitor G34WQi 2026 | 34 inch, WQHD, VA, 180Hz, 1ms, Delta E<2, Cong",
+      "slug": "tinh-man-hinh-gaming-2k-xiaomi-curved-monitor-g34wqi-2026-34-inch-wqhd-va-180hz-1ms-delta-e-2-cong",
+      "sku": "TINH-L.34.XIAOMI.2K.G34WQI",
+      "brand_slug": "xiaomi",
+      "category_slug": "monitors",
+      "price": 6890000,
+      "original_price": 6890000,
+      "discount_percent": 0,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": false,
+      "badge": "CHÍNH HÃNG",
+      "thumbnail": "https://cdn.hstatic.net/products/200000420363/l.34.xiaomi.2k.g34wqi_182ac5cbfff1425a99cd34913b573422_1024x1024.png",
+      "gallery": [
+        "https://cdn.hstatic.net/products/200000420363/l.34.xiaomi.2k.g34wqi_182ac5cbfff1425a99cd34913b573422_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.34.xiaomi.2k.g34wqi1_85c8f70b81994aea946156beddb09378_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.34.xiaomi.2k.g34wqi3_dad4b19ee41b4d718d393dcf7f3ccd50_1024x1024.png"
+      ],
+      "brief_desc": "DELL: AMD, HP: WESTERN, TOSHIBA: AOC",
+      "full_desc": "M&#224;n h&#236;nh Gaming Xiaomi Curved Gaming Monitor G34WQi 2026 | 34 inch, UWQHD, 180Hz, 1ms GTG, 21:9M&#224;n h&#236;nh Gaming Xiaomi Curved Gaming Monitor G34WQi 2026 l&#224; lựa chọn đ&#225;ng ch&#250; &#253; d&#224;nh cho game thủ v&#224; người d&#249;ng đang t&#236;m kiếm một m&#224;n h&#236;nh UltraWide c&#243; kh&#244;ng gian hiển thị... Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "DELL",
+          "spec_value": "AMD"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "HP",
+          "spec_value": "WESTERN"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "TOSHIBA",
+          "spec_value": "AOC"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "MSI",
+          "spec_value": "INTEL"
+        }
+      ],
+      "source_site": "tinhocngoisao-monitors",
+      "source_url": "https://tinhocngoisao.com/products/man-hinh-gaming-2k-xiaomi-curved-monitor-g34wqi-2026-34-inch-wqhd-va-180hz-1ms-delta-e-2-cong",
+      "crawled_at": "2026-12-03 14:54:34"
+    },
+    {
+      "title": "Màn hình Văn phòng Xiaomi Monitor A24i 2026 | 23.8 inch, Full HD, IPS, 144Hz, Delta E<1",
+      "slug": "tinh-man-hinh-van-phong-xiaomi-monitor-a24i-2026-23-8-inch-full-hd-ips-144hz-delta-e-1",
+      "sku": "TINH-L.24.XIAOMI.A24I",
+      "brand_slug": "xiaomi",
+      "category_slug": "monitors",
+      "price": 2180000,
+      "original_price": 2180000,
+      "discount_percent": 0,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": false,
+      "badge": "CHÍNH HÃNG",
+      "thumbnail": "https://cdn.hstatic.net/products/200000420363/l.24.xiaomi.a24i_89122f7f95ee450aa25fdc28e64e5255_1024x1024.png",
+      "gallery": [
+        "https://cdn.hstatic.net/products/200000420363/l.24.xiaomi.a24i_89122f7f95ee450aa25fdc28e64e5255_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.24.xiaomi.a24i45_e05f08b89e4e41ea8a36f427e850d3b1_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.24.xiaomi.a24i1_1358c26c1d55426fbe403127606d059d_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.24.xiaomi.a24i9_46288497981f4871852e76e5b2cde5b4_1024x1024.png"
+      ],
+      "brief_desc": "DELL: AMD, HP: WESTERN, TOSHIBA: AOC",
+      "full_desc": "M&#224;n h&#236;nh văn ph&#242;ng Xiaomi A24i 2026 - Gọn g&#224;ng 23.8 inch 144Hz, chuẩn m&#224;u Delta E&amp;lt;1M&#224;n h&#236;nh văn ph&#242;ng Xiaomi Monitor A24i 2026 ra đời nhằm đ&#225;p ứng trọn vẹn nhu cầu xử l&#253; c&#244;ng việc hằng ng&#224;y lẫn giải tr&#237; đa phương tiện. Với sự kết hợp giữa... Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "DELL",
+          "spec_value": "AMD"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "HP",
+          "spec_value": "WESTERN"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "TOSHIBA",
+          "spec_value": "AOC"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "MSI",
+          "spec_value": "INTEL"
+        }
+      ],
+      "source_site": "tinhocngoisao-monitors",
+      "source_url": "https://tinhocngoisao.com/products/man-hinh-van-phong-xiaomi-monitor-a24i-2026-23-8-inch-full-hd-ips-144hz-delta-e-1",
+      "crawled_at": "2026-12-03 14:54:34"
+    },
+    {
+      "title": "Màn hình Gaming Xiaomi G25i 2026 | 24.5 inch, Full HD, IPS, 240Hz, 1ms GTG",
+      "slug": "tinh-man-hinh-gaming-xiaomi-g25i-2026-24-5-inch-full-hd-ips-240hz-1ms-gtg",
+      "sku": "TINH-L.25.XIAOMI.G25I",
+      "brand_slug": "xiaomi",
+      "category_slug": "monitors",
+      "price": 2990000,
+      "original_price": 2990000,
+      "discount_percent": 0,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": false,
+      "badge": "CHÍNH HÃNG",
+      "thumbnail": "https://cdn.hstatic.net/products/200000420363/download_-_2026-11-19t135101.016_26ecb9f0cadd4d3583b75cd9f54e081b_1024x1024.png",
+      "gallery": [
+        "https://cdn.hstatic.net/products/200000420363/download_-_2026-11-19t135101.016_26ecb9f0cadd4d3583b75cd9f54e081b_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/download_-_2026-11-19t135108.052_6760aeb5c8264b2f9e673140148d94ea_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/download_-_2026-11-19t135111.297_83864435cc54408781b6c380fcf42d37_1024x1024.png"
+      ],
+      "brief_desc": "DELL: AMD, HP: WESTERN, TOSHIBA: AOC",
+      "full_desc": "M&#224;n h&#236;nh Gaming Xiaomi G25i 2026 - Vũ kh&#237; tốc độ chuẩn EsportsĐược chế t&#225;c d&#224;nh ri&#234;ng cho những trận đấu đỉnh cao, m&#224;n h&#236;nh Gaming Xiaomi G25i 2026 24.5 inch mang lại lợi thế phản xạ vượt trội ngay tr&#234;n b&#224;n m&#225;y t&#237;nh của bạn. Mẫu m&#224;n h&#236;nh Xiaomi... Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "DELL",
+          "spec_value": "AMD"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "HP",
+          "spec_value": "WESTERN"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "TOSHIBA",
+          "spec_value": "AOC"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "MSI",
+          "spec_value": "INTEL"
+        }
+      ],
+      "source_site": "tinhocngoisao-monitors",
+      "source_url": "https://tinhocngoisao.com/products/man-hinh-gaming-xiaomi-g25i-2026-24-5-inch-full-hd-ips-240hz-1ms-gtg",
+      "crawled_at": "2026-12-03 14:54:34"
+    },
+    {
+      "title": "Màn hình 4K Xiaomi A27Ui 2027-EU | 27 inch, UHD, IPS, USB-C 90W, 100Hz, Delta E <1",
+      "slug": "tinh-man-hinh-4k-xiaomi-a27ui-2027-eu-27-inch-uhd-ips-usb-c-90w-100hz-delta-e-1",
+      "sku": "TINH-L.27.XIAOMI.4K.A27UI",
+      "brand_slug": "xiaomi",
+      "category_slug": "monitors",
+      "price": 8250000,
+      "original_price": 8250000,
+      "discount_percent": 0,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": false,
+      "badge": "CHÍNH HÃNG",
+      "thumbnail": "https://cdn.hstatic.net/products/200000420363/l.27.xiaomi.4k.a27ui_06f94512f985407eb74446c163ee17c5_1024x1024.png",
+      "gallery": [
+        "https://cdn.hstatic.net/products/200000420363/l.27.xiaomi.4k.a27ui_06f94512f985407eb74446c163ee17c5_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/download_-_2026-11-19t135317.480_470bfb395ad64e3ba6cb469516ff1109_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/download_-_2026-11-19t135314.674_9f06bf6144d54acb9c0c5693bc7ea45b_1024x1024.png"
+      ],
+      "brief_desc": "DELL: AMD, HP: WESTERN, TOSHIBA: AOC",
+      "full_desc": "M&#224;n h&#236;nh 4K Xiaomi A27Ui 2027-EU | 27 inch, UHD, IPS, USB-C 90W, 100Hz, Delta E &amp;lt;1 - Hiển thị chuẩn x&#225;c từng điểm ảnhTrong ph&#226;n kh&#250;c m&#224;n h&#236;nh chuy&#234;n đồ họa v&#224; văn ph&#242;ng hiện đại, Xiaomi 4K A27Ui nổi l&#234;n như lựa chọn c&#226;n bằng h&#224;i h&#242;a giữa... Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "DELL",
+          "spec_value": "AMD"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "HP",
+          "spec_value": "WESTERN"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "TOSHIBA",
+          "spec_value": "AOC"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "MSI",
+          "spec_value": "INTEL"
+        }
+      ],
+      "source_site": "tinhocngoisao-monitors",
+      "source_url": "https://tinhocngoisao.com/products/man-hinh-4k-xiaomi-a27ui-2027-eu-27-inch-uhd-ips-usb-c-90w-100hz-delta-e-1",
+      "crawled_at": "2026-12-03 14:54:35"
+    },
+    {
+      "title": "Màn hình Gaming Xiaomi Monitor G27i 2026 | 27 inch, Full HD, IPS, 200Hz, 1ms",
+      "slug": "tinh-man-hinh-gaming-xiaomi-monitor-g27i-2026-27-inch-full-hd-ips-200hz-1ms",
+      "sku": "TINH-L.27.XIAOMI.G27I",
+      "brand_slug": "xiaomi",
+      "category_slug": "monitors",
+      "price": 3250000,
+      "original_price": 3250000,
+      "discount_percent": 0,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": false,
+      "badge": "CHÍNH HÃNG",
+      "thumbnail": "https://cdn.hstatic.net/products/200000420363/l.27.xiaomi.g27i_d97cb575d3314894bf95e233fe28b9ee_1024x1024.png",
+      "gallery": [
+        "https://cdn.hstatic.net/products/200000420363/l.27.xiaomi.g27i_d97cb575d3314894bf95e233fe28b9ee_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/57388_man_hinh_gaming_xiaomi_g27i_2026_02_438d8a417b584149adcd437b4ffadb2d_1024x1024.jpg",
+        "https://cdn.hstatic.net/products/200000420363/57388_man_hinh_gaming_xiaomi_g27i_2026_03_e6229ed8eb9740f88169285153769074_1024x1024.jpg"
+      ],
+      "brief_desc": "DELL: AMD, HP: WESTERN, TOSHIBA: AOC",
+      "full_desc": "M&#224;n h&#236;nh Gaming Xiaomi G27i 2026 - Bứt ph&#225; tốc độ với tần số qu&#233;t 200Hz v&#224; tấm nền IPS 27 inch si&#234;u mượtM&#224;n h&#236;nh Gaming Xiaomi Gaming Monitor G27i 2026 l&#224; lựa chọn đ&#225;ng ch&#250; &#253; d&#224;nh cho game thủ đang t&#236;m kiếm một chiếc m&#224;n h&#236;nh k&#237;ch thước... Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "DELL",
+          "spec_value": "AMD"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "HP",
+          "spec_value": "WESTERN"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "TOSHIBA",
+          "spec_value": "AOC"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "MSI",
+          "spec_value": "INTEL"
+        }
+      ],
+      "source_site": "tinhocngoisao-monitors",
+      "source_url": "https://tinhocngoisao.com/products/man-hinh-gaming-xiaomi-monitor-g27i-2026-27-inch-full-hd-ips-200hz-1ms",
+      "crawled_at": "2026-12-03 14:54:35"
+    },
+    {
+      "title": "Màn hình Gaming Samsung Odyssey G4 LS27HG400EEXXV | | 27 inch, Full HD, IPS, 300Hz, 1ms, Chân CTH",
+      "slug": "tinh-man-hinh-gaming-samsung-odyssey-g4-ls27hg400eexxv-27-inch-full-hd-ips-300hz-1ms-chan-cth",
+      "sku": "TINH-L.27.SS.LS27HG400EEXXV",
+      "brand_slug": "samsung",
+      "category_slug": "monitors",
+      "price": 4550000,
+      "original_price": 4550000,
+      "discount_percent": 0,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": false,
+      "badge": "CHÍNH HÃNG",
+      "thumbnail": "https://cdn.hstatic.net/products/200000420363/l.27.ss.ls27hg400eexxv_10698dc03d7140eca3a0ac1825b90c75_1024x1024.png",
+      "gallery": [
+        "https://cdn.hstatic.net/products/200000420363/l.27.ss.ls27hg400eexxv_10698dc03d7140eca3a0ac1825b90c75_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.27.ss.ls27hg400eexxv9_f46e6f7a01e64224beb7454007c070bb_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.27.ss.ls27hg400eexxv8_d02afd25aa734cf794207f1541a2e23c_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.27.ss.ls27hg400eexxv5_b37fc923651a4f7aa53ba3f25fd2c318_1024x1024.png"
+      ],
+      "brief_desc": "DELL: AMD, HP: WESTERN, TOSHIBA: AOC",
+      "full_desc": "Samsung Odyssey G4 LS27HG400EEXXV - Hiển thị sắc n&#233;t mượt m&#224;N&#226;ng tầm trải nghiệm giải tr&#237; v&#224; thi đấu chuy&#234;n nghiệp c&#249;ng m&#224;n h&#236;nh Gaming Samsung Odyssey G4 G40H LS27HG400EEXXV, mẫu m&#224;n h&#236;nh sở hữu tần số qu&#233;t si&#234;u tốc 300Hz c&#249;ng tấm nền IPS sắc n&#233;t. Sản phẩm mang... Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "DELL",
+          "spec_value": "AMD"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "HP",
+          "spec_value": "WESTERN"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "TOSHIBA",
+          "spec_value": "AOC"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "MSI",
+          "spec_value": "INTEL"
+        }
+      ],
+      "source_site": "tinhocngoisao-monitors",
+      "source_url": "https://tinhocngoisao.com/products/man-hinh-gaming-samsung-odyssey-g4-ls27hg400eexxv-27-inch-full-hd-ips-300hz-1ms-chan-cth",
+      "crawled_at": "2026-12-03 14:54:35"
+    },
+    {
+      "title": "Màn hình Gaming Samsung Odyssey G3 G30H LS24HG302EEXXV | 24 inch, FHD, IPS, 200Hz, 1ms, FreeSync Premium",
+      "slug": "tinh-man-hinh-gaming-samsung-odyssey-g3-g30h-ls24hg302eexxv-24-inch-fhd-ips-200hz-1ms-freesync-premium",
+      "sku": "TINH-L.24.GA.SS.LS24HG302EEXXV",
+      "brand_slug": "samsung",
+      "category_slug": "monitors",
+      "price": 2650000,
+      "original_price": 2650000,
+      "discount_percent": 0,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": false,
+      "badge": "CHÍNH HÃNG",
+      "thumbnail": "https://cdn.hstatic.net/products/200000420363/l.24.ga.ss.ls24hg302eexxv_95133db56d784838bf5da9dc8337f38d_1024x1024.png",
+      "gallery": [
+        "https://cdn.hstatic.net/products/200000420363/l.24.ga.ss.ls24hg302eexxv_95133db56d784838bf5da9dc8337f38d_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.24.ga.ss.ls24hg302eexxv3_ad4bc55a210e4ce0be309a8b98307eb8_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.24.ga.ss.ls24hg302eexxv__02080c2759eb45b29763cf10333eff6d_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.24.ga.ss.ls24hg302eexxv4_6c50c1bda2e945a2b027079aacc8c599_1024x1024.png"
+      ],
+      "brief_desc": "DELL: AMD, HP: WESTERN, TOSHIBA: AOC",
+      "full_desc": "Samsung Odyssey G3 G30H LS24HG302EEXXV -&amp;nbsp;Tốc độ 200Hz đột ph&#225;, chinh phục mọi tựa game EsportNếu bạn đang t&#236;m kiếm một chiếc m&#224;n h&#236;nh gaming tầm trung sở hữu tốc độ phản hồi si&#234;u tốc c&#249;ng chất lượng hiển thị sắc n&#233;t, m&#224;n h&#236;nh gaming Samsung Odyssey G3 G30H LS24HG302EEXXV... Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "DELL",
+          "spec_value": "AMD"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "HP",
+          "spec_value": "WESTERN"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "TOSHIBA",
+          "spec_value": "AOC"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "MSI",
+          "spec_value": "INTEL"
+        }
+      ],
+      "source_site": "tinhocngoisao-monitors",
+      "source_url": "https://tinhocngoisao.com/products/man-hinh-gaming-samsung-odyssey-g3-g30h-ls24hg302eexxv-24-inch-fhd-ips-200hz-1ms-freesync-premium",
+      "crawled_at": "2026-12-03 14:54:35"
+    },
+    {
+      "title": "Màn hình Aivision A223FV | 22 inch, Full HD, VA, 100Hz, 5ms, Đen",
+      "slug": "tinh-man-hinh-aivision-a223fv-22-inch-full-hd-va-100hz-5ms-den",
+      "sku": "TINH-L.22.AVS.A223FV",
+      "brand_slug": "aivision",
+      "category_slug": "monitors",
+      "price": 1290000,
+      "original_price": 1290000,
+      "discount_percent": 0,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": false,
+      "badge": "CHÍNH HÃNG",
+      "thumbnail": "https://cdn.hstatic.net/products/200000420363/l.22.avs.a223fv33_581890a1306b4dc49ecd10543e68b0f3_1024x1024.jpg",
+      "gallery": [
+        "https://cdn.hstatic.net/products/200000420363/l.22.avs.a223fv33_581890a1306b4dc49ecd10543e68b0f3_1024x1024.jpg",
+        "https://cdn.hstatic.net/products/200000420363/l.22.avs.a223fv_d6086dcf5e334f2ba53208ff22c4de1d_1024x1024.jpg",
+        "https://cdn.hstatic.net/products/200000420363/l.22.avs.a223fv1_8148e2983b9b4576af7052ddbc19884f_1024x1024.jpg",
+        "https://cdn.hstatic.net/products/200000420363/l.22.avs.a223fv2_c07e85b627ac4e3e96bbc0123c77c247_1024x1024.jpg"
+      ],
+      "brief_desc": "DELL: AMD, HP: WESTERN, TOSHIBA: AOC",
+      "full_desc": "M&#224;n h&#236;nh Aivision A223FV – Thiết kế phẳng 22 inch, viền mỏng hiện đạiM&#224;n h&#236;nh Aivision A223FV l&#224; lựa chọn ph&#249; hợp cho nhu cầu học tập, l&#224;m việc văn ph&#242;ng v&#224; giải tr&#237; hằng ng&#224;y. Sản phẩm sở hữu k&#237;ch thước 22 inch, độ ph&#226;n giải Full HD 1920... Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "DELL",
+          "spec_value": "AMD"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "HP",
+          "spec_value": "WESTERN"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "TOSHIBA",
+          "spec_value": "AOC"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "MSI",
+          "spec_value": "INTEL"
+        }
+      ],
+      "source_site": "tinhocngoisao-monitors",
+      "source_url": "https://tinhocngoisao.com/products/man-hinh-aivision-a223fv-22-inch-full-hd-va-100hz-5ms-den",
+      "crawled_at": "2026-12-03 14:54:35"
+    },
+    {
+      "title": "Màn hình Gaming 2K Aivision AG34UWV | 34 inch, UWQHD, VA, 200Hz, 1ms OD, Cong R1500, Đen",
+      "slug": "tinh-man-hinh-gaming-2k-aivision-ag34uwv-34-inch-uwqhd-va-200hz-1ms-od-cong-r1500-den",
+      "sku": "TINH-L.34.AVS.2K.AG34UWV",
+      "brand_slug": "aivision",
+      "category_slug": "monitors",
+      "price": 4990000,
+      "original_price": 4990000,
+      "discount_percent": 0,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": false,
+      "badge": "CHÍNH HÃNG",
+      "thumbnail": "https://cdn.hstatic.net/products/200000420363/l.34.avs.2k.ag34uwv89_48d058a137a04b9dba4248e6df11b27f_1024x1024.jpg",
+      "gallery": [
+        "https://cdn.hstatic.net/products/200000420363/l.34.avs.2k.ag34uwv89_48d058a137a04b9dba4248e6df11b27f_1024x1024.jpg",
+        "https://cdn.hstatic.net/products/200000420363/l.34.avs.2k.ag34uwv9_d891f3a671c04e9997131be7ae7b9a02_1024x1024.jpg",
+        "https://cdn.hstatic.net/products/200000420363/l.34.avs.2k.ag34uwv12_7906049a18184633ad7544ed28378866_1024x1024.jpg",
+        "https://cdn.hstatic.net/products/200000420363/l.34.avs.2k.ag34uwv8_b90a70cf5370414ab7a04ef6391c015c_1024x1024.jpg"
+      ],
+      "brief_desc": "DELL: AMD, HP: WESTERN, TOSHIBA: AOC",
+      "full_desc": "M&#224;n h&#236;nh Gaming Aivision AG34UWV – M&#224;n h&#236;nh cong 34 inch UWQHD rộng r&#227;iM&#224;n h&#236;nh Gaming Aivision AG34UWV l&#224; lựa chọn d&#224;nh cho game thủ v&#224; người d&#249;ng cần kh&#244;ng gian hiển thị rộng để chơi game, l&#224;m việc đa nhiệm hoặc thưởng thức nội dung giải tr&#237;. Sản phẩm... Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "DELL",
+          "spec_value": "AMD"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "HP",
+          "spec_value": "WESTERN"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "TOSHIBA",
+          "spec_value": "AOC"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "MSI",
+          "spec_value": "INTEL"
+        }
+      ],
+      "source_site": "tinhocngoisao-monitors",
+      "source_url": "https://tinhocngoisao.com/products/man-hinh-gaming-2k-aivision-ag34uwv-34-inch-uwqhd-va-200hz-1ms-od-cong-r1500-den",
+      "crawled_at": "2026-12-03 14:54:35"
+    },
+    {
+      "title": "Màn hình văn phòng MSI PRO MP271A E2 | 27 inch, Full HD, IPS, 120Hz, 1ms MPRT, Speaker",
+      "slug": "tinh-man-hinh-van-phong-msi-pro-mp271a-e2-27-inch-full-hd-ips-120hz-1ms-mprt-speaker",
+      "sku": "TINH-L.27.MSI.MP271A-E2",
+      "brand_slug": "msi",
+      "category_slug": "monitors",
+      "price": 2350000,
+      "original_price": 2350000,
+      "discount_percent": 0,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": false,
+      "badge": "CHÍNH HÃNG",
+      "thumbnail": "https://cdn.hstatic.net/products/200000420363/l.27.msi.mp271a-e2_c2899769a35c48b392a2ec4dede2ee50_1024x1024.png",
+      "gallery": [
+        "https://cdn.hstatic.net/products/200000420363/l.27.msi.mp271a-e2_c2899769a35c48b392a2ec4dede2ee50_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.27.msi.mp271a-e21_006cbbef437c4190a5ac941f191f2660_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.27.msi.mp271a-e24_a67a5ea46eec45ef926a61afee454d91_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.27.msi.mp271a-e26_f962577bbc684a0db7b9bc2644d76824_1024x1024.png"
+      ],
+      "brief_desc": "DELL: AMD, HP: WESTERN, TOSHIBA: AOC",
+      "full_desc": "M&#224;n h&#236;nh MSI PRO MP271A E2 – Kh&#244;ng gian hiển thị rộng r&#227;i, h&#236;nh ảnh mượt m&#224;M&#224;n h&#236;nh MSI PRO MP271A E2 l&#224; lựa chọn ph&#249; hợp d&#224;nh cho người d&#249;ng văn ph&#242;ng, nh&#226;n vi&#234;n l&#224;m việc tại nh&#224;, học sinh, sinh vi&#234;n v&#224; những ai cần một thiết bị... Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "DELL",
+          "spec_value": "AMD"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "HP",
+          "spec_value": "WESTERN"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "TOSHIBA",
+          "spec_value": "AOC"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "MSI",
+          "spec_value": "INTEL"
+        }
+      ],
+      "source_site": "tinhocngoisao-monitors",
+      "source_url": "https://tinhocngoisao.com/products/man-hinh-van-phong-msi-pro-mp271a-e2-27-inch-full-hd-ips-120hz-1ms-mprt-speaker",
+      "crawled_at": "2026-12-03 14:54:35"
+    },
+    {
+      "title": "Màn hình Văn phòng LG 24U411B-B | 23.8 inch, Full HD, HDR10, IPS, 144Hz, 1ms, Đen",
+      "slug": "tinh-man-hinh-van-phong-lg-24u411b-b-23-8-inch-full-hd-hdr10-ips-144hz-1ms-den",
+      "sku": "TINH-L.24.LG.24U411B-B",
+      "brand_slug": "lg",
+      "category_slug": "monitors",
+      "price": 2390000,
+      "original_price": 2390000,
+      "discount_percent": 0,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": false,
+      "badge": "CHÍNH HÃNG",
+      "thumbnail": "https://cdn.hstatic.net/products/200000420363/l.24.lg.24u411b-b_fec01128408d48c8afe350b441e4a916_1024x1024.png",
+      "gallery": [
+        "https://cdn.hstatic.net/products/200000420363/l.24.lg.24u411b-b_fec01128408d48c8afe350b441e4a916_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.24.lg.24u411b-b1_dc0706b3848f4a56b7a3b8a9c831d4d0_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.24.lg.24u411b-b6_35ca724f6c664120b486a7ac2640420b_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.24.lg.24u411b-b4_f4f96ef3365349a08b4a4dc069017121_1024x1024.png"
+      ],
+      "brief_desc": "DELL: AMD, HP: WESTERN, TOSHIBA: AOC",
+      "full_desc": "LG U4 24U411B-B - Trải nghiệm hiển thị 144Hz mượt m&#224;, thiết kế si&#234;u mỏng đa dụngGiữa thị trường m&#224;n h&#236;nh m&#225;y t&#237;nh ng&#224;y c&#224;ng đề cao t&#237;nh đa năng, m&#224;n h&#236;nh LG U4 24U411B-B nổi l&#234;n như một giải ph&#225;p hiển thị c&#226;n bằng ho&#224;n hảo giữa nhu cầu... Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "DELL",
+          "spec_value": "AMD"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "HP",
+          "spec_value": "WESTERN"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "TOSHIBA",
+          "spec_value": "AOC"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "MSI",
+          "spec_value": "INTEL"
+        }
+      ],
+      "source_site": "tinhocngoisao-monitors",
+      "source_url": "https://tinhocngoisao.com/products/man-hinh-van-phong-lg-24u411b-b-23-8-inch-full-hd-hdr10-ips-144hz-1ms-den",
+      "crawled_at": "2026-12-03 14:54:36"
+    },
+    {
+      "title": "Màn hình kép di động Viewsonic VG1457 | 14\" x 2 Màn gập, IPS, WUXGA, 60Hz, USB C, 65W",
+      "slug": "tinh-man-hinh-kep-di-dong-viewsonic-vg1457-14-x-2-man-gap-ips-wuxga-60hz-usb-c-65w",
+      "sku": "TINH-L.14.VSN.VG1457",
+      "brand_slug": "viewsonic",
+      "category_slug": "monitors",
+      "price": 7750000,
+      "original_price": 7750000,
+      "discount_percent": 0,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": false,
+      "badge": "CHÍNH HÃNG",
+      "thumbnail": "https://cdn.hstatic.net/products/200000420363/l.14.vsn.vg1457_1a2fb097d0c440b88e3f8b070374a2ea_1024x1024.png",
+      "gallery": [
+        "https://cdn.hstatic.net/products/200000420363/l.14.vsn.vg1457_1a2fb097d0c440b88e3f8b070374a2ea_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.14.vsn.vg14571_9e4054564adc4ce5b84605572c02e2e1_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.14.vsn.vg14572_0c684b22199b48dda5ac133211eba189_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.14.vsn.vg14575_34785c7b5c524a148cd0e9fd81fd80c4_1024x1024.png"
+      ],
+      "brief_desc": "DELL: AMD, HP: WESTERN, TOSHIBA: AOC",
+      "full_desc": "Tổng quan m&#224;n h&#236;nh di động ViewSonic VG1457M&#224;n h&#236;nh di động ViewSonic VG1457 l&#224; giải ph&#225;p hiển thị d&#224;nh cho người d&#249;ng thường xuy&#234;n di chuyển, cần mở rộng kh&#244;ng gian l&#224;m việc hoặc bổ sung m&#224;n h&#236;nh phụ cho laptop. Với k&#237;ch thước 14 inch, thiết kế phẳng v&#224;... Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "DELL",
+          "spec_value": "AMD"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "HP",
+          "spec_value": "WESTERN"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "TOSHIBA",
+          "spec_value": "AOC"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "MSI",
+          "spec_value": "INTEL"
+        }
+      ],
+      "source_site": "tinhocngoisao-monitors",
+      "source_url": "https://tinhocngoisao.com/products/man-hinh-kep-di-dong-viewsonic-vg1457-14-x-2-man-gap-ips-wuxga-60hz-usb-c-65w",
+      "crawled_at": "2026-12-03 14:54:36"
+    },
+    {
+      "title": "Màn hình Gaming 2K LG UltraGear 27GX704A-B | 26.5 inch, QHD, OLED, 240Hz, 0.03ms, DisplayHDR 400 True Black",
+      "slug": "tinh-man-hinh-gaming-2k-lg-ultragear-27gx704a-b-26-5-inch-qhd-oled-240hz-0-03ms-displayhdr-400-true-black",
+      "sku": "TINH-L.27.LG.2K.27GX704A-B",
+      "brand_slug": "lg",
+      "category_slug": "monitors",
+      "price": 13800000,
+      "original_price": 13800000,
+      "discount_percent": 0,
+      "stock": 12,
+      "rating": 4.9,
+      "review_count": 10,
+      "is_featured": false,
+      "badge": "CHÍNH HÃNG",
+      "thumbnail": "https://cdn.hstatic.net/products/200000420363/l.27.lg.2k.27gx704a-b6_c18661df38b84ee696289df7ac1b3e6f_1024x1024.png",
+      "gallery": [
+        "https://cdn.hstatic.net/products/200000420363/l.27.lg.2k.27gx704a-b6_c18661df38b84ee696289df7ac1b3e6f_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.27.lg.2k.27gx704a-b_5fff4e4bf8514c7dba336cc6a58887b0_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.27.lg.2k.27gx704a-b1_10f628edef6f4a45a44f4840c2dfc7e3_1024x1024.png",
+        "https://cdn.hstatic.net/products/200000420363/l.27.lg.2k.27gx704a-b3_89b3188353cb4d1a803976beebdd02ed_1024x1024.png"
+      ],
+      "brief_desc": "DELL: AMD, HP: WESTERN, TOSHIBA: AOC",
+      "full_desc": "LG UltraGear OLED GX7 27-inch QHD 240Hz - M&#224;n h&#236;nh Gaming OLED 2K đỉnh cao, tốc độ phản hồi 0.03msM&#224;n h&#236;nh Gaming LG UltraGear OLED GX7 27-inch QHD 240Hz m&#227; 27GX704A-B&amp;nbsp;l&#224; si&#234;u phẩm thế hệ mới d&#224;nh cho những game thủ khao kh&#225;t sự ho&#224;n mỹ cả về tốc độ... Hàng mới 100% nguyên seal, đầy đủ hóa đơn VAT và bảo hành chính hãng.",
+      "specs": [
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "DELL",
+          "spec_value": "AMD"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "HP",
+          "spec_value": "WESTERN"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "TOSHIBA",
+          "spec_value": "AOC"
+        },
+        {
+          "spec_group": "Thông số kỹ thuật",
+          "spec_key": "MSI",
+          "spec_value": "INTEL"
+        }
+      ],
+      "source_site": "tinhocngoisao-monitors",
+      "source_url": "https://tinhocngoisao.com/products/man-hinh-gaming-2k-lg-ultragear-27gx704a-b-26-5-inch-qhd-oled-240hz-0-03ms-displayhdr-400-true-black",
+      "crawled_at": "2026-12-03 14:54:36"
     }
   ]
 }
