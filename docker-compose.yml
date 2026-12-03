@@ -1,20 +1,21 @@
 version: '3.8'
 
 services:
-  postgres:
-    image: postgres:16-alpine
-    container_name: titan-silicon-postgres
+  mysql:
+    image: mysql:8.4
+    container_name: titan-silicon-mysql
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-titan_user}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-titan_pass_2026}
-      POSTGRES_DB: ${POSTGRES_DB:-titan_silicon_db}
+      MYSQL_USER: ${MYSQL_USER:-titan_user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-titan_pass_2026}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_pass_2026}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-titan_silicon_db}
     ports:
-      - "5432:5432"
+      - "3306:3306"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - mysqldata:/var/lib/mysql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U titan_user -d titan_silicon_db"]
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u$${MYSQL_USER} -p$${MYSQL_PASSWORD}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -45,11 +46,11 @@ services:
       - ./apps/api:/app
       - ./scripts:/scripts
     environment:
-      - DATABASE_URL=postgresql://${POSTGRES_USER:-titan_user}:${POSTGRES_PASSWORD:-titan_pass_2026}@postgres:5432/${POSTGRES_DB:-titan_silicon_db}
+      - DATABASE_URL=mysql+pymysql://${MYSQL_USER:-titan_user}:${MYSQL_PASSWORD:-titan_pass_2026}@mysql:3306/${MYSQL_DATABASE:-titan_silicon_db}
       - REDIS_URL=redis://redis:6379/0
       - JWT_SECRET=${JWT_SECRET:-titan-silicon-super-secret-key-2026}
     depends_on:
-      postgres:
+      mysql:
         condition: service_healthy
       redis:
         condition: service_healthy
@@ -68,5 +69,5 @@ services:
       - api
 
 volumes:
-  pgdata:
+  mysqldata:
   redisdata:

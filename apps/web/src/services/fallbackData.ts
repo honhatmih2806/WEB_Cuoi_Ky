@@ -8,7 +8,6 @@ export const FALLBACK_CATEGORIES: Category[] = [
   { id: 'cat-monitors', name: 'Màn Hình Đồ Họa & Gaming', slug: 'monitors', product_count: 3 },
   { id: 'cat-pc', name: 'Linh Kiện Máy Tính & AI Trạm', slug: 'pc-components', product_count: 3 },
   { id: 'cat-consoles', name: 'Máy Chơi Game & Giải Trí', slug: 'consoles', product_count: 2 },
-  { id: 'cat-smartwatches', name: 'Đồng Hồ Thông Minh & Wearables', slug: 'smartwatches', product_count: 2 },
   { id: 'cat-accessories', name: 'Phụ Kiện Điện Tử Cao Cấp', slug: 'accessories', product_count: 3 },
   { id: 'cat-bundles', name: 'Gói Giải Pháp Sáng Tạo & AI', slug: 'bundles', product_count: 2 },
 ];

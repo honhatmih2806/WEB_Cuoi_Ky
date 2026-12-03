@@ -16,7 +16,7 @@
     "total_brands": 406,
     "total_categories": 4,
     "total_products": 14579,
-    "processed_at": "2026-12-02 12:49:04",
+    "processed_at": "2026-12-03 14:16:16",
     "raw_product_count": 17542,
     "duplicate_policy": "Giữ bản ghi có giá thấp nhất trong nhóm sản phẩm trùng."
   },
@@ -2054,29 +2054,44 @@
   ],
   "categories": [
     {
-      "slug": "smartphones",
-      "name": "Điện thoại",
-      "description": "Các listing điện thoại được quan sát trên Shopee."
-    },
-    {
-      "slug": "laptops",
-      "name": "Máy tính xách tay",
-      "description": "Các listing laptop được quan sát trên Shopee."
-    },
-    {
-      "slug": "pc-components",
-      "name": "Linh kiện và máy tính AI",
-      "description": "GPU, Jetson và kit phát triển được quan sát trên Shopee."
+      "slug": "accessories",
+      "name": "Phụ kiện",
+      "description": "Phụ kiện công nghệ."
     },
     {
       "slug": "audio",
       "name": "Âm thanh",
-      "description": "Tai nghe và thiết bị âm thanh được quan sát trên Shopee."
+      "description": "Tai nghe, loa và thiết bị âm thanh."
+    },
+    {
+      "slug": "laptops",
+      "name": "Máy tính xách tay",
+      "description": "Laptop và máy tính xách tay."
     },
     {
       "slug": "memory",
       "name": "RAM & Bộ nhớ",
       "description": "RAM được phân loại theo chuẩn, bus, dung lượng và dạng module."
+    },
+    {
+      "slug": "monitors",
+      "name": "Màn hình",
+      "description": "Màn hình văn phòng, đồ họa và gaming."
+    },
+    {
+      "slug": "pc-components",
+      "name": "Linh kiện và máy tính AI",
+      "description": "Linh kiện máy tính và thiết bị AI."
+    },
+    {
+      "slug": "smartphones",
+      "name": "Điện thoại",
+      "description": "Điện thoại thông minh và thiết bị di động."
+    },
+    {
+      "slug": "tablets",
+      "name": "Máy tính bảng",
+      "description": "Tablet và iPad."
     }
   ],
   "products": [

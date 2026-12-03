@@ -44,7 +44,6 @@ export const Navbar: React.FC<NavbarProps> = ({
     { slug: 'monitors', name: 'Màn hình' },
     { slug: 'pc-components', name: 'Linh kiện & AI' },
     { slug: 'consoles', name: 'Máy chơi game' },
-    { slug: 'smartwatches', name: 'Đồng hồ thông minh' },
     { slug: 'accessories', name: 'Phụ kiện cao cấp' },
     { slug: 'bundles', name: 'Combo ưu đãi' },
   ];

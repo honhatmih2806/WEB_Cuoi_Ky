@@ -9,7 +9,7 @@ Người mua có thể tìm sản phẩm theo nhu cầu, xem giá, tình trạng
 ## Kiến trúc
 
 ```text
-Crawler → data/products_dataset.json → preprocess_products.py → processed catalog → SQLite → FastAPI → Next.js
+Crawler → data/products_dataset.json → preprocess_products.py → processed catalog → MySQL → FastAPI → Next.js
 ```
 
 - `apps/web`: giao diện cửa hàng và trang quản trị.
@@ -53,4 +53,4 @@ Chi tiết nhiệm vụ của Hương và Đăng Khoa nằm tại [docs/project/
 
 - Next.js 14, React, Tailwind CSS.
 - FastAPI, SQLAlchemy.
-- SQLite cho môi trường local; có thể cấu hình PostgreSQL.
+- MySQL là database mặc định cho môi trường chạy chính. Có thể đổi `DATABASE_URL` nếu cần dùng engine khác.

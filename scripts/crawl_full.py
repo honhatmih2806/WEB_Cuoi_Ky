@@ -524,6 +524,21 @@ def discover_all_urls_for_site(site_name: str, limit: Optional[int] = None) -> L
 def save_dataset(dataset: Dict, existing_brands: Dict, all_products: List[Dict], site_names: List[str]) -> None:
     dataset["brands"] = list(existing_brands.values())
     dataset["products"] = all_products
+    category_labels = {
+        "smartphones": "Điện thoại",
+        "laptops": "Máy tính xách tay",
+        "tablets": "Máy tính bảng",
+        "monitors": "Màn hình",
+        "audio": "Âm thanh",
+        "accessories": "Phụ kiện",
+        "pc-components": "Linh kiện và máy tính AI",
+        "consoles": "Máy chơi game",
+        "smartwatches": "Đồng hồ thông minh",
+    }
+    dataset["categories"] = [
+        {"slug": slug, "name": category_labels.get(slug, slug.replace("-", " ").title())}
+        for slug in sorted({p.get("category_slug") for p in all_products if p.get("category_slug")})
+    ]
     dataset["dataset_info"] = {
         "name": "UteTechStore Multi-Site Full Dataset",
         "version": "4.0.0",

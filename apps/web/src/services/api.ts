@@ -54,7 +54,6 @@ export async function fetchProducts(params: {
       else if (cSlug === 'monitors') list = list.filter((p) => p.category_name?.includes('Màn Hình'));
       else if (cSlug === 'pc-components') list = list.filter((p) => p.category_name?.includes('Linh Kiện'));
       else if (cSlug === 'consoles') list = list.filter((p) => p.category_name?.includes('Máy Chơi Game'));
-      else if (cSlug === 'smartwatches') list = list.filter((p) => p.category_name?.includes('Đồng Hồ'));
       else if (cSlug === 'accessories') list = list.filter((p) => p.category_name?.includes('Phụ Kiện'));
       else if (cSlug === 'bundles') list = list.filter((p) => p.is_bundle);
     }

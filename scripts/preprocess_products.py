@@ -186,13 +186,23 @@ def main() -> None:
     ensure_unique_internal_skus(processed)
     dataset = copy.deepcopy(raw)
     dataset["products"] = processed
-    categories = dataset.setdefault("categories", [])
-    if any(p.get("category_slug") == "memory" for p in processed) and not any(c.get("slug") == "memory" for c in categories):
-        categories.append({
-            "slug": "memory",
-            "name": "RAM & Bộ nhớ",
-            "description": "RAM được phân loại theo chuẩn, bus, dung lượng và dạng module.",
-        })
+    category_labels = {
+        "smartphones": ("Điện thoại", "Điện thoại thông minh và thiết bị di động."),
+        "laptops": ("Máy tính xách tay", "Laptop và máy tính xách tay."),
+        "tablets": ("Máy tính bảng", "Tablet và iPad."),
+        "monitors": ("Màn hình", "Màn hình văn phòng, đồ họa và gaming."),
+        "audio": ("Âm thanh", "Tai nghe, loa và thiết bị âm thanh."),
+        "accessories": ("Phụ kiện", "Phụ kiện công nghệ."),
+        "pc-components": ("Linh kiện và máy tính AI", "Linh kiện máy tính và thiết bị AI."),
+        "consoles": ("Máy chơi game", "Console và thiết bị chơi game."),
+        "smartwatches": ("Đồng hồ thông minh", "Thiết bị đeo thông minh."),
+        "memory": ("RAM & Bộ nhớ", "RAM được phân loại theo chuẩn, bus, dung lượng và dạng module."),
+    }
+    present_slugs = sorted({p.get("category_slug") for p in processed if p.get("category_slug")})
+    dataset["categories"] = [
+        {"slug": slug, "name": category_labels.get(slug, (slug.replace("-", " ").title(), ""))[0], "description": category_labels.get(slug, ("", ""))[1]}
+        for slug in present_slugs
+    ]
     info = dataset.setdefault("dataset_info", {})
     info["name"] = "UteTechStore Processed Product Catalog"
     info["version"] = "5.0.0"

@@ -18,10 +18,10 @@ class Settings(BaseSettings):
     VERSION: str = "1.0.0"
     API_V1_STR: str = "/api/v1"
     
-    # Database: Supports PostgreSQL or local SQLite fallback
+    # Database: MySQL is the default deployment database. Override DATABASE_URL for another engine.
     DATABASE_URL: str = os.getenv(
         "DATABASE_URL", 
-        f"sqlite:///{_DB_FILE}"
+        "mysql+pymysql://titan_user:titan_pass_2026@127.0.0.1:3306/titan_silicon_db"
     )
     REDIS_URL: str = os.getenv("REDIS_URL", "redis://localhost:6379/0")
     

@@ -14,7 +14,7 @@
     ],
     "last_crawled_at": "2026-12-02 12:48:02",
     "total_brands": 406,
-    "total_categories": 4,
+    "total_categories": 7,
     "total_products": 17542
   },
   "brands": [
@@ -2051,24 +2051,32 @@
   ],
   "categories": [
     {
-      "slug": "smartphones",
-      "name": "Điện thoại",
-      "description": "Các listing điện thoại được quan sát trên Shopee."
-    },
-    {
-      "slug": "laptops",
-      "name": "Máy tính xách tay",
-      "description": "Các listing laptop được quan sát trên Shopee."
-    },
-    {
-      "slug": "pc-components",
-      "name": "Linh kiện và máy tính AI",
-      "description": "GPU, Jetson và kit phát triển được quan sát trên Shopee."
+      "slug": "accessories",
+      "name": "Phụ kiện"
     },
     {
       "slug": "audio",
-      "name": "Âm thanh",
-      "description": "Tai nghe và thiết bị âm thanh được quan sát trên Shopee."
+      "name": "Âm thanh"
+    },
+    {
+      "slug": "laptops",
+      "name": "Máy tính xách tay"
+    },
+    {
+      "slug": "monitors",
+      "name": "Màn hình"
+    },
+    {
+      "slug": "pc-components",
+      "name": "Linh kiện và máy tính AI"
+    },
+    {
+      "slug": "smartphones",
+      "name": "Điện thoại"
+    },
+    {
+      "slug": "tablets",
+      "name": "Máy tính bảng"
     }
   ],
   "products": [
