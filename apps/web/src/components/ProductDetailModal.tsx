@@ -249,7 +249,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                     onAddToCart(product, quantity);
                     onClose();
                   }}
-                  disabled={product.stock <= 0}
+                  disabled={product.stock <= 0 || product.business_status === 'DISCONTINUED'}
                   className="flex-1 py-3 px-6 bg-gray-950 hover:bg-black text-white text-xs font-semibold rounded-lg transition"
                 >
                   Thêm vào giỏ hàng • {formatCurrency(product.price * quantity)}

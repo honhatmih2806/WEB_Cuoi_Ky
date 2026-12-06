@@ -140,13 +140,14 @@ export async function submitCheckout(payload: {
   voucher_code?: string;
   notes?: string;
   items: { product_id: string; quantity: number }[];
+  store_id?: string;
 }): Promise<{ success: boolean; data?: Order; error?: string }> {
   try {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 3000);
     const res = await fetch(`${API_BASE_URL}/orders/checkout`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(typeof window !== 'undefined' && localStorage.getItem('utetech_auth') ? { Authorization: `Bearer ${JSON.parse(localStorage.getItem('utetech_auth')!).access_token}` } : {}) },
       body: JSON.stringify(payload),
       signal: controller.signal,
     });
@@ -352,6 +353,16 @@ export async function loginUser(email: string, password: string): Promise<AuthUs
   const json = await res.json();
   if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Đăng nhập thất bại');
   return json.data;
+}
+
+export async function registerUser(email: string, password: string, full_name: string, phone?: string) {
+  const res = await fetch(`${API_BASE_URL}/auth/register`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password, full_name, phone }) });
+  const json = await res.json(); if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Đăng ký thất bại'); return json.data;
+}
+
+export async function verifyOtp(email: string, otp_code: string): Promise<AuthUser> {
+  const res = await fetch(`${API_BASE_URL}/auth/verify-otp`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, otp_code }) });
+  const json = await res.json(); if (!res.ok || !json.success) throw new Error(json?.error?.message || 'OTP không hợp lệ'); return json.data;
 }
 
 export async function adminLogin(username: string, password: string): Promise<{ access_token: string; username: string }> {

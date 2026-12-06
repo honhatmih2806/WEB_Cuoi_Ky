@@ -53,6 +53,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
       voucher_code: voucherCode || undefined,
       notes: formData.notes,
       items: items.map((i) => ({ product_id: i.product.id, quantity: i.quantity })),
+      store_id: typeof window !== 'undefined' ? localStorage.getItem('utetech_store_id') || undefined : undefined,
     };
 
     const res = await submitCheckout(payload);

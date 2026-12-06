@@ -1,3 +1,6 @@
+(.venv) PS C:\Hk1_Dot1\Web\Cuoi_Ky\Cuoi_Ky> .\crawl_monitors.bat
+(.venv) PS C:\Hk1_Dot1\Web\Cuoi_Ky\Cuoi_Ky> .\crawl_monitors.bat
+(.venv) PS C:\Hk1_Dot1\Web\Cuoi_Ky\Cuoi_Ky> 
 @echo off
 setlocal
 chcp 65001 >nul

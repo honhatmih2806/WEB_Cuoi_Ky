@@ -14,7 +14,7 @@ import { CheckoutModal } from '../components/CheckoutModal';
 import { OrderTrackingModal } from '../components/OrderTrackingModal';
 import { SynergyAdvisorModal } from '../components/SynergyAdvisorModal';
 import { Footer } from '../components/Footer';
-import { LoginModal } from '../components/LoginModal';
+import { AuthModal } from '../components/AuthModal';
 
 export default function StoreHomePage() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -147,6 +147,7 @@ export default function StoreHomePage() {
   const handleOpenCheckout = (voucher: string) => {
     setCheckoutVoucher(voucher);
     setIsCartOpen(false);
+    if (!authUser) { setIsLoginOpen(true); return; }
     setIsCheckoutOpen(true);
   };
 
@@ -183,7 +184,7 @@ export default function StoreHomePage() {
         authUser={authUser}
         onLogout={() => { window.localStorage.removeItem('utetech_auth'); setAuthUser(null); showToast('Đã đăng xuất'); }}
       />
-      <LoginModal isOpen={isLoginOpen} onClose={() => setIsLoginOpen(false)} onSuccess={(user) => { window.localStorage.setItem('utetech_auth', JSON.stringify(user)); setAuthUser(user); setIsLoginOpen(false); showToast(`Xin chào ${user.full_name}`); }} />
+      <AuthModal isOpen={isLoginOpen} onClose={() => setIsLoginOpen(false)} onSuccess={(user) => { window.localStorage.setItem('utetech_auth', JSON.stringify(user)); setAuthUser(user); setIsLoginOpen(false); setIsCheckoutOpen(true); showToast(`Xin chào ${user.full_name}`); }} />
 
       <main className="max-w-7xl mx-auto px-4 py-8 flex-1 w-full">
         {/* Editorial Hero Showcase Banner */}

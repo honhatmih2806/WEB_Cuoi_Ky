@@ -16,6 +16,7 @@ export interface Review {
 }
 
 export interface Product {
+  business_status?: 'ACTIVE' | 'PAUSED' | 'DISCONTINUED';
   id: string;
   title: string;
   slug: string;

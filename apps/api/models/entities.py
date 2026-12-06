@@ -1,7 +1,8 @@
 import uuid
 from datetime import datetime
 from sqlalchemy import (
-    Column, String, Text, Boolean, Integer, BigInteger, Float, DateTime, ForeignKey, JSON
+    Column, String, Text, Boolean, Integer, BigInteger, Float, DateTime, ForeignKey, JSON,
+    UniqueConstraint
 )
 from sqlalchemy.orm import relationship
 from core.database import Base
@@ -15,11 +16,30 @@ class User(Base):
 
     id = Column(String(36), primary_key=True, default=generate_uuid)
     email = Column(String(255), unique=True, nullable=False, index=True)
+    username = Column(String(100), unique=True, nullable=True, index=True)
     hashed_password = Column(String(255), nullable=False)
     full_name = Column(String(150), nullable=False)
+    phone = Column(String(30), nullable=True)
     role = Column(String(20), nullable=False, default="USER", index=True)
+    store_id = Column(String(36), ForeignKey("stores.id", ondelete="SET NULL"), nullable=True)
+    is_verified = Column(Boolean, nullable=False, default=False)
+    otp_code = Column(String(6), nullable=True)
+    otp_expires_at = Column(DateTime, nullable=True)
     is_active = Column(Boolean, nullable=False, default=True)
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    store = relationship("Store", back_populates="users", foreign_keys=[store_id])
+
+class Store(Base):
+    __tablename__ = "stores"
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    code = Column(String(30), unique=True, nullable=False, index=True)
+    name = Column(String(150), nullable=False)
+    address = Column(Text, nullable=False, default="")
+    phone = Column(String(30), nullable=True)
+    is_active = Column(Boolean, nullable=False, default=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    users = relationship("User", back_populates="store", foreign_keys="User.store_id")
+    inventories = relationship("StoreInventory", back_populates="store", cascade="all, delete-orphan")
 
 class Brand(Base):
     __tablename__ = "brands"
@@ -77,6 +97,7 @@ class Product(Base):
     source_type = Column(String(50), nullable=True)
     source_note = Column(Text, nullable=True)
     availability = Column(String(30), nullable=True)
+    business_status = Column(String(20), nullable=False, default="ACTIVE", index=True)
     observed_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 
@@ -118,6 +139,8 @@ class Order(Base):
 
     id = Column(String(36), primary_key=True, default=generate_uuid)
     order_code = Column(String(50), unique=True, nullable=False, index=True)
+    user_id = Column(String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    store_id = Column(String(36), ForeignKey("stores.id", ondelete="SET NULL"), nullable=True, index=True)
     customer_name = Column(String(150), nullable=False)
     customer_email = Column(String(255), nullable=False)
     customer_phone = Column(String(30), nullable=False)
@@ -131,9 +154,61 @@ class Order(Base):
     final_amount = Column(BigInteger, nullable=False)
     voucher_code = Column(String(50), nullable=True)
     notes = Column(Text, nullable=True)
+    order_otp = Column(String(6), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 
     items = relationship("OrderItem", back_populates="order", cascade="all, delete-orphan")
+    user = relationship("User", foreign_keys=[user_id])
+    store = relationship("Store", foreign_keys=[store_id])
+
+class StoreInventory(Base):
+    __tablename__ = "store_inventories"
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    store_id = Column(String(36), ForeignKey("stores.id", ondelete="CASCADE"), nullable=False)
+    product_id = Column(String(36), ForeignKey("products.id", ondelete="CASCADE"), nullable=False)
+    stock = Column(Integer, nullable=False, default=0)
+    business_status = Column(String(20), nullable=False, default="ACTIVE", index=True)
+    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+    store = relationship("Store", back_populates="inventories")
+    product = relationship("Product")
+    __table_args__ = (UniqueConstraint("store_id", "product_id", name="uq_store_product_inventory"),)
+
+class ImportBatch(Base):
+    __tablename__ = "import_batches"
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    batch_code = Column(String(60), unique=True, nullable=False, index=True)
+    source_name = Column(String(255), nullable=False)
+    total_items = Column(Integer, nullable=False, default=0)
+    category_summary = Column(JSON, nullable=False, default=dict)
+    status = Column(String(30), nullable=False, default="COMPLETED")
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    items = relationship("ImportItem", back_populates="batch", cascade="all, delete-orphan")
+
+class ImportItem(Base):
+    __tablename__ = "import_items"
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    batch_id = Column(String(36), ForeignKey("import_batches.id", ondelete="CASCADE"), nullable=False)
+    product_id = Column(String(36), ForeignKey("products.id", ondelete="SET NULL"), nullable=True)
+    sku = Column(String(64), nullable=False, index=True)
+    product_title = Column(String(512), nullable=False)
+    category_name = Column(String(150), nullable=True)
+    previous_price = Column(BigInteger, nullable=True)
+    new_price = Column(BigInteger, nullable=False)
+    price_diff = Column(Float, nullable=True)
+    price_diff_percent = Column(Float, nullable=True)
+    quantity_added = Column(Integer, nullable=False, default=0)
+    batch = relationship("ImportBatch", back_populates="items")
+
+class RestockRequest(Base):
+    __tablename__ = "restock_requests"
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    store_id = Column(String(36), ForeignKey("stores.id", ondelete="CASCADE"), nullable=False)
+    manager_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    product_id = Column(String(36), ForeignKey("products.id", ondelete="CASCADE"), nullable=False)
+    requested_qty = Column(Integer, nullable=False)
+    status = Column(String(20), nullable=False, default="PENDING", index=True)
+    note = Column(Text, nullable=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
 
 
 class OrderItem(Base):
