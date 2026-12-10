@@ -26,6 +26,13 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   const [loading, setLoading] = useState<boolean>(false);
 
   useEffect(() => {
+    let cancelled = false;
+    if (!initialProduct) {
+      setProduct(null);
+      setIsSpecsOpen(false);
+      setLoading(false);
+      return;
+    }
     if (initialProduct) {
       setProduct(initialProduct);
       setActiveImage(initialProduct.thumbnail);
@@ -33,14 +40,24 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
       setIsSpecsOpen(false);
       if (typeof window !== 'undefined') {
         const url = new URL(window.location.href);
-        url.searchParams.set('product', initialProduct.slug);
-        url.searchParams.delete('layer');
-        window.history.pushState({ product: initialProduct.slug }, '', url);
+        if (url.searchParams.get('product') !== initialProduct.slug) {
+          url.searchParams.set('product', initialProduct.slug);
+          url.searchParams.delete('layer');
+          window.history.pushState({ ...window.history.state, uteProductLayer: true }, '', url);
+        } else if (!window.history.state?.uteProductLayer) {
+          const catalogUrl = new URL(url);
+          catalogUrl.searchParams.delete('product');
+          catalogUrl.searchParams.delete('layer');
+          window.history.replaceState({ ...window.history.state, uteProductLayer: false }, '', catalogUrl);
+          window.history.pushState({ ...window.history.state, uteProductLayer: true }, '', url);
+        }
+        setIsSpecsOpen(url.searchParams.get('layer') === 'specs');
       }
 
       if (!initialProduct.specifications || initialProduct.specifications.length === 0) {
         setLoading(true);
         fetchProductBySlug(initialProduct.slug).then((fullData) => {
+          if (cancelled) return;
           if (fullData) {
             setProduct(fullData);
             if (fullData.thumbnail) setActiveImage(fullData.thumbnail);
@@ -49,16 +66,16 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
         });
       }
     }
+    return () => { cancelled = true; };
   }, [initialProduct]);
 
   useEffect(() => {
     if (!initialProduct || typeof window === 'undefined') return;
     const onPopState = () => {
       const url = new URL(window.location.href);
-      if (url.searchParams.get('layer') === 'specs') {
-        setIsSpecsOpen(true);
-      } else if (!url.searchParams.get('product')) {
-        setIsSpecsOpen(false);
+      setIsSpecsOpen(url.searchParams.get('layer') === 'specs');
+      if (!url.searchParams.get('product')) {
+        setProduct(null);
         onClose();
       }
     };
@@ -68,7 +85,16 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
 
   const closeProductLayer = () => {
     if (typeof window !== 'undefined') {
-      window.history.back();
+      if (window.history.state?.uteProductLayer) {
+        window.history.back();
+      } else {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('product');
+        url.searchParams.delete('layer');
+        window.history.replaceState(window.history.state, '', url);
+        setProduct(null);
+        onClose();
+      }
       return;
     }
     onClose();
@@ -80,18 +106,18 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
       const url = new URL(window.location.href);
       url.searchParams.set('product', product.slug);
       url.searchParams.set('layer', 'specs');
-      window.history.pushState({ product: product.slug, layer: 'specs' }, '', url);
+      window.history.pushState({ ...window.history.state, uteProductLayer: true }, '', url);
     }
   };
 
   const closeSpecsLayer = () => {
     setIsSpecsOpen(false);
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && new URL(window.location.href).searchParams.get('layer') === 'specs') {
       window.history.back();
     }
   };
 
-  if (!product) return null;
+  if (!initialProduct || !product) return null;
 
   // Group specifications by spec_group
   const groupedSpecs: Record<string, { key: string; value: string }[]> = {};
@@ -247,9 +273,9 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                 <button
                   onClick={() => {
                     onAddToCart(product, quantity);
-                    onClose();
+                    closeProductLayer();
                   }}
-                  disabled={product.stock <= 0}
+                  disabled={product.stock <= 0 || product.business_status === 'DISCONTINUED'}
                   className="flex-1 py-3 px-6 bg-gray-950 hover:bg-black text-white text-xs font-semibold rounded-lg transition"
                 >
                   Thêm vào giỏ hàng • {formatCurrency(product.price * quantity)}

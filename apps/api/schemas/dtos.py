@@ -5,10 +5,15 @@ class RegisterRequest(BaseModel):
     email: EmailStr
     password: str = Field(..., min_length=8)
     full_name: str = Field(..., min_length=2, max_length=150)
+    phone: Optional[str] = None
 
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str = Field(..., min_length=1)
+
+class VerifyOtpRequest(BaseModel):
+    email: EmailStr
+    otp_code: str = Field(..., min_length=6, max_length=6)
 
 class TokenResponse(BaseModel):
     access_token: str
@@ -17,6 +22,9 @@ class TokenResponse(BaseModel):
     email: EmailStr
     full_name: str
     role: str
+    store_id: Optional[str] = None
+    requires_verification: bool = False
+    dev_otp: Optional[str] = None
 
 # Base & Reference Schemas
 class BrandDTO(BaseModel):
@@ -86,6 +94,7 @@ class ProductListItemDTO(BaseModel):
     source_type: Optional[str] = None
     source_note: Optional[str] = None
     availability: Optional[str] = None
+    business_status: str = "ACTIVE"
     observed_at: Optional[str] = None
 
     class Config:
@@ -115,6 +124,7 @@ class CheckoutInput(BaseModel):
     voucher_code: Optional[str] = None
     notes: Optional[str] = None
     items: List[CartItemInput] = Field(..., min_items=1)
+    store_id: Optional[str] = None
 
 class OrderItemDTO(BaseModel):
     id: str

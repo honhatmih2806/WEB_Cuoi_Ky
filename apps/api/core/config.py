@@ -18,10 +18,10 @@ class Settings(BaseSettings):
     VERSION: str = "1.0.0"
     API_V1_STR: str = "/api/v1"
     
-    # Database: MySQL is the default deployment database. Override DATABASE_URL for another engine.
+    # Database: Local SQLite default (override DATABASE_URL in .env for MySQL/PostgreSQL)
     DATABASE_URL: str = os.getenv(
         "DATABASE_URL", 
-        "mysql+pymysql://titan_user:titan_pass_2026@127.0.0.1:3306/titan_silicon_db"
+        f"sqlite:///{_DB_FILE}"
     )
     REDIS_URL: str = os.getenv("REDIS_URL", "redis://localhost:6379/0")
     
@@ -29,9 +29,15 @@ class Settings(BaseSettings):
     JWT_SECRET: str = os.getenv("JWT_SECRET", "utetechstore-super-secret-key-2026")
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
+    SMTP_HOST: str = os.getenv("SMTP_HOST", "")
+    SMTP_PORT: int = int(os.getenv("SMTP_PORT", "587"))
+    SMTP_USER: str = os.getenv("SMTP_USER", "")
+    SMTP_PASSWORD: str = os.getenv("SMTP_PASSWORD", "")
+    SMTP_FROM: str = os.getenv("SMTP_FROM", "")
+    SMTP_TLS: bool = os.getenv("SMTP_TLS", "true").lower() == "true"
 
     class Config:
-        env_file = ".env"
+        env_file = str(REPO_ROOT / ".env")
         extra = "allow"
 
 settings = Settings()

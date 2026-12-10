@@ -140,13 +140,14 @@ export async function submitCheckout(payload: {
   voucher_code?: string;
   notes?: string;
   items: { product_id: string; quantity: number }[];
+  store_id?: string;
 }): Promise<{ success: boolean; data?: Order; error?: string }> {
   try {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 3000);
     const res = await fetch(`${API_BASE_URL}/orders/checkout`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(typeof window !== 'undefined' && localStorage.getItem('utetech_auth') ? { Authorization: `Bearer ${JSON.parse(localStorage.getItem('utetech_auth')!).access_token}` } : {}) },
       body: JSON.stringify(payload),
       signal: controller.signal,
     });
@@ -158,52 +159,7 @@ export async function submitCheckout(payload: {
     }
     return { success: true, data: json.data };
   } catch (err: any) {
-    // Generate verified client-side fallback order
-    const randomSuffix = Math.floor(10000 + Math.random() * 90000);
-    const orderCode = `ORD-2026-${randomSuffix}`;
-    const matchedProducts = payload.items.map((it) => {
-      const p = SNAPSHOT_PRODUCTS.find((fp) => fp.id === it.product_id) || SNAPSHOT_PRODUCTS[0];
-      return {
-        id: `oi-${Math.random()}`,
-        product_id: p.id,
-        product_title: p.title,
-        product_sku: p.sku,
-        unit_price: p.price,
-        quantity: it.quantity,
-        subtotal: p.price * it.quantity,
-      };
-    });
-
-    const totalAmount = matchedProducts.reduce((sum, item) => sum + item.subtotal, 0);
-    let discount = 0;
-    if (payload.voucher_code === 'TITANVIP') discount = Math.round(totalAmount * 0.05);
-    else if (payload.voucher_code === 'LUXURY') discount = Math.round(totalAmount * 0.10);
-
-    const fallbackOrder: Order = {
-      id: `ord-${randomSuffix}`,
-      order_code: orderCode,
-      customer_name: payload.customer_name,
-      customer_email: payload.customer_email,
-      customer_phone: payload.customer_phone,
-      shipping_address: payload.shipping_address,
-      payment_method: payload.payment_method,
-      order_status: 'PROCESSING',
-      total_amount: totalAmount,
-      discount_amount: discount,
-      final_amount: Math.max(0, totalAmount - discount),
-      voucher_code: payload.voucher_code,
-      notes: payload.notes,
-      created_at: new Date().toLocaleString('vi-VN'),
-      items: matchedProducts,
-    };
-
-    try {
-      if (typeof window !== 'undefined') {
-        localStorage.setItem(`order_${orderCode}`, JSON.stringify(fallbackOrder));
-      }
-    } catch {}
-
-    return { success: true, data: fallbackOrder };
+    return { success: false, error: err.message || 'Chưa nhận được xác nhận từ máy chủ. Hãy tra cứu đơn trước khi thử lại.' };
   }
 }
 
@@ -223,39 +179,7 @@ export async function trackOrder(orderCode: string): Promise<{ success: boolean;
     }
     return { success: true, data: json.data };
   } catch (err: any) {
-    if (typeof window !== 'undefined') {
-      const stored = localStorage.getItem(`order_${orderCode}`);
-      if (stored) {
-        return { success: true, data: JSON.parse(stored) };
-      }
-    }
-
-    // Default mock response for demonstration
-    const sampleOrder: Order = {
-      id: 'ord-sample',
-      order_code: orderCode,
-      customer_name: 'Nguyễn Văn Hùng',
-      customer_email: 'hung.nguyen@techstore.vn',
-      customer_phone: '0988776655',
-      shipping_address: 'Toà nhà Bitexco, 2 Hải Triều, P. Bến Nghé, Quận 1, TP. Hồ Chí Minh',
-      payment_method: 'Chuyển Khoản VietQR',
-      order_status: 'PROCESSING',
-      total_amount: 89990000,
-      discount_amount: 4499500,
-      final_amount: 85490500,
-      created_at: new Date().toLocaleDateString('vi-VN'),
-      items: [
-        {
-          id: 'item-1',
-          product_title: 'Apple MacBook Pro 16" M4 Max 48GB Space Black',
-          product_sku: 'APL-MBP16-M4MAX-48G',
-          unit_price: 89990000,
-          quantity: 1,
-          subtotal: 89990000,
-        },
-      ],
-    };
-    return { success: true, data: sampleOrder };
+    return { success: false, error: err.message || 'Không thể tra cứu đơn hàng.' };
   }
 }
 
@@ -340,7 +264,7 @@ export interface AuthUser {
   user_id: string;
   email: string;
   full_name: string;
-  role: 'SUPERADMIN' | 'ADMIN' | 'USER';
+  role: 'SUPERADMIN' | 'ADMIN' | 'MANAGER' | 'USER';
 }
 
 export async function loginUser(email: string, password: string): Promise<AuthUser> {
@@ -352,6 +276,16 @@ export async function loginUser(email: string, password: string): Promise<AuthUs
   const json = await res.json();
   if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Đăng nhập thất bại');
   return json.data;
+}
+
+export async function registerUser(email: string, password: string, full_name: string, phone?: string) {
+  const res = await fetch(`${API_BASE_URL}/auth/register`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password, full_name, phone }) });
+  const json = await res.json(); if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Đăng ký thất bại'); return json.data;
+}
+
+export async function verifyOtp(email: string, otp_code: string): Promise<AuthUser> {
+  const res = await fetch(`${API_BASE_URL}/auth/verify-otp`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, otp_code }) });
+  const json = await res.json(); if (!res.ok || !json.success) throw new Error(json?.error?.message || 'OTP không hợp lệ'); return json.data;
 }
 
 export async function adminLogin(username: string, password: string): Promise<{ access_token: string; username: string }> {

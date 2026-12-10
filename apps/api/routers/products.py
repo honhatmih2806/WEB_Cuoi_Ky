@@ -43,6 +43,7 @@ def format_product_list_item(p: Product) -> ProductListItemDTO:
         source_note=p.source_note,
         availability=p.availability,
         observed_at=p.observed_at.isoformat() if p.observed_at else None,
+        business_status=p.business_status,
     )
 
 @router.get("", response_model=ApiResponse[List[ProductListItemDTO]])
@@ -174,5 +175,6 @@ def get_product_by_slug(slug: str, db: Session = Depends(get_db)):
         source_note=p.source_note,
         availability=p.availability,
         observed_at=p.observed_at.isoformat() if p.observed_at else None,
+        business_status=p.business_status,
     )
     return ApiResponse.ok(data=detail)

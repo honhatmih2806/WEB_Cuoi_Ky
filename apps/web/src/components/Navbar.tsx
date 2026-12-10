@@ -62,7 +62,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
           <div className="flex items-center gap-4 text-[11px]">
             <a
-              href="/admin"
+              href={authUser?.role === 'MANAGER' ? '/manager' : '/admin'}
               className="text-gray-900 hover:text-black transition font-semibold"
             >
               Quản lý Kho &amp; Đơn hàng
@@ -129,7 +129,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               {authUser.full_name} · {authUser.role}
             </button>
           ) : (
-            <button onClick={onOpenLogin} className="rounded-lg border border-gray-300 px-3.5 py-2 text-xs font-semibold text-gray-800 hover:border-gray-950 hover:bg-gray-50">Đăng nhập</button>
+            <button onClick={onOpenLogin} className="rounded-lg border border-gray-300 px-3.5 py-2 text-xs font-semibold text-gray-800 hover:border-gray-950 hover:bg-gray-50">Đăng nhập / Đăng ký</button>
           )}
           <button
             onClick={onOpenAdvisor}

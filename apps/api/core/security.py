@@ -1,36 +1,39 @@
 from datetime import datetime, timedelta
 from jose import jwt, JWTError
 from passlib.context import CryptContext
+from fastapi import Depends, Header
+from sqlalchemy.orm import Session
 from core.config import settings
 from core.exceptions import AppException
+from core.database import get_db
+from models.entities import User
 
 ROLE_USER = "USER"
 ROLE_ADMIN = "ADMIN"
 ROLE_SUPERADMIN = "SUPERADMIN"
+ROLE_MANAGER = "MANAGER"
 ADMIN_ROLES = {ROLE_ADMIN, ROLE_SUPERADMIN}
-
-# PBKDF2 is available in the base Python/passlib install used by local and CI.
-# This avoids making authentication depend on a native bcrypt wheel.
 pwd_context = CryptContext(schemes=["pbkdf2_sha256"], deprecated="auto")
 
-def verify_password(plain_password: str, hashed_password: str) -> bool:
-    return pwd_context.verify(plain_password, hashed_password)
-
-def get_password_hash(password: str) -> str:
-    return pwd_context.hash(password)
-
+def verify_password(plain_password: str, hashed_password: str) -> bool: return pwd_context.verify(plain_password, hashed_password)
+def get_password_hash(password: str) -> str: return pwd_context.hash(password)
 def create_access_token(data: dict, expires_delta: timedelta | None = None) -> str:
-    to_encode = data.copy()
-    if expires_delta:
-        expire = datetime.utcnow() + expires_delta
-    else:
-        expire = datetime.utcnow() + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
-    to_encode.update({"exp": expire})
-    return jwt.encode(to_encode, settings.JWT_SECRET, algorithm=settings.JWT_ALGORITHM)
-
+    payload = data.copy(); payload["exp"] = datetime.utcnow() + (expires_delta or timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES))
+    return jwt.encode(payload, settings.JWT_SECRET, algorithm=settings.JWT_ALGORITHM)
 def decode_access_token(token: str) -> dict:
-    try:
-        payload = jwt.decode(token, settings.JWT_SECRET, algorithms=[settings.JWT_ALGORITHM])
-        return payload
-    except JWTError:
-        raise AppException(code="ERR_AUTH_001", message="Token không hợp lệ hoặc đã hết hạn", status_code=401)
+    try: return jwt.decode(token, settings.JWT_SECRET, algorithms=[settings.JWT_ALGORITHM])
+    except JWTError: raise AppException(code="ERR_AUTH_001", message="Token không hợp lệ hoặc đã hết hạn", status_code=401)
+def current_user(authorization: str | None = Header(default=None), db: Session = Depends(get_db)) -> User:
+    if not authorization or not authorization.startswith("Bearer "): raise AppException(code="ERR_AUTH_001", message="Vui lòng đăng nhập", status_code=401)
+    user = db.query(User).filter(User.id == decode_access_token(authorization[7:].strip()).get("sub")).first()
+    if not user or not user.is_active: raise AppException(code="ERR_AUTH_005", message="Tài khoản không còn hoạt động", status_code=403)
+    return user
+def require_user(user: User = Depends(current_user)) -> User:
+    if user.role not in {ROLE_USER, ROLE_MANAGER, *ADMIN_ROLES}: raise AppException(code="ERR_AUTH_003", message="Không có quyền truy cập", status_code=403)
+    return user
+def require_manager(user: User = Depends(current_user)) -> User:
+    if user.role not in {ROLE_MANAGER, *ADMIN_ROLES}: raise AppException(code="ERR_AUTH_003", message="Chỉ Manager hoặc Admin được phép", status_code=403)
+    return user
+def require_admin(user: User = Depends(current_user)) -> User:
+    if user.role not in ADMIN_ROLES: raise AppException(code="ERR_AUTH_003", message="Chỉ Admin được phép", status_code=403)
+    return user

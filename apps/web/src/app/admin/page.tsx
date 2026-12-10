@@ -14,6 +14,8 @@ import {
 } from '../../services/api';
 import { formatCurrency } from '../../components/ProductCard';
 
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
+
 interface LowStockItem {
   id: string;
   sku: string;
@@ -65,11 +67,19 @@ interface AdminOrder {
 
 export default function AdminWarehousePage() {
   const [token, setToken] = useState<string>('');
-  const [username, setUsername] = useState<string>('admin');
+  const [username, setUsername] = useState<string>('admin@utetechstore.com');
   const [password, setPassword] = useState<string>('');
   const [loginError, setLoginError] = useState<string>('');
-  const [activeTab, setActiveTab] = useState<'overview' | 'warehouse' | 'orders' | 'crawler'>('overview');
+  const [activeTab, setActiveTab] = useState<
+    'overview' | 'warehouse' | 'orders' | 'crawler' | 'stores' | 'imports' | 'restocks'
+  >('overview');
   const [crawlStatus, setCrawlStatus] = useState<any>(null);
+  const [stores, setStores] = useState<any[]>([]);
+  const [newStore, setNewStore] = useState({ code: '', name: '', address: '', phone: '', is_active: true });
+  const [imports, setImports] = useState<any[]>([]);
+  const [selectedBatchId, setSelectedBatchId] = useState<string>('');
+  const [importItems, setImportItems] = useState<any[]>([]);
+  const [restocks, setRestocks] = useState<any[]>([]);
 
   // Data states
   const [dashboard, setDashboard] = useState<any>(null);
@@ -105,20 +115,40 @@ export default function AdminWarehousePage() {
 
   useEffect(() => {
     const saved = localStorage.getItem('utetech_admin_token');
-    if (saved) setToken(saved);
+    if (saved) {
+      setToken(saved);
+      return;
+    }
+    const unified = localStorage.getItem('utetech_auth');
+    if (unified) {
+      try {
+        const parsed = JSON.parse(unified);
+        if (parsed.role === 'ADMIN' && parsed.access_token) {
+          localStorage.setItem('utetech_admin_token', parsed.access_token);
+          setToken(parsed.access_token);
+        }
+      } catch {}
+    }
   }, []);
 
   const loadAll = async (authToken: string, q = searchQuery, s = sortBy) => {
     setLoading(true);
     try {
-      const [dashData, whData, ordData] = await Promise.all([
+      const headers = { Authorization: `Bearer ${authToken}` };
+      const [dashData, whData, ordData, storeData, importData, restockData] = await Promise.all([
         fetchAdminDashboard(authToken),
         fetchAdminWarehouse(authToken, q, s),
         fetchAdminOrders(authToken),
+        fetch(`${API_BASE}/admin/stores`, { headers }).then((r) => (r.ok ? r.json() : null)).then((j) => j?.data ?? j ?? []).catch(() => []),
+        fetch(`${API_BASE}/admin/imports`, { headers }).then((r) => (r.ok ? r.json() : null)).then((j) => j?.data ?? j ?? []).catch(() => []),
+        fetch(`${API_BASE}/admin/restock-requests`, { headers }).then((r) => (r.ok ? r.json() : null)).then((j) => j?.data ?? j ?? []).catch(() => []),
       ]);
       setDashboard(dashData);
       setWarehouse(whData);
       setOrders(ordData);
+      setStores(Array.isArray(storeData) ? storeData : []);
+      setImports(Array.isArray(importData) ? importData : []);
+      setRestocks(Array.isArray(restockData) ? restockData : []);
 
       const initialEdits: Record<string, { stock: number; price: number }> = {};
       whData.forEach((item: WarehouseItem) => {
@@ -154,11 +184,92 @@ export default function AdminWarehousePage() {
     e.preventDefault();
     setLoginError('');
     try {
-      const res = await adminLogin(username, password);
-      localStorage.setItem('utetech_admin_token', res.access_token);
-      setToken(res.access_token);
+      const res = await fetch(`${API_BASE}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: username.trim(), password }),
+      });
+      const raw = await res.json();
+      const data = raw?.data ?? raw;
+      if (!res.ok || raw?.success === false) {
+        throw new Error(raw?.error?.message || raw?.detail || 'Sai thông tin đăng nhập');
+      }
+      if (data.role !== 'ADMIN') throw new Error('Tài khoản này không có quyền Admin');
+      localStorage.setItem('utetech_admin_token', data.access_token);
+      localStorage.setItem('utetech_auth', JSON.stringify(data));
+      setToken(data.access_token);
     } catch (err: any) {
       setLoginError(err.message || 'Sai thông tin đăng nhập');
+    }
+  };
+
+  const handleCreateStore = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const res = await fetch(`${API_BASE}/admin/stores`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(newStore),
+      });
+      const raw = await res.json();
+      if (!res.ok || raw?.success === false) {
+        throw new Error(raw?.error?.message || raw?.detail || 'Không thể tạo chi nhánh');
+      }
+      setNewStore({ code: '', name: '', address: '', phone: '', is_active: true });
+      notify('Đã thêm chi nhánh mới vào chuỗi');
+      loadAll(token);
+    } catch (err: any) {
+      notify(err.message);
+    }
+  };
+
+  const handleTriggerAutoImport = async () => {
+    try {
+      const res = await fetch(`${API_BASE}/admin/imports/auto`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const raw = await res.json();
+      const data = raw?.data ?? raw;
+      if (!res.ok || raw?.success === false) {
+        throw new Error(raw?.error?.message || raw?.detail || 'Không thể kích hoạt nhập kho tự động');
+      }
+      notify(data?.message || 'Đã kích hoạt nhập kho tự động');
+      loadAll(token);
+    } catch (err: any) {
+      notify(err.message);
+    }
+  };
+
+  const handleSelectBatch = async (batchId: string) => {
+    setSelectedBatchId(batchId);
+    try {
+      const res = await fetch(`${API_BASE}/admin/imports/${batchId}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const raw = await res.json();
+      const items = raw?.data?.items ?? raw?.data ?? raw;
+      setImportItems(Array.isArray(items) ? items : []);
+    } catch {
+      setImportItems([]);
+    }
+  };
+
+  const handleReviewRestock = async (reqId: string, status: 'APPROVED' | 'REJECTED') => {
+    try {
+      const res = await fetch(`${API_BASE}/admin/restock-requests/${reqId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ status }),
+      });
+      const raw = await res.json();
+      if (!res.ok || raw?.success === false) {
+        throw new Error(raw?.error?.message || raw?.detail || 'Lỗi duyệt yêu cầu');
+      }
+      notify(`Đã cập nhật yêu cầu thành ${status}`);
+      loadAll(token);
+    } catch (err: any) {
+      notify(err.message);
     }
   };
 
@@ -250,9 +361,9 @@ export default function AdminWarehousePage() {
 
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">Tài khoản</label>
+              <label className="block text-xs font-semibold text-gray-700 mb-1">Email Quản Trị</label>
               <input
-                type="text"
+                type="email"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 required
@@ -279,7 +390,7 @@ export default function AdminWarehousePage() {
           </form>
 
           <div className="mt-5 pt-4 border-t border-gray-100 text-[11px] text-gray-500">
-            Mặc định: tài khoản <code className="text-gray-900 font-semibold">admin</code> / mật khẩu{' '}
+            Mặc định: <code className="text-gray-900 font-semibold">admin@utetechstore.com</code> / mật khẩu{' '}
             <code className="text-gray-900 font-semibold">utetech2026</code>
           </div>
         </div>
@@ -335,6 +446,9 @@ export default function AdminWarehousePage() {
             { id: 'warehouse', label: `02. Kho Hàng & Nguồn Hàng (${warehouse.length})` },
             { id: 'orders', label: `03. Đơn Hàng Khách Đặt (${orders.length})` },
             { id: 'crawler', label: '04. Tiến Độ Cào Dữ Liệu (Live)' },
+            { id: 'stores', label: `05. Chuỗi Cửa Hàng (${stores.length})` },
+            { id: 'imports', label: `06. Lịch Sử Nhập Kho (${imports.length})` },
+            { id: 'restocks', label: `07. Duyệt Nhập Hàng (${restocks.filter((r) => r.status === 'PENDING').length})` },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -736,6 +850,259 @@ export default function AdminWarehousePage() {
                 </div>
               </div>
             )}
+          </div>
+        )}
+
+        {/* TAB 5: STORES CHAIN */}
+        {activeTab === 'stores' && (
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {stores.map((st) => (
+                <div key={st.id} className="bg-white border border-gray-200 rounded-xl p-5">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-[11px] font-mono px-2 py-0.5 bg-gray-100 rounded text-gray-700">
+                      {st.code}
+                    </span>
+                    <span
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded ${
+                        st.is_active ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-500'
+                      }`}
+                    >
+                      {st.is_active ? 'HOẠT ĐỘNG' : 'TẠM ĐÓNG'}
+                    </span>
+                  </div>
+                  <h3 className="text-sm font-bold text-gray-950">{st.name}</h3>
+                  <p className="text-xs text-gray-500 mt-1">{st.address}</p>
+                  <p className="text-xs text-gray-500">{st.phone}</p>
+                  <div className="mt-4 pt-3 border-t border-gray-100 flex justify-between text-xs">
+                    <div>
+                      <span className="text-gray-500 block">Tổng đơn hàng</span>
+                      <span className="font-bold text-gray-950">{st.total_orders} đơn</span>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-gray-500 block">Doanh thu</span>
+                      <span className="font-bold text-gray-950">{formatCurrency(st.total_revenue)}</span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="bg-white border border-gray-200 rounded-xl p-5">
+              <h3 className="text-sm font-bold text-gray-950 mb-4">Thêm Chi Nhánh Mới</h3>
+              <form onSubmit={handleCreateStore} className="grid grid-cols-1 md:grid-cols-5 gap-3 text-xs">
+                <input
+                  type="text"
+                  required
+                  placeholder="Mã (VD: CN-DN)"
+                  value={newStore.code}
+                  onChange={(e) => setNewStore({ ...newStore, code: e.target.value })}
+                  className="px-3 py-2 border border-gray-300 rounded-lg"
+                />
+                <input
+                  type="text"
+                  required
+                  placeholder="Tên chi nhánh"
+                  value={newStore.name}
+                  onChange={(e) => setNewStore({ ...newStore, name: e.target.value })}
+                  className="px-3 py-2 border border-gray-300 rounded-lg"
+                />
+                <input
+                  type="text"
+                  placeholder="Địa chỉ"
+                  value={newStore.address}
+                  onChange={(e) => setNewStore({ ...newStore, address: e.target.value })}
+                  className="px-3 py-2 border border-gray-300 rounded-lg"
+                />
+                <input
+                  type="text"
+                  placeholder="Số điện thoại"
+                  value={newStore.phone}
+                  onChange={(e) => setNewStore({ ...newStore, phone: e.target.value })}
+                  className="px-3 py-2 border border-gray-300 rounded-lg"
+                />
+                <button type="submit" className="px-4 py-2 bg-gray-950 text-white font-semibold rounded-lg">
+                  + Thêm Chi Nhánh
+                </button>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 6: IMPORT HISTORY & PRICE DIFF */}
+        {activeTab === 'imports' && (
+          <div className="space-y-6">
+            <div className="bg-white border border-gray-200 rounded-xl p-5 flex items-center justify-between">
+              <div>
+                <h2 className="text-sm font-bold text-gray-950">Lịch Sử Nhập Sản Phẩm Về Kho (Auto-Sync Dataset)</h2>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Theo dõi số lượng nhập, nhóm danh mục và chênh lệch giá giữa lần nhập trước và lần nhập sau.
+                </p>
+              </div>
+              <button
+                onClick={handleTriggerAutoImport}
+                className="px-4 py-2 bg-gray-950 text-white text-xs font-semibold rounded-lg hover:bg-gray-800"
+              >
+                Nhập Hàng Tự Động Ngay
+              </button>
+            </div>
+
+            <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-gray-50 text-gray-600 font-semibold border-b border-gray-200">
+                  <tr>
+                    <th className="py-3 px-4">Mã Lô Nhập</th>
+                    <th className="py-3 px-4">Nguồn Dữ Liệu</th>
+                    <th className="py-3 px-4">Số Lượng SP</th>
+                    <th className="py-3 px-4">Cảnh Báo Giá</th>
+                    <th className="py-3 px-4">Trạng Thái</th>
+                    <th className="py-3 px-4 text-right">Chi Tiết</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {imports.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="py-8 text-center text-gray-500">
+                        Chưa có lô nhập kho nào. Nhấn &quot;Nhập Hàng Tự Động Ngay&quot; để đồng bộ từ dataset.
+                      </td>
+                    </tr>
+                  ) : (
+                    imports.map((b) => (
+                      <tr key={b.id} className="hover:bg-gray-50">
+                        <td className="py-3 px-4 font-mono font-semibold">{b.batch_code}</td>
+                        <td className="py-3 px-4">{b.source_name}</td>
+                        <td className="py-3 px-4 font-semibold">{b.total_items}</td>
+                        <td className="py-3 px-4">
+                          <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-800 font-semibold">
+                            {b.alerts || 0} biến động giá
+                          </span>
+                        </td>
+                        <td className="py-3 px-4">{b.status}</td>
+                        <td className="py-3 px-4 text-right">
+                          <button
+                            onClick={() => handleSelectBatch(b.id)}
+                            className="px-3 py-1.5 border border-gray-300 rounded-md hover:bg-gray-100 font-semibold"
+                          >
+                            Xem So Sánh Giá
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {selectedBatchId && (
+              <div className="bg-white border border-gray-200 rounded-xl p-5">
+                <h3 className="text-sm font-bold text-gray-950 mb-3">
+                  Chi Tiết Biến Động Giá Lô Nhập ({importItems.length} sản phẩm)
+                </h3>
+                <div className="overflow-x-auto max-h-96">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-gray-50 text-gray-600 font-semibold border-b border-gray-200">
+                      <tr>
+                        <th className="py-2 px-3">SKU</th>
+                        <th className="py-2 px-3">Sản Phẩm</th>
+                        <th className="py-2 px-3">Giá Nhập Trước</th>
+                        <th className="py-2 px-3">Giá Nhập Sau</th>
+                        <th className="py-2 px-3">Chênh Lệch</th>
+                        <th className="py-2 px-3">Cảnh Báo</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                      {importItems.map((it, idx) => (
+                        <tr key={idx}>
+                          <td className="py-2 px-3 font-mono">{it.sku}</td>
+                          <td className="py-2 px-3 max-w-xs truncate">{it.product_title}</td>
+                          <td className="py-2 px-3">{formatCurrency(it.previous_price)}</td>
+                          <td className="py-2 px-3 font-semibold">{formatCurrency(it.new_price)}</td>
+                          <td
+                            className={`py-2 px-3 font-semibold ${
+                              it.price_diff > 0 ? 'text-red-600' : it.price_diff < 0 ? 'text-green-600' : 'text-gray-500'
+                            }`}
+                          >
+                            {it.price_diff > 0 ? '+' : ''}
+                            {formatCurrency(it.price_diff)} ({it.price_diff_percent}%)
+                          </td>
+                          <td className="py-2 px-3">{it.alert || 'Ổn định'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 7: RESTOCK REQUESTS */}
+        {activeTab === 'restocks' && (
+          <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
+            <div className="p-5 border-b border-gray-200">
+              <h2 className="text-sm font-bold text-gray-950">Yêu Cầu Nhập Hàng Từ Quản Lý Chi Nhánh</h2>
+            </div>
+            <table className="w-full text-left text-xs">
+              <thead className="bg-gray-50 text-gray-600 font-semibold border-b border-gray-200">
+                <tr>
+                  <th className="py-3 px-4">Chi Nhánh (Store ID)</th>
+                  <th className="py-3 px-4">Sản Phẩm (Product ID)</th>
+                  <th className="py-3 px-4">Số Lượng Yêu Cầu</th>
+                  <th className="py-3 px-4">Ghi Chú</th>
+                  <th className="py-3 px-4">Trạng Thái</th>
+                  <th className="py-3 px-4 text-right">Thao Tác</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {restocks.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="py-8 text-center text-gray-500">
+                      Chưa có yêu cầu nhập hàng nào từ quản lý cơ sở.
+                    </td>
+                  </tr>
+                ) : (
+                  restocks.map((rq) => (
+                    <tr key={rq.id} className="hover:bg-gray-50">
+                      <td className="py-3 px-4 font-mono">{rq.store_id}</td>
+                      <td className="py-3 px-4 font-mono">{rq.product_id}</td>
+                      <td className="py-3 px-4 font-bold">{rq.requested_qty}</td>
+                      <td className="py-3 px-4 text-gray-600">{rq.note || '—'}</td>
+                      <td className="py-3 px-4">
+                        <span
+                          className={`px-2 py-0.5 rounded font-semibold ${
+                            rq.status === 'APPROVED'
+                              ? 'bg-green-50 text-green-700'
+                              : rq.status === 'REJECTED'
+                              ? 'bg-red-50 text-red-700'
+                              : 'bg-amber-50 text-amber-800'
+                          }`}
+                        >
+                          {rq.status}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 text-right space-x-2">
+                        {rq.status === 'PENDING' && (
+                          <>
+                            <button
+                              onClick={() => handleReviewRestock(rq.id, 'APPROVED')}
+                              className="px-3 py-1 bg-gray-950 text-white rounded hover:bg-gray-800 font-semibold"
+                            >
+                              Duyệt Nhập
+                            </button>
+                            <button
+                              onClick={() => handleReviewRestock(rq.id, 'REJECTED')}
+                              className="px-3 py-1 border border-gray-300 rounded hover:bg-gray-100 font-semibold"
+                            >
+                              Từ Chối
+                            </button>
+                          </>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
           </div>
         )}
       </main>

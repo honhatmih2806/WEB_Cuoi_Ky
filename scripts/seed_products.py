@@ -18,7 +18,8 @@ DATASET_PATH = PROCESSED_DATASET_PATH if os.path.exists(PROCESSED_DATASET_PATH) 
 sys.path.append(os.path.join(ROOT_DIR, "apps", "api"))
 
 from core.database import SessionLocal, engine, Base
-from models.entities import Brand, Category, Product, ProductSpecification, BundleItem, Review
+from models.entities import Brand, Category, Product, ProductSpecification, BundleItem, Review, Store, StoreInventory, User
+from core.security import get_password_hash
 from sqlalchemy import inspect, text
 
 
@@ -52,10 +53,29 @@ def seed():
         db.query(BundleItem).delete()
         db.query(Review).delete()
         db.query(ProductSpecification).delete()
+        db.query(StoreInventory).delete()
         db.query(Product).delete()
         db.query(Category).delete()
         db.query(Brand).delete()
         db.commit()
+        stores = {}
+        for code, name, address in [("CN-Q1", "UteTechStore Quận 1", "TP. Hồ Chí Minh"), ("CN-THUDUC", "UteTechStore Thủ Đức", "TP. Hồ Chí Minh"), ("CN-HANOI", "UteTechStore Hà Nội", "Hà Nội")]:
+            row = db.query(Store).filter(Store.code == code).first() or Store(code=code, name=name, address=address, is_active=True)
+            db.add(row); db.flush(); stores[code] = row
+        accounts = [("admin", "admin@utetechstore.local", "ADMIN", None, "utetech2026", "Quản trị viên"), ("manager_q1", "manager.q1@utetechstore.local", "MANAGER", stores["CN-Q1"].id, "123456", "Manager Quận 1"), ("manager_td", "manager.td@utetechstore.local", "MANAGER", stores["CN-THUDUC"].id, "123456", "Manager Thủ Đức"), ("khachhang1", "khachhang1@utetechstore.local", "USER", None, "123456", "Khách hàng mẫu")]
+        accounts = [("admin", "admin@utetechstore.com", "ADMIN", None, "utetech2026", "Admin"), ("manager_q1", "manager.q1@utetechstore.com", "MANAGER", stores["CN-Q1"].id, "123456", "Manager Q1"), ("manager_td", "manager.td@utetechstore.com", "MANAGER", stores["CN-THUDUC"].id, "123456", "Manager Thu Duc"), ("khachhang1", "khachhang1@utetechstore.com", "USER", None, "123456", "Khach hang")]
+        for username, email, role, store_id, password, full_name in accounts:
+            user = db.query(User).filter(User.email == email).first() or db.query(User).filter(User.username == username).first() or User(username=username, email=email, hashed_password=get_password_hash(password), full_name=full_name, role=role, store_id=store_id, is_verified=True, is_active=True)
+            user.username = username; user.email = email
+            user.hashed_password = get_password_hash(password); user.role = role; user.full_name = full_name
+            user.store_id = store_id; user.is_verified = True; db.add(user)
+        db.flush()
+        for product in db.query(Product).all():
+            for store in stores.values():
+                inv = db.query(StoreInventory).filter(StoreInventory.store_id == store.id, StoreInventory.product_id == product.id).first()
+                if not inv: db.add(StoreInventory(store_id=store.id, product_id=product.id, stock=max(0, product.stock // 2), business_status="ACTIVE"))
+        db.commit()
+        print("✅ Đã seed 3 chi nhánh, tài khoản mẫu và tồn kho đa chi nhánh.")
 
         # 1. Nạp Brands
         brand_map = {}
@@ -143,6 +163,11 @@ def seed():
                 db.add(s)
 
             created_count += 1
+
+        for product in db.query(Product).all():
+            for store in stores.values():
+                inv = db.query(StoreInventory).filter(StoreInventory.store_id == store.id, StoreInventory.product_id == product.id).first()
+                if not inv: db.add(StoreInventory(store_id=store.id, product_id=product.id, stock=max(0, product.stock // 2), business_status="ACTIVE"))
 
         db.commit()
         print(f"✅ Đã nạp thành công {created_count} sản phẩm từ Dataset vào CSDL!")

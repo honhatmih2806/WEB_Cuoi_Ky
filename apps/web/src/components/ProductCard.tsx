@@ -126,9 +126,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           {/* Action Button */}
           <button
             onClick={() => onAddToCart(product)}
-            disabled={product.stock <= 0}
+            disabled={product.stock <= 0 || product.business_status === 'DISCONTINUED'}
             className={`w-full py-2.5 px-3 rounded-lg text-xs font-semibold transition-colors ${
-              product.stock > 0
+              product.stock > 0 && product.business_status !== 'DISCONTINUED'
                 ? 'bg-gray-950 hover:bg-black text-white'
                 : 'bg-gray-100 text-gray-400 cursor-not-allowed'
             }`}
