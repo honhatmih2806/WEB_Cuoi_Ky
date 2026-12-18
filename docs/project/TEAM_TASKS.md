@@ -184,3 +184,35 @@ Hoàn thiện hệ thống tài khoản và phân quyền theo vai trò, bảo �
 ### Bàn giao
 
 Đăng Khoa tạo branch `feature/rbac-dang-khoa`, ghi rõ các endpoint đã kiểm tra và mở Pull Request về `main`. Không sửa bố cục sản phẩm của Hương ngoài phần cần thiết để tích hợp trạng thái đăng nhập.
+
+## 8. Phân công giai đoạn tiếp theo (Chuỗi Cửa Hàng 4 Cấp Quyền: Admin / Manager / User / Guest)
+
+Sau khi đã hoàn thiện lõi RBAC 4 cấp (`ADMIN`, `MANAGER`, `USER`, `GUEST`), đa chi nhánh (`Store`, `StoreInventory`), lịch sử nhập kho so sánh giá (`ImportBatch`, `ImportItem`), yêu cầu nhập hàng (`RestockRequest`) và gửi OTP Email (`email_service.py`), nhóm tiếp tục chia nhiệm vụ như sau:
+
+### A. Nhiệm vụ của Hương (Frontend UI/UX & Kiểm thử luồng 4 vai trò)
+
+- **Branch đề xuất**: `feature/ui-chain-rbac-huong`
+- **Khu vực phụ trách**:
+  - `apps/web/src/app/page.tsx`, `apps/web/src/components/CartDrawer.tsx`, `apps/web/src/components/CheckoutModal.tsx`, `apps/web/src/components/AuthModal.tsx`
+  - `apps/web/src/app/manager/page.tsx`
+  - `apps/web/src/app/admin/page.tsx`
+- **Công việc cần hoàn thiện**:
+  1. **Luồng Guest → User**: Kiểm thử trực tiếp trên trình duyệt việc Guest bấm "Thêm vào giỏ" giữ nguyên giỏ hàng ở `localStorage`, khi bấm "Thanh toán" tự bật `AuthModal` (đăng nhập hoặc đăng ký + nhập OTP), xong chuyển thẳng sang `CheckoutModal`.
+  2. **Trạng thái sản phẩm & Voucher**: Kiểm tra hiển thị nhãn `Ngừng kinh doanh` (`DISCONTINUED`) ở `ProductCard` & `ProductDetailModal` (khóa nút Mua), kiểm tra sắp xếp sản phẩm và áp dụng mã giảm giá (`UTEVIP`, `LUXURY`, `UTETECHSTORE`) với cả 2 phương thức thanh toán Tiền mặt (COD) và Chuyển khoản (VietQR).
+  3. **Giao diện `/manager`**: Hoàn thiện UX cho bảng tồn kho cơ sở, bộ lọc `ACTIVE / PAUSED / DISCONTINUED`, tab khách hàng chi nhánh (`/api/v1/manager/customers`), và modal gửi Yêu cầu nhập hàng lên Admin; kiểm tra responsive trên desktop/mobile.
+  4. **Giao diện `/admin`**: Kiểm tra trực quan 3 tab chuỗi mới (`05. Chuỗi Cửa Hàng`, `06. Lịch Sử Nhập Kho & So Sánh Giá`, `07. Duyệt Nhập Hàng`), đảm bảo bảng so sánh giá cũ/mới và cảnh báo biến động `> 10%` hiển thị rõ ràng, không tràn bảng.
+  5. **Tiêu chí hoàn thành**: Chạy `npm run build` tại `apps/web` đạt 0 lỗi TypeScript/lint và ghi chú lại các lỗi UI/UX phát hiện được (nếu có) trước khi mở PR.
+
+### B. Nhiệm vụ của Đăng Khoa (Tích hợp Backend, SMTP Email OTP thật & Triển khai)
+
+- **Branch đề xuất**: `feature/integration-smtp-khoa`
+- **Khu vực phụ trách**:
+  - `apps/api/services/email_service.py`, `apps/api/services/import_service.py`
+  - `apps/api/routers/chain_admin.py`, `apps/api/routers/manager.py`, `apps/api/routers/orders.py`
+  - `.env.example`, `docker-compose.yml`, `start.bat`, `start.ps1`, `scripts/seed_products.py`
+- **Công việc cần hoàn thiện**:
+  1. **Cấu hình Email OTP thật (SMTP)**: Thiết lập tài khoản SMTP (Gmail App Password) trong `.env` local (không commit `.env` lên Git), test gửi mã OTP 6 số thật về email khi User đăng ký (`/api/v1/auth/register`) và khi đặt hàng thành công (`/api/v1/orders/checkout`).
+  2. **Kiểm thử luồng Nhập Tự Động (`crawl_full.py` → `ImportBatch`)**: Kiểm tra nút "Nhập Hàng Tự Động Ngay" trên `/admin` (`POST /api/v1/admin/imports/auto`) ghi nhận đúng `ImportBatch` + `ImportItem` (`previous_price`, `new_price`, `price_diff`, `price_diff_percent`), xác nhận không bị trùng khóa hoặc timeout khi chạy nền.
+  3. **Đồng bộ MySQL / Docker & Khởi động 1 lệnh**: Kiểm tra `scripts/seed_products.py` chạy ổn định trên cả SQLite mặc định và MySQL (`docker-compose.yml`), kiểm tra `start.bat` / `start.ps1` khởi động đồng thời FastAPI (`:8000`) và Next.js (`:3000`) sạch sẽ.
+  4. **Kiểm thử phân quyền & bảo mật API**: Xác nhận API `/api/v1/manager/*` chặn `USER` (`403`), `/api/v1/admin/stores`, `/api/v1/admin/imports/*` chặn `USER` và `MANAGER` (`403`), `/api/v1/orders/checkout` chặn `GUEST` (`401`).
+  5. **Tiêu chí hoàn thành**: Toàn bộ endpoint trả đúng mã HTTP, luồng OTP + Auto-Import + Duyệt nhập hàng chạy thông suốt với backend thật, sau đó tổng hợp PR của Hương và merge về `main`.
