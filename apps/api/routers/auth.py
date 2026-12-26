@@ -15,12 +15,14 @@ from core.security import (
 )
 from models.entities import User
 from schemas.dtos import (
+    ChangePasswordRequest,
     ForgotPasswordRequest,
     LoginRequest,
     RegisterRequest,
     ResendOtpRequest,
     ResetPasswordRequest,
     TokenResponse,
+    UpdateProfileRequest,
     VerifyOtpRequest,
 )
 from services.email_service import send_otp, send_password_reset_otp
@@ -228,11 +230,45 @@ def me(user: User = Depends(current_user)):
     return ApiResponse.ok(
         data={
             "id": user.id,
+            "username": user.username,
             "email": user.email,
             "full_name": user.full_name,
             "phone": user.phone,
             "role": user.role,
             "store_id": user.store_id,
             "is_verified": user.is_verified,
+            "created_at": user.created_at.strftime("%d/%m/%Y %H:%M") if user.created_at else None,
         }
     )
+
+
+@router.patch("/profile")
+def update_profile(req: UpdateProfileRequest, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    user.full_name = req.full_name.strip()
+    user.phone = req.phone.strip() if req.phone else None
+    db.commit()
+    db.refresh(user)
+    return ApiResponse.ok(
+        data={
+            "id": user.id,
+            "username": user.username,
+            "email": user.email,
+            "full_name": user.full_name,
+            "phone": user.phone,
+            "role": user.role,
+            "store_id": user.store_id,
+            "is_verified": user.is_verified,
+            "created_at": user.created_at.strftime("%d/%m/%Y %H:%M") if user.created_at else None,
+        }
+    )
+
+
+@router.post("/change-password")
+def change_password(req: ChangePasswordRequest, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    if not verify_password(req.current_password, user.hashed_password):
+        raise AppException(code="ERR_AUTH_002", message="Mật khẩu hiện tại không chính xác", status_code=400)
+    if req.current_password == req.new_password:
+        raise AppException(code="ERR_AUTH_009", message="Mật khẩu mới phải khác mật khẩu hiện tại", status_code=400)
+    user.hashed_password = get_password_hash(req.new_password)
+    db.commit()
+    return ApiResponse.ok(data={"message": "Đổi mật khẩu thành công"})

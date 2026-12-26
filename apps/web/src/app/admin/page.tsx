@@ -67,6 +67,7 @@ interface AdminOrder {
 
 export default function AdminWarehousePage() {
   const [token, setToken] = useState<string>('');
+  const [currentAdminId, setCurrentAdminId] = useState<string>('');
   const [forbiddenRole, setForbiddenRole] = useState<string>('');
   const [username, setUsername] = useState<string>('admin@utetechstore.com');
   const [password, setPassword] = useState<string>('');
@@ -74,15 +75,32 @@ export default function AdminWarehousePage() {
   const [loginSuccess, setLoginSuccess] = useState<string>('');
   const [showForgotModal, setShowForgotModal] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<
-    'overview' | 'warehouse' | 'orders' | 'crawler' | 'stores' | 'imports' | 'restocks'
+    'overview' | 'warehouse' | 'orders' | 'crawler' | 'stores' | 'imports' | 'restocks' | 'users'
   >('overview');
   const [crawlStatus, setCrawlStatus] = useState<any>(null);
   const [stores, setStores] = useState<any[]>([]);
-  const [newStore, setNewStore] = useState({ code: '', name: '', address: '', phone: '', is_active: true });
+  const [newStore, setNewStore] = useState({ code: '', name: '', address: '', phone: '', is_active: true, manager_id: '' });
+  const [storeManagerDraft, setStoreManagerDraft] = useState<Record<string, string>>({});
   const [imports, setImports] = useState<any[]>([]);
   const [selectedBatchId, setSelectedBatchId] = useState<string>('');
   const [importItems, setImportItems] = useState<any[]>([]);
   const [restocks, setRestocks] = useState<any[]>([]);
+
+  // Users & RBAC management states
+  const [users, setUsers] = useState<any[]>([]);
+  const [userRoleFilter, setUserRoleFilter] = useState<string>('ALL');
+  const [userSearch, setUserSearch] = useState<string>('');
+  const [userEdits, setUserEdits] = useState<Record<string, { role: string; store_id: string }>>({});
+  const [showCreateUserModal, setShowCreateUserModal] = useState<boolean>(false);
+  const [newUser, setNewUser] = useState({
+    full_name: '',
+    email: '',
+    phone: '',
+    password: '',
+    role: 'MANAGER',
+    store_id: '',
+  });
+  const [whPage, setWhPage] = useState<number>(1);
 
   // Data states
   const [dashboard, setDashboard] = useState<any>(null);
@@ -125,6 +143,7 @@ export default function AdminWarehousePage() {
         if (parsed?.access_token) {
           if (parsed.role === 'ADMIN' || parsed.role === 'SUPERADMIN') {
             setToken(parsed.access_token);
+            setCurrentAdminId(parsed.user_id || '');
             setForbiddenRole('');
           } else {
             setForbiddenRole(parsed.role || 'USER');
@@ -140,20 +159,37 @@ export default function AdminWarehousePage() {
     setLoading(true);
     try {
       const headers = { Authorization: `Bearer ${authToken}` };
-      const [dashData, whData, ordData, storeData, importData, restockData] = await Promise.all([
+      const [dashData, whData, ordData, storeData, importData, restockData, userData] = await Promise.all([
         fetchAdminDashboard(authToken),
         fetchAdminWarehouse(authToken, q, s),
         fetchAdminOrders(authToken),
         fetch(`${API_BASE}/admin/stores`, { headers }).then((r) => (r.ok ? r.json() : null)).then((j) => j?.data ?? j ?? []).catch(() => []),
         fetch(`${API_BASE}/admin/imports`, { headers }).then((r) => (r.ok ? r.json() : null)).then((j) => j?.data ?? j ?? []).catch(() => []),
         fetch(`${API_BASE}/admin/restock-requests`, { headers }).then((r) => (r.ok ? r.json() : null)).then((j) => j?.data ?? j ?? []).catch(() => []),
+        fetch(`${API_BASE}/admin/users`, { headers }).then((r) => (r.ok ? r.json() : null)).then((j) => j?.data ?? j ?? []).catch(() => []),
       ]);
       setDashboard(dashData);
       setWarehouse(whData);
+      setWhPage(1);
       setOrders(ordData);
-      setStores(Array.isArray(storeData) ? storeData : []);
+      const safeStores = Array.isArray(storeData) ? storeData : [];
+      const safeUsers = Array.isArray(userData) ? userData : [];
+      setStores(safeStores);
+      setUsers(safeUsers);
       setImports(Array.isArray(importData) ? importData : []);
       setRestocks(Array.isArray(restockData) ? restockData : []);
+
+      const stDrafts: Record<string, string> = {};
+      safeStores.forEach((st: any) => {
+        stDrafts[st.id] = st.manager_id || '';
+      });
+      setStoreManagerDraft(stDrafts);
+
+      const uDrafts: Record<string, { role: string; store_id: string }> = {};
+      safeUsers.forEach((u: any) => {
+        uDrafts[u.id] = { role: u.role, store_id: u.store_id || '' };
+      });
+      setUserEdits(uDrafts);
 
       const initialEdits: Record<string, { stock: number; price: number }> = {};
       whData.forEach((item: WarehouseItem) => {
@@ -204,6 +240,7 @@ export default function AdminWarehousePage() {
       localStorage.removeItem('utetech_admin_token');
       localStorage.setItem('utetech_auth', JSON.stringify(data));
       setToken(data.access_token);
+      setCurrentAdminId(data.user_id || '');
       setForbiddenRole('');
     } catch (err: any) {
       setLoginError(err.message || 'Sai thông tin đăng nhập');
@@ -216,14 +253,125 @@ export default function AdminWarehousePage() {
       const res = await fetch(`${API_BASE}/admin/stores`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify(newStore),
+        body: JSON.stringify({
+          ...newStore,
+          manager_id: newStore.manager_id || null,
+        }),
       });
       const raw = await res.json();
       if (!res.ok || raw?.success === false) {
         throw new Error(raw?.error?.message || raw?.detail || 'Không thể tạo chi nhánh');
       }
-      setNewStore({ code: '', name: '', address: '', phone: '', is_active: true });
+      setNewStore({ code: '', name: '', address: '', phone: '', is_active: true, manager_id: '' });
       notify('Đã thêm chi nhánh mới vào chuỗi');
+      loadAll(token);
+    } catch (err: any) {
+      notify(err.message);
+    }
+  };
+
+  const handleAssignStoreManager = async (storeId: string) => {
+    try {
+      const managerId = storeManagerDraft[storeId] || '';
+      const res = await fetch(`${API_BASE}/admin/stores/${storeId}/assign-manager`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ manager_id: managerId || null, auto_promote: true }),
+      });
+      const raw = await res.json();
+      if (!res.ok || raw?.success === false) {
+        throw new Error(raw?.error?.message || raw?.detail || 'Không thể gán Manager cho kho');
+      }
+      notify(raw?.data?.message || 'Đã cập nhật Manager phụ trách kho');
+      loadAll(token);
+    } catch (err: any) {
+      notify(err.message);
+    }
+  };
+
+  const handleToggleStoreActive = async (st: any) => {
+    try {
+      const res = await fetch(`${API_BASE}/admin/stores/${st.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ is_active: !st.is_active }),
+      });
+      const raw = await res.json();
+      if (!res.ok || raw?.success === false) {
+        throw new Error(raw?.error?.message || 'Không thể đổi trạng thái chi nhánh');
+      }
+      notify(st.is_active ? `Đã tạm đóng ${st.name}` : `Đã mở lại ${st.name}`);
+      loadAll(token);
+    } catch (err: any) {
+      notify(err.message);
+    }
+  };
+
+  const handleCreateUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const res = await fetch(`${API_BASE}/admin/users`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          full_name: newUser.full_name.trim(),
+          email: newUser.email.trim(),
+          phone: newUser.phone.trim() || null,
+          password: newUser.password,
+          role: newUser.role,
+          store_id: newUser.role === 'MANAGER' && newUser.store_id ? newUser.store_id : null,
+        }),
+      });
+      const raw = await res.json();
+      if (!res.ok || raw?.success === false) {
+        throw new Error(raw?.error?.message || raw?.detail || 'Không thể tạo tài khoản');
+      }
+      setShowCreateUserModal(false);
+      setNewUser({ full_name: '', email: '', phone: '', password: '', role: 'MANAGER', store_id: '' });
+      notify(raw?.data?.note || `Đã tạo tài khoản ${raw?.data?.role} (${raw?.data?.email}) thành công!`);
+      loadAll(token);
+    } catch (err: any) {
+      notify(err.message);
+    }
+  };
+
+  const handleSaveUserRole = async (u: any, overrideRole?: string, overrideStoreId?: string) => {
+    const draft = userEdits[u.id] || { role: u.role, store_id: u.store_id || '' };
+    const nextRole = overrideRole || draft.role;
+    const nextStoreId = overrideStoreId !== undefined ? overrideStoreId : draft.store_id;
+    try {
+      const res = await fetch(`${API_BASE}/admin/users/${u.id}/role`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          role: nextRole,
+          store_id: nextRole === 'MANAGER' ? (nextStoreId || null) : null,
+          clear_store: nextRole === 'MANAGER' && !nextStoreId,
+        }),
+      });
+      const raw = await res.json();
+      if (!res.ok || raw?.success === false) {
+        throw new Error(raw?.error?.message || raw?.detail || 'Không thể cập nhật phân quyền');
+      }
+      notify(raw?.data?.note || `Đã cập nhật ${u.full_name} → ${nextRole}${raw?.data?.store_name ? ` (${raw.data.store_name})` : ''}`);
+      loadAll(token);
+    } catch (err: any) {
+      notify(err.message);
+    }
+  };
+
+  const handleToggleUserActive = async (u: any) => {
+    try {
+      const res = await fetch(`${API_BASE}/admin/users/${u.id}/role`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ is_active: !u.is_active }),
+      });
+      const raw = await res.json();
+      if (!res.ok || raw?.success === false) {
+        throw new Error(raw?.error?.message || 'Không thể đổi trạng thái tài khoản');
+      }
+      notify(u.is_active ? `Đã khóa tài khoản ${u.email}` : `Đã mở khóa tài khoản ${u.email}`);
       loadAll(token);
     } catch (err: any) {
       notify(err.message);
@@ -515,6 +663,7 @@ export default function AdminWarehousePage() {
             { id: 'stores', label: `05. Chuỗi Cửa Hàng (${stores.length})` },
             { id: 'imports', label: `06. Lịch Sử Nhập Kho (${imports.length})` },
             { id: 'restocks', label: `07. Duyệt Nhập Hàng (${restocks.filter((r) => r.status === 'PENDING').length})` },
+            { id: 'users', label: `08. Quản Lý User & Manager (${users.length})` },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -685,7 +834,7 @@ export default function AdminWarehousePage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
-                    {warehouse.map((item) => {
+                    {warehouse.slice((whPage - 1) * 50, whPage * 50).map((item) => {
                       const edit = editMap[item.id] || { stock: item.stock, price: item.price };
                       return (
                         <tr key={item.id} className="hover:bg-gray-50">
@@ -745,6 +894,32 @@ export default function AdminWarehousePage() {
                   </tbody>
                 </table>
               </div>
+              {warehouse.length > 50 && (
+                <div className="p-4 border-t border-gray-200 flex items-center justify-between text-xs text-gray-600 bg-gray-50">
+                  <span>
+                    Hiển thị {(whPage - 1) * 50 + 1} – {Math.min(whPage * 50, warehouse.length)} trên tổng {warehouse.length} sản phẩm
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      disabled={whPage <= 1}
+                      onClick={() => setWhPage((p) => Math.max(1, p - 1))}
+                      className="px-3 py-1.5 border border-gray-300 bg-white rounded-lg font-semibold hover:bg-gray-100 disabled:opacity-40"
+                    >
+                      ← Trang trước
+                    </button>
+                    <span className="font-mono font-bold text-gray-900">
+                      {whPage} / {Math.ceil(warehouse.length / 50)}
+                    </span>
+                    <button
+                      disabled={whPage * 50 >= warehouse.length}
+                      onClick={() => setWhPage((p) => p + 1)}
+                      className="px-3 py-1.5 border border-gray-300 bg-white rounded-lg font-semibold hover:bg-gray-100 disabled:opacity-40"
+                    >
+                      Trang sau →
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -922,41 +1097,97 @@ export default function AdminWarehousePage() {
         {/* TAB 5: STORES CHAIN */}
         {activeTab === 'stores' && (
           <div className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {stores.map((st) => (
-                <div key={st.id} className="bg-white border border-gray-200 rounded-xl p-5">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-[11px] font-mono px-2 py-0.5 bg-gray-100 rounded text-gray-700">
-                      {st.code}
-                    </span>
-                    <span
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded ${
-                        st.is_active ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-500'
-                      }`}
-                    >
-                      {st.is_active ? 'HOẠT ĐỘNG' : 'TẠM ĐÓNG'}
-                    </span>
-                  </div>
-                  <h3 className="text-sm font-bold text-gray-950">{st.name}</h3>
-                  <p className="text-xs text-gray-500 mt-1">{st.address}</p>
-                  <p className="text-xs text-gray-500">{st.phone}</p>
-                  <div className="mt-4 pt-3 border-t border-gray-100 flex justify-between text-xs">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {stores.map((st) => {
+                const eligibleUsers = users.filter(
+                  (u) => u.is_active && (u.role === 'MANAGER' || u.role === 'USER')
+                );
+                return (
+                  <div key={st.id} className="bg-white border border-gray-200 rounded-xl p-5 flex flex-col justify-between gap-4">
                     <div>
-                      <span className="text-gray-500 block">Tổng đơn hàng</span>
-                      <span className="font-bold text-gray-950">{st.total_orders} đơn</span>
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-[11px] font-mono px-2 py-0.5 bg-gray-100 rounded text-gray-700 font-semibold">
+                          {st.code}
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded ${
+                              st.is_active ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-500'
+                            }`}
+                          >
+                            {st.is_active ? 'HOẠT ĐỘNG' : 'TẠM ĐÓNG'}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleStoreActive(st)}
+                            className="text-[10px] underline text-gray-500 hover:text-gray-950"
+                          >
+                            {st.is_active ? 'Đóng' : 'Mở lại'}
+                          </button>
+                        </div>
+                      </div>
+                      <h3 className="text-sm font-bold text-gray-950">{st.name}</h3>
+                      <p className="text-xs text-gray-500 mt-1">{st.address || 'Chưa cập nhật địa chỉ'}</p>
+                      {st.phone && <p className="text-xs text-gray-500">{st.phone}</p>}
+
+                      {/* Current Manager Badge */}
+                      <div className="mt-3 p-2.5 rounded-lg bg-gray-50 border border-gray-200 text-xs space-y-1">
+                        <span className="text-[10px] font-bold uppercase text-gray-500 block">Manager Phụ Trách Kho</span>
+                        {st.manager_name ? (
+                          <div>
+                            <strong className="text-gray-950">{st.manager_name}</strong>
+                            <div className="text-[11px] text-gray-500">{st.manager_email}</div>
+                          </div>
+                        ) : (
+                          <span className="text-[11px] font-semibold text-amber-700">Chưa gán Manager cho kho này</span>
+                        )}
+                      </div>
+
+                      {/* Assign Manager Controls */}
+                      <div className="mt-2.5 flex gap-2">
+                        <select
+                          value={storeManagerDraft[st.id] ?? st.manager_id ?? ''}
+                          onChange={(e) =>
+                            setStoreManagerDraft((prev) => ({ ...prev, [st.id]: e.target.value }))
+                          }
+                          className="flex-1 min-w-0 px-2.5 py-1.5 border border-gray-300 rounded-lg text-[11px] bg-white"
+                        >
+                          <option value="">— Chưa gán / Gỡ Manager —</option>
+                          {eligibleUsers.map((u) => (
+                            <option key={u.id} value={u.id}>
+                              [{u.role === 'MANAGER' ? 'MANAGER' : 'USER → nâng Manager'}] {u.full_name} ({u.email})
+                              {u.store_code && u.store_id !== st.id ? ` · đang ở ${u.store_code}` : ''}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          onClick={() => handleAssignStoreManager(st.id)}
+                          className="px-3 py-1.5 bg-gray-950 hover:bg-black text-white text-[11px] font-semibold rounded-lg whitespace-nowrap"
+                        >
+                          Gán kho
+                        </button>
+                      </div>
                     </div>
-                    <div className="text-right">
-                      <span className="text-gray-500 block">Doanh thu</span>
-                      <span className="font-bold text-gray-950">{formatCurrency(st.total_revenue)}</span>
+
+                    <div className="pt-3 border-t border-gray-100 flex justify-between text-xs">
+                      <div>
+                        <span className="text-gray-500 block">Tổng đơn hàng</span>
+                        <span className="font-bold text-gray-950">{st.total_orders} đơn</span>
+                      </div>
+                      <div className="text-right">
+                        <span className="text-gray-500 block">Doanh thu</span>
+                        <span className="font-bold text-gray-950">{formatCurrency(st.total_revenue)}</span>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
             <div className="bg-white border border-gray-200 rounded-xl p-5">
-              <h3 className="text-sm font-bold text-gray-950 mb-4">Thêm Chi Nhánh Mới</h3>
-              <form onSubmit={handleCreateStore} className="grid grid-cols-1 md:grid-cols-5 gap-3 text-xs">
+              <h3 className="text-sm font-bold text-gray-950 mb-4">Thêm Chi Nhánh / Kho Hàng Mới</h3>
+              <form onSubmit={handleCreateStore} className="grid grid-cols-1 md:grid-cols-6 gap-3 text-xs">
                 <input
                   type="text"
                   required
@@ -987,6 +1218,20 @@ export default function AdminWarehousePage() {
                   onChange={(e) => setNewStore({ ...newStore, phone: e.target.value })}
                   className="px-3 py-2 border border-gray-300 rounded-lg"
                 />
+                <select
+                  value={newStore.manager_id}
+                  onChange={(e) => setNewStore({ ...newStore, manager_id: e.target.value })}
+                  className="px-3 py-2 border border-gray-300 rounded-lg bg-white"
+                >
+                  <option value="">Gán Manager (tùy chọn)</option>
+                  {users
+                    .filter((u) => u.is_active && (u.role === 'MANAGER' || u.role === 'USER'))
+                    .map((u) => (
+                      <option key={u.id} value={u.id}>
+                        [{u.role}] {u.full_name} ({u.email})
+                      </option>
+                    ))}
+                </select>
                 <button type="submit" className="px-4 py-2 bg-gray-950 text-white font-semibold rounded-lg">
                   + Thêm Chi Nhánh
                 </button>
@@ -1171,7 +1416,348 @@ export default function AdminWarehousePage() {
             </table>
           </div>
         )}
+
+        {/* TAB 8: USER & MANAGER MANAGEMENT + WAREHOUSE ASSIGNMENT */}
+        {activeTab === 'users' && (
+          <div className="space-y-6">
+            {/* KPI Summary */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="bg-white border border-gray-200 rounded-xl p-4">
+                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">TỔNG TÀI KHOẢN</span>
+                <p className="text-2xl font-extrabold text-gray-950 mt-1">{users.length}</p>
+              </div>
+              <div className="bg-white border border-gray-200 rounded-xl p-4">
+                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">ADMIN / QUẢN TRỊ</span>
+                <p className="text-2xl font-extrabold text-gray-950 mt-1">
+                  {users.filter((u) => u.role === 'ADMIN' || u.role === 'SUPERADMIN').length}
+                </p>
+              </div>
+              <div className="bg-white border border-gray-200 rounded-xl p-4">
+                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">MANAGER CHI NHÁNH</span>
+                <p className="text-2xl font-extrabold text-gray-950 mt-1">
+                  {users.filter((u) => u.role === 'MANAGER').length}
+                </p>
+                <p className="text-[11px] text-gray-500 mt-0.5">
+                  Đã gán kho: {users.filter((u) => u.role === 'MANAGER' && u.store_id).length}
+                </p>
+              </div>
+              <div className="bg-white border border-gray-200 rounded-xl p-4">
+                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">KHÁCH HÀNG (USER)</span>
+                <p className="text-2xl font-extrabold text-gray-950 mt-1">
+                  {users.filter((u) => u.role === 'USER').length}
+                </p>
+              </div>
+            </div>
+
+            {/* Filter & Create Bar */}
+            <div className="bg-white border border-gray-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap gap-2 text-xs">
+                {[
+                  { id: 'ALL', label: `Tất cả (${users.length})` },
+                  { id: 'USER', label: `USER (${users.filter((u) => u.role === 'USER').length})` },
+                  { id: 'MANAGER', label: `MANAGER (${users.filter((u) => u.role === 'MANAGER').length})` },
+                  { id: 'ADMIN', label: `ADMIN (${users.filter((u) => u.role === 'ADMIN' || u.role === 'SUPERADMIN').length})` },
+                ].map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setUserRoleFilter(f.id)}
+                    className={`px-3 py-1.5 rounded-lg font-semibold transition ${
+                      userRoleFilter === f.id ? 'bg-gray-950 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="text"
+                  value={userSearch}
+                  onChange={(e) => setUserSearch(e.target.value)}
+                  placeholder="Tìm theo tên, email, username..."
+                  className="w-60 px-3 py-1.5 border border-gray-300 rounded-lg text-xs focus:outline-none focus:border-gray-950"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowCreateUserModal(true)}
+                  className="px-4 py-2 bg-gray-950 hover:bg-black text-white text-xs font-semibold rounded-lg"
+                >
+                  + Tạo Tài Khoản Manager / User
+                </button>
+              </div>
+            </div>
+
+            {/* Users Table */}
+            <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
+              <div className="p-4 border-b border-gray-200">
+                <h2 className="text-sm font-bold text-gray-950">Danh Sách Tài Khoản &amp; Phân Quyền Kho</h2>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Nâng quyền USER lên MANAGER, gán kho hàng/chi nhánh cho từng Manager (quy tắc 1 Manager – 1 Kho), hoặc khóa/mở tài khoản.
+                </p>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-gray-50 border-b border-gray-200 text-gray-500 uppercase text-[10px]">
+                    <tr>
+                      <th className="px-4 py-3">Tài khoản</th>
+                      <th className="px-4 py-3">Vai trò (Role)</th>
+                      <th className="px-4 py-3">Kho / Chi nhánh phụ trách</th>
+                      <th className="px-4 py-3">Trạng thái</th>
+                      <th className="px-4 py-3 text-right">Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {users
+                      .filter((u) => {
+                        if (userRoleFilter === 'ADMIN') return u.role === 'ADMIN' || u.role === 'SUPERADMIN';
+                        if (userRoleFilter !== 'ALL' && u.role !== userRoleFilter) return false;
+                        const q = userSearch.trim().toLowerCase();
+                        if (!q) return true;
+                        return (
+                          (u.full_name || '').toLowerCase().includes(q) ||
+                          (u.email || '').toLowerCase().includes(q) ||
+                          (u.username || '').toLowerCase().includes(q)
+                        );
+                      })
+                      .map((u) => {
+                        const isSelf = u.id === currentAdminId;
+                        const isSuper = u.role === 'SUPERADMIN';
+                        const draft = userEdits[u.id] || { role: u.role, store_id: u.store_id || '' };
+                        return (
+                          <tr key={u.id} className="hover:bg-gray-50 align-middle">
+                            <td className="px-4 py-3">
+                              <div className="flex items-center gap-2">
+                                <span className="font-bold text-gray-950">{u.full_name}</span>
+                                {isSelf && (
+                                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-gray-900 text-white font-semibold">
+                                    Bạn
+                                  </span>
+                                )}
+                              </div>
+                              <div className="text-gray-600">{u.email}</div>
+                              <div className="text-[10px] text-gray-400">
+                                @{u.username || '—'} {u.phone ? `· ${u.phone}` : ''} ·{' '}
+                                {u.is_verified ? 'Đã xác thực OTP' : 'Chưa xác thực OTP'}
+                              </div>
+                            </td>
+                            <td className="px-4 py-3">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <select
+                                  disabled={isSelf || isSuper}
+                                  value={draft.role}
+                                  onChange={(e) => {
+                                    const nextR = e.target.value;
+                                    setUserEdits((prev) => ({
+                                      ...prev,
+                                      [u.id]: {
+                                        role: nextR,
+                                        store_id: nextR === 'MANAGER' ? prev[u.id]?.store_id || u.store_id || '' : '',
+                                      },
+                                    }));
+                                  }}
+                                  className="px-2.5 py-1.5 border border-gray-300 rounded-lg text-xs font-semibold bg-white disabled:bg-gray-100 disabled:text-gray-500"
+                                >
+                                  {isSuper && <option value="SUPERADMIN">SUPERADMIN</option>}
+                                  <option value="USER">USER</option>
+                                  <option value="MANAGER">MANAGER</option>
+                                  <option value="ADMIN">ADMIN</option>
+                                </select>
+                                {u.role === 'USER' && !isSelf && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleSaveUserRole(u, 'MANAGER', draft.store_id)}
+                                    className="px-2.5 py-1 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 hover:bg-emerald-100 text-[11px] font-semibold whitespace-nowrap"
+                                  >
+                                    ↑ Nâng lên Manager
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                            <td className="px-4 py-3">
+                              {draft.role === 'MANAGER' ? (
+                                <select
+                                  value={draft.store_id}
+                                  onChange={(e) =>
+                                    setUserEdits((prev) => ({
+                                      ...prev,
+                                      [u.id]: { ...draft, store_id: e.target.value },
+                                    }))
+                                  }
+                                  className="w-56 px-2.5 py-1.5 border border-gray-300 rounded-lg text-xs bg-white"
+                                >
+                                  <option value="">— Chưa gán kho —</option>
+                                  {stores.map((st) => (
+                                    <option key={st.id} value={st.id}>
+                                      {st.name} ({st.code})
+                                      {st.manager_name && st.manager_id !== u.id ? ` · đang có ${st.manager_name}` : ''}
+                                    </option>
+                                  ))}
+                                </select>
+                              ) : (
+                                <span className="text-gray-400 text-[11px]">
+                                  {draft.role === 'ADMIN' || draft.role === 'SUPERADMIN'
+                                    ? 'Toàn hệ thống'
+                                    : 'Chỉ áp dụng cho MANAGER'}
+                                </span>
+                              )}
+                            </td>
+                            <td className="px-4 py-3">
+                              <span
+                                className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                                  u.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
+                                }`}
+                              >
+                                {u.is_active ? 'HOẠT ĐỘNG' : 'ĐÃ KHÓA'}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3 text-right whitespace-nowrap space-x-2">
+                              {!isSelf && !isSuper && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleSaveUserRole(u)}
+                                    className="px-3 py-1.5 bg-gray-950 hover:bg-black text-white rounded-lg text-[11px] font-semibold"
+                                  >
+                                    Lưu phân quyền
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleToggleUserActive(u)}
+                                    className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border ${
+                                      u.is_active
+                                        ? 'border-rose-200 text-rose-700 hover:bg-rose-50'
+                                        : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50'
+                                    }`}
+                                  >
+                                    {u.is_active ? 'Khóa' : 'Mở khóa'}
+                                  </button>
+                                </>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
       </main>
+
+      {/* CREATE USER / MANAGER MODAL */}
+      {showCreateUserModal && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onMouseDown={() => setShowCreateUserModal(false)}>
+          <div className="bg-white rounded-2xl border border-gray-200 w-full max-w-lg p-6 space-y-4 shadow-2xl" onMouseDown={(e) => e.stopPropagation()}>
+            <div className="flex justify-between items-center border-b border-gray-100 pb-3">
+              <h3 className="text-sm font-bold text-gray-950">Tạo Tài Khoản Manager / User Mới</h3>
+              <button onClick={() => setShowCreateUserModal(false)} className="text-xs text-gray-500 hover:text-black">
+                Đóng
+              </button>
+            </div>
+            <form onSubmit={handleCreateUser} className="space-y-3 text-xs">
+              <div>
+                <label className="block font-semibold mb-1">Họ và tên *</label>
+                <input
+                  type="text"
+                  required
+                  minLength={2}
+                  value={newUser.full_name}
+                  onChange={(e) => setNewUser({ ...newUser, full_name: e.target.value })}
+                  placeholder="VD: Nguyễn Minh Khoa"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold mb-1">Email đăng nhập *</label>
+                  <input
+                    type="email"
+                    required
+                    value={newUser.email}
+                    onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
+                    placeholder="manager.hn@utetechstore.com"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold mb-1">Số điện thoại</label>
+                  <input
+                    type="tel"
+                    value={newUser.phone}
+                    onChange={(e) => setNewUser({ ...newUser, phone: e.target.value })}
+                    placeholder="0912345678"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold mb-1">Mật khẩu (≥ 8 ký tự) *</label>
+                  <input
+                    type="password"
+                    required
+                    minLength={8}
+                    value={newUser.password}
+                    onChange={(e) => setNewUser({ ...newUser, password: e.target.value })}
+                    placeholder="Tối thiểu 8 ký tự"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold mb-1">Vai trò *</label>
+                  <select
+                    value={newUser.role}
+                    onChange={(e) =>
+                      setNewUser({
+                        ...newUser,
+                        role: e.target.value,
+                        store_id: e.target.value === 'MANAGER' ? newUser.store_id : '',
+                      })
+                    }
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white font-semibold"
+                  >
+                    <option value="MANAGER">MANAGER (Quản lý kho chi nhánh)</option>
+                    <option value="USER">USER (Khách hàng)</option>
+                    <option value="ADMIN">ADMIN (Quản trị viên)</option>
+                  </select>
+                </div>
+              </div>
+              {newUser.role === 'MANAGER' && (
+                <div>
+                  <label className="block font-semibold mb-1">Gán Kho / Chi Nhánh phụ trách</label>
+                  <select
+                    value={newUser.store_id}
+                    onChange={(e) => setNewUser({ ...newUser, store_id: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white"
+                  >
+                    <option value="">— Chưa gán kho (gán sau) —</option>
+                    {stores.map((st) => (
+                      <option key={st.id} value={st.id}>
+                        {st.name} ({st.code}) {st.manager_name ? `· đang có ${st.manager_name}` : '· trống'}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowCreateUserModal(false)}
+                  className="px-4 py-2 border border-gray-300 rounded-lg"
+                >
+                  Hủy
+                </button>
+                <button type="submit" className="px-4 py-2 bg-gray-950 hover:bg-black text-white font-semibold rounded-lg">
+                  Tạo Tài Khoản
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* ADD PRODUCT MODAL */}
       {showAddModal && (

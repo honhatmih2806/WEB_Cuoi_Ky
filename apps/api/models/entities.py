@@ -147,7 +147,8 @@ class Order(Base):
     shipping_address = Column(Text, nullable=False)
     
     payment_method = Column(String(50), default="COD")     # COD, BANKING_QR, INSTALLMENT_0
-    order_status = Column(String(50), default="PENDING")   # PENDING, PROCESSING, SHIPPED, DELIVERED
+    order_status = Column(String(50), default="PENDING")   # PENDING, PROCESSING, SHIPPED, DELIVERED, CANCELLED
+    shipping_priority = Column(String(20), nullable=False, default="NORMAL", index=True)  # NORMAL, EXPRESS
     
     total_amount = Column(BigInteger, nullable=False)
     discount_amount = Column(BigInteger, default=0)
@@ -155,6 +156,8 @@ class Order(Base):
     voucher_code = Column(String(50), nullable=True)
     notes = Column(Text, nullable=True)
     order_otp = Column(String(6), nullable=True)
+    cancelled_at = Column(DateTime, nullable=True)
+    cancel_reason = Column(Text, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 
     items = relationship("OrderItem", back_populates="order", cascade="all, delete-orphan")
@@ -218,7 +221,7 @@ class OrderItem(Base):
     order_id = Column(String(36), ForeignKey("orders.id", ondelete="CASCADE"), nullable=False)
     product_id = Column(String(36), ForeignKey("products.id", ondelete="SET NULL"), nullable=True)
     
-    product_title = Column(String(255), nullable=False)
+    product_title = Column(String(512), nullable=False)
     product_sku = Column(String(64), nullable=False)
     unit_price = Column(BigInteger, nullable=False)
     quantity = Column(Integer, default=1)

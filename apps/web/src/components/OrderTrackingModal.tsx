@@ -1,21 +1,37 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X, Search } from 'lucide-react';
 import { Order } from '../types';
 import { formatCurrency } from './ProductCard';
-import { trackOrder } from '../services/api';
+import { AuthUser, cancelMyOrder, fetchMyOrders, trackOrder } from '../services/api';
+import { getOrderStatusMeta, OrderStatusProgress } from './OrderStatusProgress';
 
 interface OrderTrackingModalProps {
   isOpen: boolean;
   onClose: () => void;
+  authUser?: AuthUser | null;
 }
 
-export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({ isOpen, onClose }) => {
+export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({ isOpen, onClose, authUser }) => {
   const [orderCode, setOrderCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [order, setOrder] = useState<Order | null>(null);
+  const [myOrders, setMyOrders] = useState<Order[]>([]);
   const [errorMsg, setErrorMsg] = useState('');
+  const [cancelling, setCancelling] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setErrorMsg('');
+    if (authUser) {
+      fetchMyOrders()
+        .then(setMyOrders)
+        .catch(() => setMyOrders([]));
+    } else {
+      setMyOrders([]);
+    }
+  }, [isOpen, authUser]);
 
   if (!isOpen) return null;
 
@@ -35,16 +51,38 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({ isOpen, 
     }
   };
 
+  const handleCancelCurrentOrder = async () => {
+    if (!order || cancelling) return;
+    if (!confirm(`Bạn chắc chắn muốn hủy đơn hàng ${order.order_code}? Tồn kho sẽ được hoàn trả lại cho chi nhánh.`)) return;
+    setCancelling(true);
+    setErrorMsg('');
+    try {
+      const updated = await cancelMyOrder(order.id);
+      setOrder(updated);
+      setMyOrders((prev) => prev.map((o) => (o.id === updated.id ? updated : o)));
+    } catch (err: any) {
+      setErrorMsg(err.message || 'Không thể hủy đơn hàng');
+    } finally {
+      setCancelling(false);
+    }
+  };
+
+  const statusMeta = order ? getOrderStatusMeta(order.order_status) : null;
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/40 backdrop-blur-sm overflow-y-auto">
-      <div className="relative w-full max-w-xl bg-white border border-gray-200 rounded-2xl shadow-xl overflow-hidden my-auto">
+      <div className="relative w-full max-w-xl bg-white border border-gray-200 rounded-2xl shadow-xl overflow-hidden my-auto max-h-[92vh] flex flex-col">
         {/* Header */}
         <div className="p-4 sm:p-5 border-b border-gray-200 flex items-center justify-between bg-gray-50">
           <div>
             <h2 className="text-sm font-bold text-gray-950 uppercase tracking-wide">
-              Tra Cứu Vận Đơn & Trạng Thái
+              Tra Cứu Vận Đơn &amp; Trạng Thái
             </h2>
-            <p className="text-[11px] text-gray-500">Kiểm tra tiến độ giao hàng hỏa tốc toàn quốc</p>
+            <p className="text-[11px] text-gray-500">
+              {authUser
+                ? 'Chọn đơn hàng gần đây của bạn hoặc nhập mã vận đơn'
+                : 'Nhập mã đơn hàng để kiểm tra tiến độ giao vận'}
+            </p>
           </div>
           <button
             onClick={onClose}
@@ -56,7 +94,7 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({ isOpen, 
         </div>
 
         {/* Modal Body */}
-        <div className="p-5 sm:p-7 space-y-6">
+        <div className="p-5 sm:p-7 space-y-5 overflow-y-auto flex-1">
           <form onSubmit={handleTrack} className="flex gap-2">
             <div className="relative flex-1">
               <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -77,40 +115,81 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({ isOpen, 
             </button>
           </form>
 
+          {/* Signed-in user's recent orders quick selector */}
+          {authUser && myOrders.length > 0 && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">
+                  Đơn hàng gần đây của bạn ({myOrders.length})
+                </span>
+                <a href="/profile" className="text-[11px] font-semibold text-gray-900 underline">
+                  Mở trang Hồ sơ →
+                </a>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {myOrders.slice(0, 6).map((o) => {
+                  const m = getOrderStatusMeta(o.order_status);
+                  const isSelected = order?.id === o.id;
+                  return (
+                    <button
+                      key={o.id}
+                      type="button"
+                      onClick={() => {
+                        setOrder(o);
+                        setOrderCode(o.order_code);
+                        setErrorMsg('');
+                      }}
+                      className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-mono transition ${
+                        isSelected
+                          ? 'bg-gray-950 text-white border-gray-950 font-bold'
+                          : 'bg-gray-50 text-gray-800 border-gray-200 hover:border-gray-900'
+                      }`}
+                    >
+                      {o.order_code} · <span className="font-sans">{m.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {errorMsg && (
             <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs">
               {errorMsg}
             </div>
           )}
 
-          {order && (
+          {order && statusMeta && (
             <div className="p-5 rounded-xl bg-gray-50 border border-gray-200 space-y-4">
-              <div className="flex justify-between items-start border-b border-gray-200 pb-3">
+              <div className="flex justify-between items-start gap-3">
                 <div>
                   <span className="text-[10px] text-gray-500 font-semibold uppercase">Mã đơn hàng:</span>
-                  <div className="text-sm font-bold text-gray-950 font-mono mt-0.5">{order.order_code}</div>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <span className="text-sm font-bold text-gray-950 font-mono">{order.order_code}</span>
+                    {order.shipping_priority === 'EXPRESS' && (
+                      <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-200 text-[10px] font-bold">
+                        HỎA TỐC
+                      </span>
+                    )}
+                  </div>
                   <div className="text-[11px] text-gray-500 mt-0.5">Thời gian tạo: {order.created_at}</div>
+                  {order.store_name && (
+                    <div className="text-[11px] text-gray-600 mt-0.5">
+                      Chi nhánh xử lý: <strong>{order.store_name}</strong>
+                    </div>
+                  )}
                 </div>
-                <span className="px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                  {order.order_status === 'PROCESSING' ? 'Đang đóng gói chống sốc' : order.order_status}
+                <span className={`px-2.5 py-1 rounded-md text-xs font-semibold border ${statusMeta.badgeClass}`}>
+                  {statusMeta.label}
                 </span>
               </div>
 
-              {/* Progress Steps (Text Only - No decorative icons) */}
-              <div className="grid grid-cols-4 gap-1 text-center py-2 border-b border-gray-200 text-[10px]">
-                <div className="font-bold text-emerald-800 border-t-2 border-emerald-700 pt-1">
-                  1. Đã tiếp nhận
-                </div>
-                <div className="font-bold text-emerald-800 border-t-2 border-emerald-700 pt-1">
-                  2. Đóng gói seal
-                </div>
-                <div className="font-medium text-gray-400 border-t-2 border-gray-300 pt-1">
-                  3. Đang giao hàng
-                </div>
-                <div className="font-medium text-gray-400 border-t-2 border-gray-300 pt-1">
-                  4. Hoàn tất
-                </div>
-              </div>
+              {/* Dynamic 4-Step Progress Bar */}
+              <OrderStatusProgress
+                status={order.order_status}
+                cancelledAt={order.cancelled_at}
+                cancelReason={order.cancel_reason}
+              />
 
               <div className="text-xs space-y-1 text-gray-700">
                 <p>Khách hàng: <strong className="text-gray-950">{order.customer_name}</strong></p>
@@ -135,10 +214,31 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({ isOpen, 
                 </div>
               </div>
 
-              <div className="flex justify-between items-center pt-2 border-t border-gray-200">
-                <span className="text-xs text-gray-600">Tổng thanh toán:</span>
-                <span className="text-base font-bold text-gray-950">{formatCurrency(order.final_amount)}</span>
+              <div className="space-y-1 pt-2 border-t border-gray-200 text-xs">
+                {order.discount_amount > 0 && (
+                  <div className="flex justify-between text-emerald-700">
+                    <span>Giảm giá ({order.voucher_code}):</span>
+                    <span>-{formatCurrency(order.discount_amount)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-600">Tổng thanh toán:</span>
+                  <span className="text-base font-bold text-gray-950">{formatCurrency(order.final_amount)}</span>
+                </div>
               </div>
+
+              {authUser && order.order_status === 'PENDING' && (
+                <div className="pt-2 border-t border-gray-200 flex justify-end">
+                  <button
+                    type="button"
+                    disabled={cancelling}
+                    onClick={handleCancelCurrentOrder}
+                    className="px-4 py-2 rounded-lg border border-rose-300 bg-white text-rose-700 hover:bg-rose-50 text-xs font-semibold transition disabled:opacity-50"
+                  >
+                    {cancelling ? 'Đang hủy đơn...' : 'Hủy Đơn Hàng (Hoàn kho)'}
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>

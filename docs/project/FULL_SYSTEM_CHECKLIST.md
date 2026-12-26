@@ -1,7 +1,7 @@
 # UteTechStore — Checklist Kiểm Tra Chi Tiết Toàn Bộ Hệ Thống
 
-> **Cập nhật:** 26/12/2026 | **Nhánh đối chiếu:** `main` (`da881fb`) + các bản vá vận hành Docker/N+1 vừa áp dụng.
-> **Mức độ hoàn thiện tổng thể ước tính:** **~64%** (theo tiêu chuẩn chạy đúng nghiệp vụ & bảo mật).
+> **Cập nhật:** 26/12/2026 | **Nhánh đối chiếu:** `feature/integration-smtp-khoa` (đã hoàn thành **Đợt 1**, **Đợt 2** và **Quản lý User/Manager + Gán Kho**).
+> **Mức độ hoàn thiện tổng thể ước tính:** **~85%** *(tăng từ ~64% sau khi hoàn tất bảo mật RBAC, Gmail SMTP OTP thật, Quên mật khẩu, `SELECT ... FOR UPDATE`, `/profile`, Hủy đơn hoàn kho và Quản lý User/Manager + Gán kho)*.
 
 ## Quy ước trạng thái
 - `[x]` **Đã hoàn thành & hoạt động ổn định**
@@ -133,61 +133,56 @@
 - `[x]` Đăng ký tài khoản mới (`POST /api/v1/auth/register`) có hash mật khẩu PBKDF2 và sinh OTP 6 số hết hạn 10 phút.
 - `[x]` Xác thực OTP (`POST /api/v1/auth/verify-otp`) kích hoạt `is_verified = True` và cấp JWT.
 - `[x]` Đăng nhập bằng email + mật khẩu thật từ DB (`POST /api/v1/auth/login`) và lấy thông tin `/api/v1/auth/me`.
-- `[ ]` Gửi OTP qua Gmail SMTP thật (cấu hình `.env` + truyền biến `SMTP_*` vào `docker-compose.yml`).
-- `[ ]` Nút **Gửi lại OTP** (`POST /api/v1/auth/resend-otp`) và kiểm tra `is_verified` khi đăng nhập.
-- `[ ]` Sửa kẹt state `AuthModal` (reset về `'login'` khi đóng/mở, cho phép quay lại từ màn OTP).
-- `[ ]` Thống nhất 1 key token duy nhất (`utetech_auth`), xóa bỏ `utetech_admin_token` và xóa bỏ API `/api/v1/admin/login` hardcode.
-- `[ ]` Ẩn hoàn toàn link `/admin` khỏi `USER` và `Guest`, chuyển hướng về `/` nếu `USER` cố mở `/admin` hoặc `/manager`.
-- `[ ]` Khóa endpoint `GET /api/v1/orders` (chặn truy cập công khai).
+- `[x]` Gửi OTP qua Gmail SMTP thật (cấu hình `.env` + truyền biến `SMTP_*` vào `docker-compose.yml`).
+- `[x]` Nút **Gửi lại OTP** (`POST /api/v1/auth/resend-otp`) và kiểm tra `is_verified` khi đăng nhập.
+- `[x]` Chức năng **Quên mật khẩu qua OTP** hỗ trợ cả **username** và **email** (`POST /auth/forgot-password`, `/auth/reset-password`) trên cả 3 cổng `/`, `/manager`, `/admin`.
+- `[x]` Sửa kẹt state `AuthModal` (reset về `'login'` khi đóng/mở, cho phép quay lại từ màn OTP).
+- `[x]` Thống nhất 1 key token duy nhất (`utetech_auth`), xóa bỏ `utetech_admin_token` và xóa bỏ API `/api/v1/admin/login` hardcode.
+- `[x]` Ẩn hoàn toàn link `/admin` khỏi `USER` và `Guest`, chặn bằng màn hình `403` nếu `USER` cố mở `/admin` hoặc `/manager`.
+- `[x]` Khóa endpoint `GET /api/v1/orders` (`require_admin` — chặn truy cập công khai).
 
 ### Cụm 2: Danh mục, Tìm kiếm, Lọc & Chi tiết sản phẩm (Catalog)
 - `[x]` Hiển thị danh sách sản phẩm, giá, giảm giá, thương hiệu, trạng thái nguồn dữ liệu, ẩn SKU.
 - `[x]` Tìm kiếm theo từ khóa, lọc theo Hãng, Danh mục, Mức giá, Sắp xếp (`newest`, `price_asc`, `price_desc`, `rating`).
 - `[x]` Xem chi tiết sản phẩm + gallery ảnh + layer thông số kỹ thuật theo nhóm (`LayerShell`) + hỗ trợ deep-link `/?product=...`.
-- `[ ]` Phân trang (Pagination / Load More) cho hơn 14.610 sản phẩm trên trang chủ.
-- `[ ]` Bộ chọn **Chi nhánh mua hàng** trên trang chủ để hiển thị đúng tồn kho và trạng thái bán (`ACTIVE`/`PAUSED`/`DISCONTINUED`) của chi nhánh đó.
-- `[ ]` Hiển thị rõ nhãn **`Ngừng kinh doanh`** trên `ProductCard` và `ProductDetailModal` khi `DISCONTINUED` (đúng yêu cầu Mục 8A.2).
-- `[ ]` Reset `priceRange` khi bấm `"Xem tất cả sản phẩm"` ở trạng thái rỗng; đồng bộ danh mục trên `Navbar` với DB thực tế (bỏ mục rỗng như `Combo ưu đãi` hoặc nạp dữ liệu).
+- `[x]` Bộ chọn **Chi nhánh mua hàng** trên trang chủ để hiển thị đúng tồn kho và trạng thái bán (`ACTIVE`/`PAUSED`/`DISCONTINUED`) của chi nhánh đó.
+- `[x]` Hiển thị rõ nhãn **`Ngừng kinh doanh`** / **`Tạm ngưng bán`** trên `ProductCard` và `ProductDetailModal`.
+- `[x]` Reset `priceRange` khi bấm `"Xem tất cả sản phẩm"` ở trạng thái rỗng; cuộn mượt từ HeroBanner xuống danh sách sản phẩm.
+- `[ ]` Phân trang (Pagination / Load More) cho hơn 14.610 sản phẩm trên trang chủ; đồng bộ mục `Combo ưu đãi` trên Navbar.
 
 ### Cụm 3: Giỏ hàng, Voucher & Thanh toán đồng thời (Cart & Checkout)
 - `[x]` Thêm sản phẩm vào giỏ, tăng/giảm số lượng, xóa sản phẩm trong `CartDrawer`.
 - `[x]` Chặn Guest thanh toán: bấm "Tiến hành đặt hàng" tự bật `AuthModal` để đăng nhập/đăng ký trước.
 - `[x]` Hỗ trợ chọn 2 phương thức thanh toán: `COD` và `BANKING_QR` (hiển thị mã VietQR theo số tiền & mã đơn).
-- `[ ]` Lưu giỏ hàng vào `localStorage` (để F5 không mất — đúng yêu cầu Mục 8A.1).
-- `[ ]` Đồng bộ công thức & danh sách mã Voucher giữa `CartDrawer.tsx` và `orders.py`; hiển thị đúng `finalTotal` (đã trừ voucher) trong `CheckoutModal`.
-- `[ ]` Xóa toàn bộ dữ liệu hardcode (`Nguyễn Văn Hùng`) trong `CheckoutModal`, tự điền theo `authUser` và reset `confirmedOrder = null` mỗi khi đóng/mở modal.
-- `[ ]` Hiển thị gợi ý chi nhánh còn hàng (`suggested_stores`) khi chi nhánh đang chọn không đủ tồn kho.
-- `[ ]` Bổ sung khóa mức dòng **`SELECT ... FOR UPDATE`** (`.with_for_update()`) trong `orders.py` để chống bán âm kho khi nhiều người đặt cùng lúc + thêm cột `shipping_priority` (`EXPRESS`/`NORMAL`).
-- `[ ]` Đặt trạng thái khởi tạo đơn hàng là `PENDING` (thay vì `PROCESSING`) để đồng bộ với Dashboard Admin.
+- `[x]` Lưu giỏ hàng vào `localStorage['utetech_cart']` (F5 không mất).
+- `[x]` Đồng bộ công thức & danh sách mã Voucher giữa `CartDrawer.tsx`, `CheckoutModal.tsx` và `orders.py`; hiển thị đúng `finalTotal` đã trừ voucher.
+- `[x]` Xóa toàn bộ dữ liệu hardcode (`Nguyễn Văn Hùng`) trong `CheckoutModal`, tự điền theo `authUser`/`/auth/me` và reset `confirmedOrder = null` mỗi khi đóng/mở modal.
+- `[x]` Hiển thị gợi ý chi nhánh còn hàng (`suggested_stores`) cho phép chuyển chi nhánh 1-click khi chi nhánh đang chọn không đủ tồn kho.
+- `[x]` Bổ sung khóa mức dòng **`SELECT ... FOR UPDATE`** (`.with_for_update()`) trong `orders.py` chống bán âm kho (đã test 5 luồng tranh `stock=1` → `[201, 409, 409, 409, 409]`) + cột `shipping_priority` (`EXPRESS`/`NORMAL`).
+- `[x]` Đặt trạng thái khởi tạo đơn hàng là `PENDING` (đồng bộ với Dashboard Admin).
 
 ### Cụm 4: Đơn hàng, Tra cứu, Lịch sử & Hủy đơn (Orders)
-- `[x]` API `GET /api/v1/orders/my-orders` lấy lịch sử đơn hàng của User hiện tại.
+- `[x]` API `GET /api/v1/orders/my-orders` và hiển thị danh sách đơn hàng đã đặt trên `/profile` & `OrderTrackingModal`.
 - `[x]` API `GET /api/v1/orders/track/{order_code}` tra cứu chi tiết đơn theo mã.
-- `[ ]` Hiển thị danh sách `my-orders` cho User đã đăng nhập (không bắt buộc phải nhớ/copy mã đơn).
-- `[ ]` Yêu cầu xác thực thêm SĐT hoặc Email khi tra cứu đơn theo mã (tránh lộ thông tin cá nhân).
-- `[ ]` Sửa thanh tiến độ 4 bước trên `OrderTrackingModal` chạy động theo `order_status` thực tế (kể cả trạng thái `CANCELLED`).
-- `[ ]` Xây dựng API & nút **Hủy đơn hàng** cho User khi đơn đang ở `PENDING` (tự động hoàn lại `StoreInventory.stock` trong transaction).
-- `[ ]` Xây dựng trang **Hồ sơ cá nhân (`/profile`)** cho User (xem/sửa thông tin, đổi mật khẩu, xem & hủy đơn hàng).
-- `[ ]` Làm rõ luồng `order_otp` (hoặc thêm bước xác nhận OTP đơn hàng, hoặc bỏ tạo OTP thừa khi checkout).
+- `[x]` Thanh tiến độ 4 bước trên `OrderTrackingModal` & `/profile` chạy động theo `order_status` thực tế (kể cả `CANCELLED`).
+- `[x]` API & nút **Hủy đơn hàng** (`POST /api/v1/orders/{id}/cancel`) cho User khi đơn đang ở `PENDING` (tự động hoàn lại `StoreInventory.stock` trong transaction `FOR UPDATE`).
+- `[x]` Trang **Hồ sơ cá nhân (`/profile`)** cho User (xem/cập nhật họ tên & SĐT, đổi mật khẩu, xem & hủy đơn hàng).
+- `[ ]` Yêu cầu xác thực thêm SĐT/Email khi Guest tra cứu đơn theo mã.
 
 ### Cụm 5: Tư vấn cấu hình, Banner & Footer
-- `[x]` Mở/đóng modal Tư vấn cấu hình (`SynergyAdvisorModal`) và nút thêm sản phẩm gợi ý vào giỏ.
-- `[ ]` Viết lại `apps/api/routers/advisor.py` lọc sản phẩm thật từ DB theo đúng **`budget_range`** và **tất cả các hãng/linh kiện** (không hardcode Apple + NVIDIA).
-- `[ ]` Sửa nút trên `HeroBanner` cuộn mượt xuống khu vực danh sách sản phẩm (`scrollIntoView`).
-- `[ ]` Xử lý 5 link chính sách chết trong `Footer.tsx` (tạo modal/trang chính sách hoặc ẩn link giả).
+- `[x]` Mở/đóng modal Tư vấn cấu hình (`SynergyAdvisorModal`), nút thêm sản phẩm gợi ý vào giỏ và cuộn mượt `HeroBanner`.
+- `[ ]` Viết lại `apps/api/routers/advisor.py` lọc sản phẩm thật từ DB theo đúng **`budget_range`** và **tất cả các hãng/linh kiện**.
+- `[ ]` Xử lý 5 link chính sách chết trong `Footer.tsx`.
 
 ### Cụm 6: Chuỗi chi nhánh, Kho 2 tầng & Nhập hàng (Admin ↔ Manager)
-- `[x]` Admin xem danh sách chi nhánh + tổng đơn/doanh thu theo từng chi nhánh và thêm chi nhánh mới.
+- `[x]` Admin xem danh sách chi nhánh + tổng đơn/doanh thu + mở/đóng chi nhánh + thêm chi nhánh mới (chặn trùng mã `409`).
+- `[x]` **Admin tạo & quản lý tài khoản User/Manager, nâng quyền `USER → MANAGER` và gán kho hàng cho Manager được chỉ định (quy tắc 1 Manager – 1 Kho)** trên Tab `05` & Tab `08` của `/admin`.
+- `[x]` Phân trang 50 dòng/trang cho Tab `02. Kho Hàng` trên `/admin`.
 - `[x]` Manager xem danh sách tồn kho cơ sở (đã tối ưu 1 câu JOIN), lọc theo trạng thái, xem danh sách khách hàng tạm lưu tại chi nhánh.
 - `[x]` Manager gửi phiếu yêu cầu nhập hàng (`RestockRequest`) và Admin xem danh sách phiếu.
-- `[ ]` **Admin tạo & quản lý tài khoản Manager, gán/đổi Manager cho từng chi nhánh** (Tab & API quản lý tài khoản).
-- `[ ]` **Admin phân bổ sản phẩm mới tạo xuống chi nhánh** (tạo `StoreInventory` khi tạo sản phẩm mới hoặc có nút phân bổ).
-- `[ ]` **Manager gửi yêu cầu nhập sản phẩm mới** (chưa có ở chi nhánh) từ danh mục kho tổng.
-- `[ ]` **Sửa nghiệp vụ duyệt phiếu nhập (`chain_admin.py`):** dùng transaction + `FOR UPDATE` trừ kho tổng `Product.stock`, cộng (hoặc tạo mới) `StoreInventory.stock`, kiểm tra đủ kho tổng, và chặn duyệt lại phiếu đã xử lý.
-- `[ ]` **Sửa nghiệp vụ `PAUSED` / `DISCONTINUED` của Manager:** chỉ áp dụng ở phạm vi chi nhánh (trừ khi Admin dừng bán toàn chuỗi), và khóa không cho Manager tự gõ tăng `stock` tùy ý.
-- `[ ]` **Thêm tab Quản lý Đơn hàng chi nhánh trên `/manager`** (ưu tiên đơn Hỏa tốc, cho Manager xác nhận & cập nhật trạng thái đơn của riêng chi nhánh mình).
-- `[ ]` Thay toàn bộ chuỗi **UUID thô** (`store_id`, `product_id`) trên `/manager` và `/admin` bằng tên chi nhánh, mã SKU và tên sản phẩm.
-- `[ ]` Phân trang cho Tab `02. Kho Hàng` trên `/admin` (đang render 14.610 dòng gây đơ) và bảng kho trên `/manager` (đang cắt cứng 100 dòng).
+- `[ ]` **Admin phân bổ sản phẩm mới tạo xuống chi nhánh** & **Manager xin nhập sản phẩm mới** chưa có ở chi nhánh.
+- `[ ]` **Sửa duyệt phiếu nhập (`chain_admin.py`):** trừ kho tổng `Product.stock`, cộng/tạo `StoreInventory.stock` trong transaction `FOR UPDATE`, chặn duyệt lặp và hiện tên thay UUID.
+- `[ ]` **Thêm tab Quản lý Đơn hàng chi nhánh trên `/manager`** (ưu tiên đơn `EXPRESS`), khóa không cho Manager tự gõ tăng `stock` tùy ý, sửa `DISCONTINUED` không ghi đè toàn chuỗi.
 
 ### Cụm 7: Crawler & Auto-Import so sánh giá
 - `[x]` Script crawler (`crawl_full.py`) + màn hình theo dõi tiến độ live (`/admin` Tab 4).

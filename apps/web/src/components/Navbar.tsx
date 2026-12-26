@@ -140,9 +140,25 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* Action Controls */}
         <div className="flex items-center gap-2.5 sm:gap-3">
           {authUser ? (
-            <button onClick={onLogout} className="hidden sm:block max-w-[150px] truncate rounded-lg border border-gray-300 px-3.5 py-2 text-xs font-semibold text-gray-800 hover:border-gray-950" title="Đăng xuất">
-              {authUser.full_name} · {authUser.role}
-            </button>
+            <div className="flex items-center gap-1.5">
+              <a
+                href="/profile"
+                className="hidden sm:inline-flex items-center gap-1.5 max-w-[180px] truncate rounded-lg border border-gray-300 px-3 py-2 text-xs font-semibold text-gray-800 hover:border-gray-950 hover:bg-gray-50 transition"
+                title="Hồ sơ & Đơn hàng của tôi"
+              >
+                <span className="truncate">{authUser.full_name}</span>
+                <span className="text-[10px] px-1.5 py-0.5 rounded bg-gray-100 text-gray-600 font-bold">
+                  {authUser.role}
+                </span>
+              </a>
+              <button
+                onClick={onLogout}
+                className="rounded-lg border border-gray-200 px-2.5 py-2 text-xs font-medium text-gray-600 hover:border-gray-950 hover:text-gray-950 transition"
+                title="Đăng xuất"
+              >
+                Thoát
+              </button>
+            </div>
           ) : (
             <button onClick={onOpenLogin} className="rounded-lg border border-gray-300 px-3.5 py-2 text-xs font-semibold text-gray-800 hover:border-gray-950 hover:bg-gray-50">Đăng nhập / Đăng ký</button>
           )}

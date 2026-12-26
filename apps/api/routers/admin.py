@@ -12,7 +12,7 @@ from core.database import get_db
 from core.envelope import ApiResponse
 from core.exceptions import AppException
 from core.security import require_admin
-from models.entities import Product, Brand, Category, Order, OrderItem, User
+from models.entities import Product, Brand, Category, Order, OrderItem, StoreInventory, User
 from sqlalchemy import or_
 from sqlalchemy.orm import joinedload
 
@@ -210,18 +210,26 @@ def delete_product(product_id: str, db: Session = Depends(get_db), _: User = Dep
 
 @router.get("/orders")
 def list_all_orders(db: Session = Depends(get_db), _: User = Depends(require_admin)):
-    orders = db.query(Order).order_by(Order.created_at.desc()).all()
+    orders = (
+        db.query(Order)
+        .options(joinedload(Order.items), joinedload(Order.store))
+        .order_by(Order.created_at.desc())
+        .all()
+    )
     data = []
     for o in orders:
         data.append({
             "id": o.id,
             "order_code": o.order_code,
+            "store_id": o.store_id,
+            "store_name": o.store.name if o.store else None,
             "customer_name": o.customer_name,
             "customer_email": o.customer_email,
             "customer_phone": o.customer_phone,
             "shipping_address": o.shipping_address,
             "payment_method": o.payment_method,
             "order_status": o.order_status,
+            "shipping_priority": o.shipping_priority or "NORMAL",
             "total_amount": o.total_amount,
             "discount_amount": o.discount_amount,
             "final_amount": o.final_amount,
@@ -248,9 +256,36 @@ def update_order_status(
     db: Session = Depends(get_db),
     _: User = Depends(require_admin),
 ):
-    order = db.query(Order).filter(Order.id == order_id).first()
+    order = (
+        db.query(Order)
+        .options(joinedload(Order.items))
+        .filter(Order.id == order_id)
+        .with_for_update()
+        .first()
+    )
     if not order:
         raise AppException(code="ERR_ORD_001", message="Không tìm thấy đơn hàng", status_code=404)
+
+    prev_status = order.order_status
+    if prev_status != "CANCELLED" and payload.order_status == "CANCELLED":
+        if order.store_id and order.items:
+            pids = sorted({i.product_id for i in order.items if i.product_id})
+            if pids:
+                invs = (
+                    db.query(StoreInventory)
+                    .filter(StoreInventory.store_id == order.store_id, StoreInventory.product_id.in_(pids))
+                    .order_by(StoreInventory.product_id.asc())
+                    .with_for_update()
+                    .all()
+                )
+                inv_map = {inv.product_id: inv for inv in invs}
+                for item in order.items:
+                    if item.product_id and item.product_id in inv_map:
+                        inv_map[item.product_id].stock += item.quantity
+                        inv_map[item.product_id].updated_at = datetime.utcnow()
+        order.cancelled_at = datetime.utcnow()
+        order.cancel_reason = order.cancel_reason or "Quản trị viên hủy đơn"
+
     order.order_status = payload.order_status
     db.commit()
     return ApiResponse.ok(data={"id": order.id, "order_code": order.order_code, "order_status": order.order_status})

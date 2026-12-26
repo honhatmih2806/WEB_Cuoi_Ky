@@ -9,12 +9,14 @@ import { LayerShell } from './LayerShell';
 
 interface ProductDetailModalProps {
   product: Product | null;
+  storeId?: string;
   onClose: () => void;
   onAddToCart: (product: Product, quantity: number) => void;
 }
 
 export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   product: initialProduct,
+  storeId,
   onClose,
   onAddToCart,
 }) => {
@@ -56,7 +58,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
 
       if (!initialProduct.specifications || initialProduct.specifications.length === 0) {
         setLoading(true);
-        fetchProductBySlug(initialProduct.slug).then((fullData) => {
+        fetchProductBySlug(initialProduct.slug, storeId).then((fullData) => {
           if (cancelled) return;
           if (fullData) {
             setProduct(fullData);
@@ -202,7 +204,14 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                   <span>{product.review_count} đánh giá trong hệ thống</span>
                   <span className="text-gray-300">•</span>
                   <span className="text-gray-600 font-semibold">
-                    Tình trạng: {product.stock > 0 ? `Còn hàng (${product.stock})` : product.availability === 'sold_out' ? 'Đã bán hết' : product.availability === 'preorder' ? 'Hàng đặt trước' : 'Chưa xác minh tồn kho'}
+                    Tình trạng:{' '}
+                    {product.business_status === 'DISCONTINUED'
+                      ? 'Ngừng kinh doanh'
+                      : product.business_status === 'PAUSED'
+                      ? 'Tạm ngưng bán tại chi nhánh'
+                      : product.stock > 0
+                      ? `Còn hàng (${product.stock})`
+                      : 'Hết hàng tại chi nhánh'}
                   </span>
                 </div>
               </div>
@@ -275,10 +284,16 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                     onAddToCart(product, quantity);
                     closeProductLayer();
                   }}
-                  disabled={product.stock <= 0 || product.business_status === 'DISCONTINUED'}
-                  className="flex-1 py-3 px-6 bg-gray-950 hover:bg-black text-white text-xs font-semibold rounded-lg transition"
+                  disabled={product.stock <= 0 || product.business_status === 'DISCONTINUED' || product.business_status === 'PAUSED'}
+                  className="flex-1 py-3 px-6 bg-gray-950 hover:bg-black text-white text-xs font-semibold rounded-lg transition disabled:bg-gray-200 disabled:text-gray-500 disabled:cursor-not-allowed"
                 >
-                  Thêm vào giỏ hàng • {formatCurrency(product.price * quantity)}
+                  {product.business_status === 'DISCONTINUED'
+                    ? 'Ngừng kinh doanh'
+                    : product.business_status === 'PAUSED'
+                    ? 'Tạm ngưng bán'
+                    : product.stock <= 0
+                    ? 'Hết hàng tại chi nhánh'
+                    : `Thêm vào giỏ hàng • ${formatCurrency(product.price * quantity)}`}
                 </button>
               </div>
             </div>

@@ -2,8 +2,8 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 
-import { Product, Category, CartItem, Order } from '../types';
-import { AuthUser, fetchProducts, fetchCategories, fetchProductBySlug } from '../services/api';
+import { Product, Category, CartItem, Order, StoreInfo } from '../types';
+import { AuthUser, fetchProducts, fetchCategories, fetchProductBySlug, fetchStores } from '../services/api';
 
 import { Navbar } from '../components/Navbar';
 import { HeroBanner } from '../components/HeroBanner';
@@ -29,7 +29,10 @@ export default function StoreHomePage() {
   const [sortBy, setSortBy] = useState<string>('price_desc');
 
   // Interactive Cart & Modals
+  const [stores, setStores] = useState<StoreInfo[]>([]);
+  const [selectedStoreId, setSelectedStoreId] = useState<string>('');
   const [cart, setCart] = useState<CartItem[]>([]);
+  const [cartHydrated, setCartHydrated] = useState<boolean>(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isCartOpen, setIsCartOpen] = useState<boolean>(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState<boolean>(false);
@@ -81,6 +84,7 @@ export default function StoreHomePage() {
       fetchProducts({
         brand_slug: selectedBrand !== 'all' ? selectedBrand : undefined,
         category_slug: selectedCategory !== 'all' ? selectedCategory : undefined,
+        store_id: selectedStoreId || undefined,
         query: searchQuery || undefined,
         min_price,
         max_price,
@@ -94,15 +98,55 @@ export default function StoreHomePage() {
     setLoading(false);
   };
 
+  const handleSelectStore = (storeId: string) => {
+    setSelectedStoreId(storeId);
+    if (typeof window !== 'undefined') {
+      if (storeId) window.localStorage.setItem('utetech_store_id', storeId);
+      else window.localStorage.removeItem('utetech_store_id');
+    }
+  };
+
   useEffect(() => {
     window.localStorage.removeItem('utetech_admin_token');
     const saved = window.localStorage.getItem('utetech_auth');
     if (saved) { try { setAuthUser(JSON.parse(saved)); } catch { window.localStorage.removeItem('utetech_auth'); } }
+
+    // Hydrate cart from localStorage so F5 never clears cart items
+    try {
+      const savedCart = window.localStorage.getItem('utetech_cart');
+      if (savedCart) {
+        const parsed = JSON.parse(savedCart);
+        if (Array.isArray(parsed)) setCart(parsed);
+      }
+    } catch {
+      window.localStorage.removeItem('utetech_cart');
+    } finally {
+      setCartHydrated(true);
+    }
+
+    // Load active store branches and restore saved branch selection
+    fetchStores().then((list) => {
+      setStores(list);
+      const savedStore = window.localStorage.getItem('utetech_store_id') || '';
+      if (savedStore && list.some((s) => s.id === savedStore)) {
+        setSelectedStoreId(savedStore);
+      } else if (list.length > 0) {
+        setSelectedStoreId(list[0].id);
+        window.localStorage.setItem('utetech_store_id', list[0].id);
+      }
+    });
   }, []);
 
   useEffect(() => {
+    if (!cartHydrated) return;
+    try {
+      window.localStorage.setItem('utetech_cart', JSON.stringify(cart));
+    } catch {}
+  }, [cart, cartHydrated]);
+
+  useEffect(() => {
     loadData();
-  }, [selectedBrand, selectedCategory, priceRange, searchQuery, sortBy]);
+  }, [selectedBrand, selectedCategory, selectedStoreId, priceRange, searchQuery, sortBy]);
 
   // Deep-link support: refreshing /?product=... reopens the product layer.
   useEffect(() => {
@@ -154,6 +198,10 @@ export default function StoreHomePage() {
 
   const handleOrderSuccess = (order: Order) => {
     setCart([]);
+    if (typeof window !== 'undefined') {
+      window.localStorage.removeItem('utetech_cart');
+    }
+    loadData();
   };
 
   const totalCartCount = useMemo(() => {
@@ -194,11 +242,37 @@ export default function StoreHomePage() {
           onExploreCategory={(cat) => {
             setSelectedCategory(cat);
             setSelectedBrand('all');
+            setPriceRange('all');
+            document.getElementById('catalog-section')?.scrollIntoView({ behavior: 'smooth' });
           }}
         />
 
-        {/* Brand Filter Bar (Text Only) */}
-        <section className="mb-6">
+        {/* Store Branch Picker + Brand & Price Filter Bar */}
+        <section id="catalog-section" className="mb-6 scroll-mt-24">
+          {stores.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 py-2.5 border-b border-gray-100">
+              <span className="text-[11px] font-bold text-gray-900 uppercase tracking-wider whitespace-nowrap mr-1">
+                CHI NHÁNH MUA HÀNG:
+              </span>
+              {stores.map((st) => {
+                const isSelected = selectedStoreId === st.id;
+                return (
+                  <button
+                    key={st.id}
+                    onClick={() => handleSelectStore(st.id)}
+                    className={`whitespace-nowrap px-3 py-1.5 rounded-lg text-xs transition border ${
+                      isSelected
+                        ? 'bg-gray-950 text-white border-gray-950 font-semibold shadow-sm'
+                        : 'bg-white text-gray-700 border-gray-300 hover:border-gray-900'
+                    }`}
+                    title={st.address}
+                  >
+                    {st.name}
+                  </button>
+                );
+              })}
+            </div>
+          )}
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-2 border-b border-gray-100">
             <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider whitespace-nowrap mr-2">
               HÃNG SẢN XUẤT:
@@ -290,6 +364,7 @@ export default function StoreHomePage() {
               onClick={() => {
                 setSelectedBrand('all');
                 setSelectedCategory('all');
+                setPriceRange('all');
                 setSearchQuery('');
               }}
               className="px-4 py-2 bg-gray-950 hover:bg-black text-xs font-semibold text-white rounded-lg transition"
@@ -371,6 +446,7 @@ export default function StoreHomePage() {
       {/* Global Modals & Drawers */}
       <ProductDetailModal
         product={selectedProduct}
+        storeId={selectedStoreId || undefined}
         onClose={() => setSelectedProduct(null)}
         onAddToCart={handleAddToCart}
       />
@@ -389,12 +465,17 @@ export default function StoreHomePage() {
         onClose={() => setIsCheckoutOpen(false)}
         items={cart}
         voucherCode={checkoutVoucher}
+        authUser={authUser}
+        stores={stores}
+        selectedStoreId={selectedStoreId}
+        onSelectStore={handleSelectStore}
         onOrderSuccess={handleOrderSuccess}
       />
 
       <OrderTrackingModal
         isOpen={isTrackingOpen}
         onClose={() => setIsTrackingOpen(false)}
+        authUser={authUser}
       />
 
       <SynergyAdvisorModal

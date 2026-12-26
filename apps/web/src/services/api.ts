@@ -1,12 +1,68 @@
-import { Product, Category, Brand, Order, AdvisorRecommendation } from '../types';
+import { Product, Category, Brand, Order, AdvisorRecommendation, StoreInfo, UserProfile } from '../types';
 import { SNAPSHOT_PRODUCTS, SNAPSHOT_CATEGORIES } from './snapshotFallback';
 import { withCatalogMetadata, withCatalogMetadataList } from './catalogMetadata';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
 
+export function calculateVoucherDiscount(
+  voucherCode: string,
+  subtotal: number
+): { valid: boolean; code: string; discount: number; error?: string } {
+  const code = (voucherCode || '').trim().toUpperCase();
+  if (!code) return { valid: true, code: '', discount: 0 };
+  if (code === 'UTEVIP' || code === 'TITANVIP') {
+    return { valid: true, code, discount: Math.min(Math.round(subtotal * 0.05), 2_000_000) };
+  }
+  if (code === 'LUXURY' || code === 'SYNERGY') {
+    return { valid: true, code, discount: Math.min(Math.round(subtotal * 0.10), 5_000_000) };
+  }
+  if (code === 'UTETECHSTORE') {
+    if (subtotal < 20_000_000) {
+      return {
+        valid: false,
+        code,
+        discount: 0,
+        error: 'Mã UTETECHSTORE áp dụng cho đơn hàng từ 20.000.000đ trở lên.',
+      };
+    }
+    return { valid: true, code, discount: 1_000_000 };
+  }
+  return {
+    valid: false,
+    code,
+    discount: 0,
+    error: 'Mã không hợp lệ. Gợi ý: UTEVIP (giảm 5%, tối đa 2tr), LUXURY (giảm 10%, tối đa 5tr), UTETECHSTORE (giảm 1tr cho đơn ≥ 20tr).',
+  };
+}
+
+function getAuthHeader(): Record<string, string> {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = localStorage.getItem('utetech_auth');
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    if (parsed?.access_token) {
+      return { Authorization: `Bearer ${parsed.access_token}` };
+    }
+  } catch {}
+  return {};
+}
+
+export async function fetchStores(): Promise<StoreInfo[]> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/stores`, { cache: 'no-store' });
+    if (!res.ok) return [];
+    const json = await res.json();
+    return json.data || [];
+  } catch {
+    return [];
+  }
+}
+
 export async function fetchProducts(params: {
   brand_slug?: string;
   category_slug?: string;
+  store_id?: string;
   query?: string;
   min_price?: number;
   max_price?: number;
@@ -18,6 +74,7 @@ export async function fetchProducts(params: {
     const url = new URL(`${API_BASE_URL}/products`);
     if (params.brand_slug && params.brand_slug !== 'all') url.searchParams.set('brand_slug', params.brand_slug);
     if (params.category_slug && params.category_slug !== 'all') url.searchParams.set('category_slug', params.category_slug);
+    if (params.store_id) url.searchParams.set('store_id', params.store_id);
     if (params.query) url.searchParams.set('query', params.query);
     if (params.min_price !== undefined) url.searchParams.set('min_price', String(params.min_price));
     if (params.max_price !== undefined) url.searchParams.set('max_price', String(params.max_price));
@@ -26,7 +83,7 @@ export async function fetchProducts(params: {
     if (params.sort_by) url.searchParams.set('sort_by', params.sort_by);
 
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 2000);
+    const timeoutId = setTimeout(() => controller.abort(), 5000);
     const res = await fetch(url.toString(), { cache: 'no-store', signal: controller.signal });
     clearTimeout(timeoutId);
 
@@ -86,11 +143,13 @@ export async function fetchProducts(params: {
   }
 }
 
-export async function fetchProductBySlug(slug: string): Promise<Product | null> {
+export async function fetchProductBySlug(slug: string, storeId?: string): Promise<Product | null> {
   try {
+    const url = new URL(`${API_BASE_URL}/products/${slug}`);
+    if (storeId) url.searchParams.set('store_id', storeId);
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 2000);
-    const res = await fetch(`${API_BASE_URL}/products/${slug}`, { cache: 'no-store', signal: controller.signal });
+    const timeoutId = setTimeout(() => controller.abort(), 5000);
+    const res = await fetch(url.toString(), { cache: 'no-store', signal: controller.signal });
     clearTimeout(timeoutId);
 
     if (!res.ok) throw new Error('API fetch failed');
@@ -131,23 +190,31 @@ export async function fetchBrands(): Promise<Brand[]> {
   }
 }
 
+export interface SuggestedStore {
+  id: string;
+  code: string;
+  name: string;
+  stock: number;
+}
+
 export async function submitCheckout(payload: {
   customer_name: string;
   customer_email: string;
   customer_phone: string;
   shipping_address: string;
   payment_method: string;
+  shipping_priority?: 'NORMAL' | 'EXPRESS';
   voucher_code?: string;
   notes?: string;
   items: { product_id: string; quantity: number }[];
   store_id?: string;
-}): Promise<{ success: boolean; data?: Order; error?: string }> {
+}): Promise<{ success: boolean; data?: Order; error?: string; suggested_stores?: SuggestedStore[] }> {
   try {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 3000);
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
     const res = await fetch(`${API_BASE_URL}/orders/checkout`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...(typeof window !== 'undefined' && localStorage.getItem('utetech_auth') ? { Authorization: `Bearer ${JSON.parse(localStorage.getItem('utetech_auth')!).access_token}` } : {}) },
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
       body: JSON.stringify(payload),
       signal: controller.signal,
     });
@@ -155,12 +222,79 @@ export async function submitCheckout(payload: {
 
     const json = await res.json();
     if (!res.ok || !json.success) {
-      throw new Error(json.error?.message || 'Lỗi server');
+      return {
+        success: false,
+        error: json.error?.message || 'Lỗi server',
+        suggested_stores: json.error?.details?.suggested_stores || undefined,
+      };
     }
     return { success: true, data: json.data };
   } catch (err: any) {
-    return { success: false, error: err.message || 'Chưa nhận được xác nhận từ máy chủ. Hãy tra cứu đơn trước khi thử lại.' };
+    return { success: false, error: err.message || 'Chưa nhận được xác nhận từ máy chủ. Hãy kiểm tra lịch sử đơn hàng trước khi thử lại.' };
   }
+}
+
+export async function fetchMyOrders(): Promise<Order[]> {
+  const res = await fetch(`${API_BASE_URL}/orders/my-orders`, {
+    headers: { ...getAuthHeader() },
+    cache: 'no-store',
+  });
+  const json = await res.json();
+  if (!res.ok || !json.success) {
+    throw new Error(json?.error?.message || 'Không thể tải danh sách đơn hàng');
+  }
+  return json.data || [];
+}
+
+export async function cancelMyOrder(orderId: string, reason?: string): Promise<Order> {
+  const res = await fetch(`${API_BASE_URL}/orders/${encodeURIComponent(orderId)}/cancel`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+    body: JSON.stringify({ reason: reason?.trim() || undefined }),
+  });
+  const json = await res.json();
+  if (!res.ok || !json.success) {
+    throw new Error(json?.error?.message || 'Không thể hủy đơn hàng');
+  }
+  return json.data;
+}
+
+export async function fetchProfile(): Promise<UserProfile> {
+  const res = await fetch(`${API_BASE_URL}/auth/me`, {
+    headers: { ...getAuthHeader() },
+    cache: 'no-store',
+  });
+  const json = await res.json();
+  if (!res.ok || !json.success) {
+    throw new Error(json?.error?.message || 'Không thể tải thông tin tài khoản');
+  }
+  return json.data;
+}
+
+export async function updateProfile(payload: { full_name: string; phone?: string }): Promise<UserProfile> {
+  const res = await fetch(`${API_BASE_URL}/auth/profile`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+    body: JSON.stringify(payload),
+  });
+  const json = await res.json();
+  if (!res.ok || !json.success) {
+    throw new Error(json?.error?.message || 'Không thể cập nhật hồ sơ');
+  }
+  return json.data;
+}
+
+export async function changePassword(current_password: string, new_password: string): Promise<{ message: string }> {
+  const res = await fetch(`${API_BASE_URL}/auth/change-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+    body: JSON.stringify({ current_password, new_password }),
+  });
+  const json = await res.json();
+  if (!res.ok || !json.success) {
+    throw new Error(json?.error?.message || 'Không thể đổi mật khẩu');
+  }
+  return json.data;
 }
 
 export async function trackOrder(orderCode: string): Promise<{ success: boolean; data?: Order; error?: string }> {

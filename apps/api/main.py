@@ -20,7 +20,14 @@ def migrate_legacy_schema():
     additions = {
         "users": {"username": "VARCHAR(100)", "phone": "VARCHAR(30)", "store_id": "VARCHAR(36)", "is_verified": "BOOLEAN DEFAULT 0", "otp_code": "VARCHAR(6)", "otp_expires_at": "DATETIME"},
         "products": {"business_status": "VARCHAR(20) DEFAULT 'ACTIVE'"},
-        "orders": {"user_id": "VARCHAR(36)", "store_id": "VARCHAR(36)", "order_otp": "VARCHAR(6)"},
+        "orders": {
+            "user_id": "VARCHAR(36)",
+            "store_id": "VARCHAR(36)",
+            "order_otp": "VARCHAR(6)",
+            "shipping_priority": "VARCHAR(20) DEFAULT 'NORMAL'",
+            "cancelled_at": "DATETIME",
+            "cancel_reason": "TEXT",
+        },
     }
     with engine.begin() as conn:
         for table, columns in additions.items():
@@ -29,6 +36,8 @@ def migrate_legacy_schema():
             for name, definition in columns.items():
                 if name not in existing:
                     conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {definition}"))
+        if engine.dialect.name == "mysql" and "order_items" in tables:
+            conn.execute(text("ALTER TABLE order_items MODIFY COLUMN product_title VARCHAR(512) NOT NULL"))
 migrate_legacy_schema()
 # Existing installations already have the products table.
 from sqlalchemy import inspect, text

@@ -26,6 +26,17 @@ class ResetPasswordRequest(BaseModel):
     otp_code: str = Field(..., min_length=6, max_length=6)
     new_password: str = Field(..., min_length=8, max_length=128)
 
+class UpdateProfileRequest(BaseModel):
+    full_name: str = Field(..., min_length=2, max_length=150)
+    phone: Optional[str] = Field(default=None, max_length=30)
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str = Field(..., min_length=1)
+    new_password: str = Field(..., min_length=8, max_length=128)
+
+class CancelOrderRequest(BaseModel):
+    reason: Optional[str] = Field(default=None, max_length=500)
+
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
@@ -133,6 +144,7 @@ class CheckoutInput(BaseModel):
     customer_phone: str = Field(..., min_length=9)
     shipping_address: str = Field(..., min_length=5)
     payment_method: str = Field(default="COD") # COD, BANKING_QR, INSTALLMENT_0
+    shipping_priority: str = Field(default="NORMAL", pattern="^(NORMAL|EXPRESS)$")
     voucher_code: Optional[str] = None
     notes: Optional[str] = None
     items: List[CartItemInput] = Field(..., min_items=1)
@@ -153,17 +165,22 @@ class OrderItemDTO(BaseModel):
 class OrderDTO(BaseModel):
     id: str
     order_code: str
+    store_id: Optional[str] = None
+    store_name: Optional[str] = None
     customer_name: str
     customer_email: str
     customer_phone: str
     shipping_address: str
     payment_method: str
     order_status: str
+    shipping_priority: str = "NORMAL"
     total_amount: int
     discount_amount: int
     final_amount: int
     voucher_code: Optional[str] = None
     notes: Optional[str] = None
+    cancelled_at: Optional[str] = None
+    cancel_reason: Optional[str] = None
     created_at: str
     items: List[OrderItemDTO] = []
 
