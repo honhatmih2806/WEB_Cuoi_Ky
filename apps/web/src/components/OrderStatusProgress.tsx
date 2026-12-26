@@ -68,14 +68,14 @@ export const OrderStatusProgress: React.FC<Props> = ({ status, cancelledAt, canc
   const currentStep = getOrderStatusMeta(normalized).step;
 
   return (
-    <div className="grid grid-cols-4 gap-1.5 text-center py-2 border-y border-gray-200 text-[10px]">
+    <div className="grid grid-cols-4 gap-1.5 text-center py-2 border-y border-brand-slate/15 text-[10px]">
       {STEPS.map((s) => {
         const active = s.num <= currentStep;
         return (
           <div
             key={s.num}
             className={`pt-1.5 border-t-2 transition-colors ${
-              active ? 'font-bold text-emerald-800 border-emerald-700' : 'font-medium text-gray-400 border-gray-300'
+              active ? 'font-bold text-brand-dark border-brand-accent' : 'font-medium text-brand-slate/50 border-brand-slate/20'
             }`}
           >
             {s.label}

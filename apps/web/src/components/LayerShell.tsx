@@ -21,23 +21,23 @@ export const LayerShell: React.FC<LayerShellProps> = ({ title, breadcrumb, onClo
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-[70] bg-gray-950/70 backdrop-blur-sm p-0 sm:p-4" role="dialog" aria-modal="true" aria-label={title}>
-      <section className={`relative flex h-full flex-col overflow-hidden bg-[#fbfcfe] shadow-2xl ${fullScreen ? 'rounded-none sm:rounded-2xl' : 'mx-auto max-w-3xl rounded-none sm:rounded-2xl'}`}>
-        <header className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-[#fbfcfe]/95 px-5 py-4 backdrop-blur sm:px-8">
+    <div className="fixed inset-0 z-[70] bg-brand-dark/70 backdrop-blur-sm p-0 sm:p-4" role="dialog" aria-modal="true" aria-label={title}>
+      <section className={`relative flex h-full flex-col overflow-hidden bg-brand-light shadow-2xl ${fullScreen ? 'rounded-none sm:rounded-2xl' : 'mx-auto max-w-3xl rounded-none sm:rounded-2xl'}`}>
+        <header className="sticky top-0 z-10 flex items-center justify-between border-b border-brand-slate/15 bg-brand-dark px-5 py-4 text-white sm:px-8">
           <div className="min-w-0">
-            {breadcrumb && <p className="mb-1 truncate text-[11px] font-medium text-slate-500">{breadcrumb}</p>}
-            <h2 className="truncate text-lg font-semibold tracking-tight text-slate-950 sm:text-xl">{title}</h2>
+            {breadcrumb && <p className="mb-1 truncate text-[11px] font-medium text-brand-light/75">{breadcrumb}</p>}
+            <h2 className="truncate text-lg font-semibold tracking-tight text-white sm:text-xl">{title}</h2>
           </div>
           <div className="ml-4 flex shrink-0 items-center gap-2">
-            <button onClick={onClose} className="hidden items-center gap-1 rounded-lg px-2.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 sm:flex" aria-label="Quay lại">
-              <ArrowLeft className="h-4 w-4" /> Quay lại
+            <button onClick={onClose} className="hidden items-center gap-1 rounded-lg px-2.5 py-2 text-xs font-semibold text-brand-light hover:bg-brand-navy sm:flex" aria-label="Quay lại">
+              <ArrowLeft className="h-4 w-4 text-brand-accent" /> Quay lại
             </button>
-            <button onClick={onClose} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-950" aria-label="Đóng layer">
+            <button onClick={onClose} className="rounded-lg p-2 text-brand-light hover:bg-brand-navy hover:text-white" aria-label="Đóng layer">
               <X className="h-5 w-5" />
             </button>
           </div>
         </header>
-        <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto bg-white">{children}</div>
       </section>
     </div>
   );

@@ -21,8 +21,9 @@ export default function StoreHomePage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [totalProducts, setTotalProducts] = useState<number>(0);
   const [currentPage, setCurrentPage] = useState<number>(1);
-  const [categories, setCategories] = useState<Category[]>([]);
+  const [, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [isFallbackData, setIsFallbackData] = useState<boolean>(false);
 
   // Filter & Search states
   const [selectedBrand, setSelectedBrand] = useState<string>('all');
@@ -39,6 +40,7 @@ export default function StoreHomePage() {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isCartOpen, setIsCartOpen] = useState<boolean>(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState<boolean>(false);
+  const [pendingCheckout, setPendingCheckout] = useState<boolean>(false);
   const [isTrackingOpen, setIsTrackingOpen] = useState<boolean>(false);
   const [isAdvisorOpen, setIsAdvisorOpen] = useState<boolean>(false);
   const [checkoutVoucher, setCheckoutVoucher] = useState<string>('');
@@ -69,7 +71,7 @@ export default function StoreHomePage() {
     { slug: 'logitech-keychron', name: 'Logitech & Keychron' },
   ];
 
-  // Load initial data from backend API
+  // Load catalog data from backend API
   const loadData = async (pageToLoad = currentPage) => {
     setLoading(true);
     let min_price: number | undefined;
@@ -100,6 +102,7 @@ export default function StoreHomePage() {
 
     setProducts(prodRes.data);
     setTotalProducts(prodRes.total);
+    setIsFallbackData(Boolean(prodRes.is_fallback));
     setCategories(catRes);
     setLoading(false);
   };
@@ -115,7 +118,13 @@ export default function StoreHomePage() {
   useEffect(() => {
     window.localStorage.removeItem('utetech_admin_token');
     const saved = window.localStorage.getItem('utetech_auth');
-    if (saved) { try { setAuthUser(JSON.parse(saved)); } catch { window.localStorage.removeItem('utetech_auth'); } }
+    if (saved) {
+      try {
+        setAuthUser(JSON.parse(saved));
+      } catch {
+        window.localStorage.removeItem('utetech_auth');
+      }
+    }
 
     // Hydrate cart from localStorage so F5 never clears cart items
     try {
@@ -199,14 +208,19 @@ export default function StoreHomePage() {
     setCart((prev) => prev.filter((item) => item.product.id !== productId));
   };
 
+  // Guest → AuthModal → Auto-redirect to CheckoutModal upon authentication
   const handleOpenCheckout = (voucher: string) => {
     setCheckoutVoucher(voucher);
     setIsCartOpen(false);
-    if (!authUser) { setIsLoginOpen(true); return; }
+    if (!authUser) {
+      setPendingCheckout(true);
+      setIsLoginOpen(true);
+      return;
+    }
     setIsCheckoutOpen(true);
   };
 
-  const handleOrderSuccess = (order: Order) => {
+  const handleOrderSuccess = (_order: Order) => {
     setCart([]);
     if (typeof window !== 'undefined') {
       window.localStorage.removeItem('utetech_cart');
@@ -219,10 +233,11 @@ export default function StoreHomePage() {
   }, [cart]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-white text-gray-950 font-sans">
+    <div className="min-h-screen flex flex-col bg-brand-light text-brand-dark font-sans">
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 bg-gray-950 text-white px-4 py-3 rounded-lg shadow-xl font-medium text-xs flex items-center gap-2 border border-gray-800">
+        <div className="fixed bottom-6 right-6 z-50 bg-brand-dark text-white px-4 py-3 rounded-lg shadow-xl font-medium text-xs flex items-center gap-2 border border-brand-accent">
+          <span className="w-2 h-2 rounded-full bg-brand-accent shrink-0" />
           <span>{toastMessage}</span>
         </div>
       )}
@@ -239,11 +254,37 @@ export default function StoreHomePage() {
         onSelectCategory={setSelectedCategory}
         selectedBrand={selectedBrand}
         onSelectBrand={setSelectedBrand}
-        onOpenLogin={() => setIsLoginOpen(true)}
+        onOpenLogin={() => {
+          setPendingCheckout(false);
+          setIsLoginOpen(true);
+        }}
         authUser={authUser}
-        onLogout={() => { window.localStorage.removeItem('utetech_auth'); window.localStorage.removeItem('utetech_admin_token'); setAuthUser(null); showToast('Đã đăng xuất'); }}
+        onLogout={() => {
+          window.localStorage.removeItem('utetech_auth');
+          window.localStorage.removeItem('utetech_admin_token');
+          setAuthUser(null);
+          setPendingCheckout(false);
+          showToast('Đã đăng xuất tài khoản');
+        }}
       />
-      <AuthModal isOpen={isLoginOpen} onClose={() => setIsLoginOpen(false)} onSuccess={(user) => { window.localStorage.setItem('utetech_auth', JSON.stringify(user)); setAuthUser(user); setIsLoginOpen(false); if (cart.length > 0 && user.role === 'USER') setIsCheckoutOpen(true); showToast(`Xin chào ${user.full_name}`); }} />
+
+      <AuthModal
+        isOpen={isLoginOpen}
+        onClose={() => {
+          setIsLoginOpen(false);
+          setPendingCheckout(false);
+        }}
+        onSuccess={(user) => {
+          window.localStorage.setItem('utetech_auth', JSON.stringify(user));
+          setAuthUser(user);
+          setIsLoginOpen(false);
+          if (pendingCheckout && cart.length > 0) {
+            setPendingCheckout(false);
+            setIsCheckoutOpen(true);
+          }
+          showToast(`Xin chào ${user.full_name}`);
+        }}
+      />
 
       <main className="max-w-7xl mx-auto px-4 py-8 flex-1 w-full">
         {/* Editorial Hero Showcase Banner */}
@@ -257,11 +298,30 @@ export default function StoreHomePage() {
           }}
         />
 
+        {/* Explicit Fallback / Offline API Notice Banner (TEAM_TASKS.md compliance) */}
+        {isFallbackData && !loading && (
+          <div className="mb-6 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <strong>Chế độ danh mục dự phòng:</strong> Hiện chưa kết nối được tới máy chủ API thực tế, hệ thống đang hiển thị bộ dữ liệu mẫu cục bộ để tham khảo giao diện.
+            </div>
+            <button
+              type="button"
+              onClick={() => loadData(currentPage)}
+              className="px-3 py-1.5 rounded-lg bg-brand-dark text-white font-semibold hover:bg-brand-navy transition shrink-0"
+            >
+              Thử kết nối lại API
+            </button>
+          </div>
+        )}
+
         {/* Store Branch Picker + Brand & Price Filter Bar */}
-        <section id="catalog-section" className="mb-6 scroll-mt-24">
+        <section
+          id="catalog-section"
+          className="mb-6 scroll-mt-24 bg-white border border-brand-slate/15 rounded-xl px-4 py-3 shadow-sm space-y-2.5"
+        >
           {stores.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 py-2.5 border-b border-gray-100">
-              <span className="text-[11px] font-bold text-gray-900 uppercase tracking-wider whitespace-nowrap mr-1">
+            <div className="flex flex-wrap items-center gap-2 pb-2.5 border-b border-brand-slate/10">
+              <span className="text-[11px] font-bold text-brand-dark uppercase tracking-wider whitespace-nowrap mr-1">
                 CHI NHÁNH MUA HÀNG:
               </span>
               {stores.map((st) => {
@@ -272,8 +332,8 @@ export default function StoreHomePage() {
                     onClick={() => handleSelectStore(st.id)}
                     className={`whitespace-nowrap px-3 py-1.5 rounded-lg text-xs transition border ${
                       isSelected
-                        ? 'bg-gray-950 text-white border-gray-950 font-semibold shadow-sm'
-                        : 'bg-white text-gray-700 border-gray-300 hover:border-gray-900'
+                        ? 'bg-brand-dark text-brand-accent border-brand-dark font-semibold shadow-sm'
+                        : 'bg-brand-light text-brand-slate border-brand-slate/20 hover:border-brand-accent hover:text-brand-dark'
                     }`}
                     title={st.address}
                   >
@@ -283,8 +343,9 @@ export default function StoreHomePage() {
               })}
             </div>
           )}
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-2 border-b border-gray-100">
-            <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider whitespace-nowrap mr-2">
+
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 border-b border-brand-slate/10">
+            <span className="text-[11px] font-bold text-brand-slate uppercase tracking-wider whitespace-nowrap mr-2">
               HÃNG SẢN XUẤT:
             </span>
             {brandsList.map((b) => {
@@ -293,10 +354,10 @@ export default function StoreHomePage() {
                 <button
                   key={b.slug}
                   onClick={() => setSelectedBrand(b.slug)}
-                  className={`whitespace-nowrap px-3 py-1.5 rounded text-xs transition ${
+                  className={`whitespace-nowrap px-3 py-1.5 rounded-lg text-xs transition ${
                     isSelected
-                      ? 'bg-gray-950 text-white font-semibold'
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      ? 'bg-brand-dark text-white font-semibold'
+                      : 'bg-brand-light text-brand-slate hover:text-brand-dark hover:bg-brand-slate/15'
                   }`}
                 >
                   {b.name}
@@ -305,8 +366,8 @@ export default function StoreHomePage() {
             })}
           </div>
 
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-2 border-b border-gray-100">
-            <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider whitespace-nowrap mr-2">
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pt-0.5">
+            <span className="text-[11px] font-bold text-brand-slate uppercase tracking-wider whitespace-nowrap mr-2">
               MỨC GIÁ:
             </span>
             {[
@@ -318,10 +379,10 @@ export default function StoreHomePage() {
               <button
                 key={pr.id}
                 onClick={() => setPriceRange(pr.id)}
-                className={`whitespace-nowrap px-3 py-1.5 rounded text-xs transition ${
+                className={`whitespace-nowrap px-3 py-1.5 rounded-lg text-xs transition ${
                   priceRange === pr.id
-                    ? 'bg-gray-950 text-white font-semibold'
-                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                    ? 'bg-brand-accent text-brand-dark font-bold'
+                    : 'bg-brand-light text-brand-slate hover:text-brand-dark hover:bg-brand-slate/15'
                 }`}
               >
                 {pr.label}
@@ -333,21 +394,21 @@ export default function StoreHomePage() {
         {/* Product Catalog Controls Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <div className="flex items-center gap-3">
-            <h2 className="text-xl font-bold text-gray-950 tracking-tight">
+            <h2 className="text-xl font-bold text-brand-dark tracking-tight">
               Danh Mục Sản Phẩm Điện Tử
             </h2>
-            <span className="text-xs bg-gray-100 text-gray-700 px-2.5 py-0.5 rounded-full font-semibold">
+            <span className="text-xs bg-white border border-brand-slate/15 text-brand-dark px-2.5 py-0.5 rounded-full font-semibold">
               {totalProducts.toLocaleString('vi-VN')} sản phẩm
             </span>
           </div>
 
           {/* Sorting Dropdown */}
           <div className="flex items-center gap-2 text-xs">
-            <span className="text-gray-500 font-medium">Sắp xếp:</span>
+            <span className="text-brand-slate font-medium">Sắp xếp:</span>
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              className="bg-white border border-gray-300 text-xs font-medium text-gray-900 rounded-lg px-3 py-1.5 focus:outline-none focus:border-gray-950 cursor-pointer"
+              className="bg-white border border-brand-slate/25 text-xs font-medium text-brand-dark rounded-lg px-3 py-1.5 focus:outline-none focus:border-brand-accent cursor-pointer"
             >
               <option value="newest">Mới nhất 2026</option>
               <option value="price_asc">Giá: Thấp đến Cao</option>
@@ -361,14 +422,14 @@ export default function StoreHomePage() {
         {loading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 animate-pulse">
             {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-              <div key={i} className="h-96 rounded-xl bg-gray-100 border border-gray-200 p-4" />
+              <div key={i} className="h-96 rounded-xl bg-white border border-brand-slate/15 p-4" />
             ))}
           </div>
         ) : products.length === 0 ? (
-          <div className="text-center py-16 bg-gray-50 rounded-xl border border-gray-200 space-y-3">
-            <h3 className="text-base font-bold text-gray-900">Không tìm thấy sản phẩm phù hợp</h3>
-            <p className="text-xs text-gray-500 max-w-sm mx-auto">
-              Hãy thử chọn lại danh mục hoặc đặt lại từ khóa tìm kiếm để duyệt toàn bộ danh mục sản phẩm.
+          <div className="text-center py-16 bg-white rounded-xl border border-brand-slate/15 space-y-3 shadow-sm">
+            <h3 className="text-base font-bold text-brand-dark">Không tìm thấy sản phẩm phù hợp</h3>
+            <p className="text-xs text-brand-slate max-w-sm mx-auto">
+              Hãy thử chọn lại danh mục, mức giá hoặc đặt lại từ khóa tìm kiếm để duyệt toàn bộ danh mục sản phẩm.
             </p>
             <button
               onClick={() => {
@@ -377,7 +438,7 @@ export default function StoreHomePage() {
                 setPriceRange('all');
                 setSearchQuery('');
               }}
-              className="px-4 py-2 bg-gray-950 hover:bg-black text-xs font-semibold text-white rounded-lg transition"
+              className="px-4 py-2 bg-brand-accent hover:bg-brand-accentHover text-xs font-bold text-brand-dark rounded-lg transition"
             >
               Xem tất cả sản phẩm
             </button>
@@ -416,24 +477,24 @@ export default function StoreHomePage() {
                 pageNumbers.push(totalPages);
               }
               return (
-                <div className="mt-10 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-gray-200 pt-6 text-xs">
-                  <span className="text-gray-500">
-                    Hiển thị <strong>{(currentPage - 1) * PAGE_SIZE + 1}</strong> –{' '}
-                    <strong>{Math.min(currentPage * PAGE_SIZE, totalProducts)}</strong> trong tổng{' '}
-                    <strong>{totalProducts.toLocaleString('vi-VN')}</strong> sản phẩm (Trang {currentPage}/{totalPages})
+                <div className="mt-10 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-brand-slate/15 pt-6 text-xs">
+                  <span className="text-brand-slate">
+                    Hiển thị <strong className="text-brand-dark">{(currentPage - 1) * PAGE_SIZE + 1}</strong> –{' '}
+                    <strong className="text-brand-dark">{Math.min(currentPage * PAGE_SIZE, totalProducts)}</strong> trong tổng{' '}
+                    <strong className="text-brand-dark">{totalProducts.toLocaleString('vi-VN')}</strong> sản phẩm (Trang {currentPage}/{totalPages})
                   </span>
                   <div className="flex flex-wrap items-center gap-1.5">
                     <button
                       type="button"
                       disabled={currentPage <= 1}
                       onClick={() => goToPage(currentPage - 1)}
-                      className="px-3 py-1.5 rounded-lg border border-gray-300 bg-white font-semibold text-gray-800 hover:border-gray-950 disabled:opacity-40"
+                      className="px-3 py-1.5 rounded-lg border border-brand-slate/25 bg-white font-semibold text-brand-dark hover:border-brand-accent disabled:opacity-40"
                     >
                       ← Trước
                     </button>
                     {pageNumbers.map((item, idx) =>
                       typeof item === 'string' ? (
-                        <span key={`e-${idx}`} className="px-2 text-gray-400">…</span>
+                        <span key={`e-${idx}`} className="px-2 text-brand-slate/60">…</span>
                       ) : (
                         <button
                           key={item}
@@ -441,8 +502,8 @@ export default function StoreHomePage() {
                           onClick={() => goToPage(item)}
                           className={`min-w-8 px-2.5 py-1.5 rounded-lg border font-semibold transition ${
                             item === currentPage
-                              ? 'bg-gray-950 text-white border-gray-950'
-                              : 'bg-white text-gray-700 border-gray-300 hover:border-gray-950'
+                              ? 'bg-brand-dark text-brand-accent border-brand-dark'
+                              : 'bg-white text-brand-dark border-brand-slate/25 hover:border-brand-accent'
                           }`}
                         >
                           {item}
@@ -453,7 +514,7 @@ export default function StoreHomePage() {
                       type="button"
                       disabled={currentPage >= totalPages}
                       onClick={() => goToPage(currentPage + 1)}
-                      className="px-3 py-1.5 rounded-lg border border-gray-300 bg-white font-semibold text-gray-800 hover:border-gray-950 disabled:opacity-40"
+                      className="px-3 py-1.5 rounded-lg border border-brand-slate/25 bg-white font-semibold text-brand-dark hover:border-brand-accent disabled:opacity-40"
                     >
                       Sau →
                     </button>
@@ -465,57 +526,63 @@ export default function StoreHomePage() {
         )}
 
         {/* Data transparency section */}
-        <section className="mt-20 pt-12 border-t border-gray-200">
+        <section className="mt-20 pt-12 border-t border-brand-slate/15">
           <div className="text-center max-w-2xl mx-auto mb-10 space-y-2">
-            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block">
+            <span className="text-[10px] font-bold text-brand-accent bg-brand-dark px-3 py-1 rounded-full uppercase tracking-widest inline-block">
               ĐỌC THÔNG TIN TRƯỚC KHI MUA
             </span>
-            <h3 className="text-2xl font-bold text-gray-950 tracking-tight">
+            <h3 className="text-2xl font-bold text-brand-dark tracking-tight">
               Mỗi sản phẩm phải trả lời được ba câu hỏi
             </h3>
-            <p className="text-xs text-gray-500">
-              Dữ liệu hiển thị tách rõ thông số, nguồn tham chiếu và tình trạng kho để bạn không phải đoán ý từ các câu marketing chung chung.
+            <p className="text-xs text-brand-slate">
+              Dữ liệu hiển thị tách rõ thông số, nguồn tham chiếu và tình trạng kho để bạn không phải đoán ý từ các câu quảng cáo chung chung.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="p-6 rounded-xl bg-gray-50 border border-gray-200 space-y-3">
-              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">01. THÔNG SỐ</span>
-              <h4 className="text-sm font-bold text-gray-950">Thông số có ngữ cảnh</h4>
-              <p className="text-xs text-gray-600 leading-relaxed">Mỗi thông số được đặt cạnh tên trường rõ ràng, đơn vị đo và cấu hình cụ thể thay vì chỉ dùng một đoạn mô tả dài.</p>
+            <div className="p-6 rounded-xl bg-white border border-brand-slate/15 border-t-2 border-t-brand-accent space-y-3 shadow-sm">
+              <span className="text-[10px] font-bold text-brand-slate uppercase tracking-wider">01. THÔNG SỐ</span>
+              <h4 className="text-sm font-bold text-brand-dark">Thông số có ngữ cảnh</h4>
+              <p className="text-xs text-brand-slate leading-relaxed">
+                Mỗi thông số được đặt cạnh tên trường rõ ràng, đơn vị đo và cấu hình cụ thể thay vì chỉ dùng một đoạn mô tả dài.
+              </p>
             </div>
 
-            <div className="p-6 rounded-xl bg-gray-50 border border-gray-200 space-y-3">
-              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">02. NGUỒN</span>
-              <h4 className="text-sm font-bold text-gray-950">Có đường dẫn đối chiếu</h4>
-              <p className="text-xs text-gray-600 leading-relaxed">Những sản phẩm đã gắn nguồn hãng sẽ có liên kết trực tiếp trong phần chi tiết. Mục nào chưa có nguồn sẽ được đánh dấu đang rà soát.</p>
+            <div className="p-6 rounded-xl bg-white border border-brand-slate/15 border-t-2 border-t-brand-accent space-y-3 shadow-sm">
+              <span className="text-[10px] font-bold text-brand-slate uppercase tracking-wider">02. NGUỒN</span>
+              <h4 className="text-sm font-bold text-brand-dark">Có đường dẫn đối chiếu</h4>
+              <p className="text-xs text-brand-slate leading-relaxed">
+                Những sản phẩm đã gắn nguồn hãng sẽ có liên kết trực tiếp trong phần chi tiết. Mục nào chưa có nguồn sẽ được đánh dấu đang rà soát.
+              </p>
             </div>
 
-            <div className="p-6 rounded-xl bg-gray-50 border border-gray-200 space-y-3">
-              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">03. QUYẾT ĐỊNH</span>
-              <h4 className="text-sm font-bold text-gray-950">Tư vấn theo nhu cầu</h4>
-              <p className="text-xs text-gray-600 leading-relaxed">Bạn có thể dùng bộ lọc hoặc công cụ tư vấn để chọn theo công việc, ngân sách và khả năng tương thích — không chỉ theo tên sản phẩm.</p>
+            <div className="p-6 rounded-xl bg-white border border-brand-slate/15 border-t-2 border-t-brand-accent space-y-3 shadow-sm">
+              <span className="text-[10px] font-bold text-brand-slate uppercase tracking-wider">03. QUYẾT ĐỊNH</span>
+              <h4 className="text-sm font-bold text-brand-dark">Tư vấn theo nhu cầu</h4>
+              <p className="text-xs text-brand-slate leading-relaxed">
+                Bạn có thể dùng bộ lọc hoặc công cụ tư vấn để chọn theo công việc, ngân sách và khả năng tương thích — không chỉ theo tên sản phẩm.
+              </p>
             </div>
           </div>
         </section>
 
         {/* Corporate Consultation Callout Banner */}
-        <section className="mt-16 p-8 sm:p-10 rounded-2xl bg-gray-950 text-white flex flex-col md:flex-row items-center justify-between gap-6">
+        <section className="mt-16 p-8 sm:p-10 rounded-2xl bg-brand-dark border border-brand-navy text-white flex flex-col md:flex-row items-center justify-between gap-6 shadow-md">
           <div className="space-y-2 max-w-2xl">
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-gray-800 text-gray-300 uppercase tracking-wider">
-              DÀNH CHO DOANH NGHIỆP & DỰ ÁN
+            <span className="text-[10px] font-bold px-2.5 py-0.5 rounded bg-brand-navy text-brand-accent uppercase tracking-wider">
+              DÀNH CHO DOANH NGHIỆP &amp; DỰ ÁN
             </span>
-            <h3 className="text-xl sm:text-2xl font-bold tracking-tight">
+            <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
               Cần Báo Giá Cấu Hình Dự Án Hoặc Mua Số Lượng Lớn?
             </h3>
-            <p className="text-xs text-gray-400 leading-relaxed">
+            <p className="text-xs text-brand-light/75 leading-relaxed">
               UteTechStore cung cấp hợp đồng thương mại trọn gói: Hóa đơn điện tử VAT, chính sách chiết khấu theo khối lượng đơn hàng, và hỗ trợ bảo hành tận nơi cho doanh nghiệp trên toàn quốc.
             </p>
           </div>
 
           <button
             onClick={() => setIsAdvisorOpen(true)}
-            className="px-6 py-3 bg-white hover:bg-gray-100 text-gray-950 text-xs font-bold rounded-lg transition flex-shrink-0"
+            className="px-6 py-3 bg-brand-accent hover:bg-brand-accentHover text-brand-dark text-xs font-bold rounded-lg transition shadow-sm flex-shrink-0"
           >
             Liên Hệ Tư Vấn Cấu Hình
           </button>

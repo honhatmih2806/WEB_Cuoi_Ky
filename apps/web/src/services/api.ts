@@ -71,7 +71,7 @@ export async function fetchProducts(params: {
   sort_by?: string;
   page?: number;
   page_size?: number;
-} = {}): Promise<{ data: Product[]; total: number; page: number; page_size: number }> {
+} = {}): Promise<{ data: Product[]; total: number; page: number; page_size: number; is_fallback?: boolean }> {
   const page = params.page || 1;
   const pageSize = params.page_size || 24;
   try {
@@ -103,6 +103,7 @@ export async function fetchProducts(params: {
       total: json.meta?.total ?? (json.data ? json.data.length : 0),
       page: json.meta?.page ?? page,
       page_size: json.meta?.page_size ?? pageSize,
+      is_fallback: false,
     };
   } catch (err) {
     // Graceful fallback to rich local catalog
@@ -121,6 +122,7 @@ export async function fetchProducts(params: {
       else if (cSlug === 'audio') list = list.filter((p) => p.category_name?.includes('Âm Thanh'));
       else if (cSlug === 'monitors') list = list.filter((p) => p.category_name?.includes('Màn Hình'));
       else if (cSlug === 'pc-components') list = list.filter((p) => p.category_name?.includes('Linh Kiện'));
+      else if (cSlug === 'memory') list = list.filter((p) => p.category_name?.includes('RAM') || p.category_name?.includes('Bộ nhớ'));
       else if (cSlug === 'consoles') list = list.filter((p) => p.category_name?.includes('Máy Chơi Game'));
       else if (cSlug === 'accessories') list = list.filter((p) => p.category_name?.includes('Phụ Kiện'));
       else if (cSlug === 'bundles') list = list.filter((p) => p.is_bundle);
@@ -156,6 +158,7 @@ export async function fetchProducts(params: {
       total: list.length,
       page,
       page_size: pageSize,
+      is_fallback: true,
     };
   }
 }
