@@ -22,9 +22,20 @@ class RestockInput(BaseModel):
 @router.get("/inventory")
 def inventory(status: Optional[str] = None, db: Session = Depends(get_db), user: User = Depends(require_manager)):
     if not user.store_id and user.role == "MANAGER": raise AppException(code="ERR_STORE_002", message="Manager chưa được gán chi nhánh", status_code=400)
-    q = db.query(StoreInventory).filter(StoreInventory.store_id == user.store_id)
+    q = (
+        db.query(
+            StoreInventory.product_id,
+            Product.sku,
+            Product.title,
+            StoreInventory.stock,
+            StoreInventory.business_status,
+            Product.price,
+        )
+        .join(Product, StoreInventory.product_id == Product.id)
+        .filter(StoreInventory.store_id == user.store_id)
+    )
     if status: q = q.filter(StoreInventory.business_status == status)
-    return ApiResponse.ok(data=[{"product_id": i.product_id, "sku": i.product.sku, "title": i.product.title, "stock": i.stock, "business_status": i.business_status, "price": i.product.price} for i in q.all() if i.product])
+    return ApiResponse.ok(data=[{"product_id": r.product_id, "sku": r.sku, "title": r.title, "stock": r.stock, "business_status": r.business_status, "price": r.price} for r in q.all()])
 
 @router.patch("/inventory/{product_id}")
 def update_inventory(product_id: str, payload: InventoryUpdate, db: Session = Depends(get_db), user: User = Depends(require_manager)):

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useMemo } from 'react';
 import { formatCurrency } from '../../components/ProductCard';
+import { ForgotPasswordModal } from '../../components/ForgotPasswordModal';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
 
@@ -39,6 +40,7 @@ interface ManagerCustomer {
 export default function ManagerPage() {
   const [token, setToken] = useState<string>('');
   const [authUser, setAuthUser] = useState<any>(null);
+  const [forbiddenRole, setForbiddenRole] = useState<string>('');
   const [rows, setRows] = useState<ManagerInventoryItem[]>([]);
   const [requests, setRequests] = useState<RestockRequestRow[]>([]);
   const [customers, setCustomers] = useState<ManagerCustomer[]>([]);
@@ -56,6 +58,7 @@ export default function ManagerPage() {
   // Inline Manager login if not signed in
   const [loginEmail, setLoginEmail] = useState<string>('manager.q1@utetechstore.com');
   const [loginPassword, setLoginPassword] = useState<string>('');
+  const [showForgotModal, setShowForgotModal] = useState<boolean>(false);
 
   const notify = (msg: string, isErr = false) => {
     if (isErr) {
@@ -68,14 +71,20 @@ export default function ManagerPage() {
   };
 
   useEffect(() => {
+    localStorage.removeItem('utetech_admin_token');
     try {
       const saved = JSON.parse(localStorage.getItem('utetech_auth') || '{}');
-      if (saved?.access_token && (saved?.role === 'MANAGER' || saved?.role === 'ADMIN')) {
-        setToken(saved.access_token);
-        setAuthUser(saved);
+      if (saved?.access_token) {
+        if (saved?.role === 'MANAGER' || saved?.role === 'ADMIN' || saved?.role === 'SUPERADMIN') {
+          setToken(saved.access_token);
+          setAuthUser(saved);
+          setForbiddenRole('');
+        } else {
+          setForbiddenRole(saved.role || 'USER');
+        }
       }
     } catch {
-      // ignore
+      localStorage.removeItem('utetech_auth');
     }
   }, []);
 
@@ -121,9 +130,11 @@ export default function ManagerPage() {
       if (json.data.role !== 'MANAGER' && json.data.role !== 'ADMIN') {
         throw new Error('Tài khoản này không có quyền Manager');
       }
+      localStorage.removeItem('utetech_admin_token');
       localStorage.setItem('utetech_auth', JSON.stringify(json.data));
       setToken(json.data.access_token);
       setAuthUser(json.data);
+      setForbiddenRole('');
     } catch (err: any) {
       notify(err.message, true);
     }
@@ -182,6 +193,37 @@ export default function ManagerPage() {
     return m;
   }, [rows]);
 
+  if (forbiddenRole && !token) {
+    return (
+      <main className="min-h-screen bg-[#F8F9FA] flex items-center justify-center p-4">
+        <div className="w-full max-w-md bg-white border border-red-200 rounded-2xl p-8 shadow-sm space-y-4 text-center">
+          <span className="inline-block text-[10px] font-bold tracking-widest uppercase px-2.5 py-1 bg-red-50 text-red-700 rounded">
+            403 · KHÔNG CÓ QUYỀN TRUY CẬP
+          </span>
+          <h1 className="text-xl font-extrabold text-gray-950">Khu vực dành riêng cho Manager</h1>
+          <p className="text-xs text-gray-600 leading-relaxed">
+            Bạn đang đăng nhập bằng tài khoản có quyền <strong>{forbiddenRole}</strong>, không được phép truy cập Cổng Quản Lý Cơ Sở.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-2 pt-2">
+            <a href="/" className="flex-1 py-2.5 bg-gray-950 text-white text-xs font-semibold rounded-lg hover:bg-black">
+              Về Trang Cửa Hàng
+            </a>
+            <button
+              onClick={() => {
+                localStorage.removeItem('utetech_auth');
+                localStorage.removeItem('utetech_admin_token');
+                setForbiddenRole('');
+              }}
+              className="flex-1 py-2.5 border border-gray-300 text-gray-800 text-xs font-semibold rounded-lg hover:bg-gray-50"
+            >
+              Đăng xuất &amp; đổi tài khoản
+            </button>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
   if (!token) {
     return (
       <main className="min-h-screen bg-[#F8F9FA] flex items-center justify-center p-4">
@@ -206,8 +248,28 @@ export default function ManagerPage() {
               <label className="block font-semibold mb-1">Mật khẩu</label>
               <input type="password" required value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} placeholder="Nhập mật khẩu" className="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg" />
             </div>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setShowForgotModal(true)}
+                className="text-xs font-medium text-gray-600 hover:text-gray-950 underline underline-offset-2"
+              >
+                Quên mật khẩu?
+              </button>
+            </div>
             <button type="submit" className="w-full py-2.5 bg-gray-950 text-white font-semibold rounded-lg">Đăng Nhập Manager</button>
           </form>
+          {message && <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800">{message}</div>}
+          <ForgotPasswordModal
+            isOpen={showForgotModal}
+            initialIdentifier={loginEmail}
+            onClose={() => setShowForgotModal(false)}
+            onResetSuccess={(resetEmail) => {
+              setLoginEmail(resetEmail);
+              setLoginPassword('');
+              notify('Đặt lại mật khẩu thành công! Vui lòng đăng nhập bằng mật khẩu mới.');
+            }}
+          />
           <div className="pt-3 border-t border-gray-100 text-[11px] text-gray-500">
             Mẫu: <code>manager.q1@utetechstore.com</code> / <code>123456</code> hoặc <code>manager.td@utetechstore.com</code> / <code>123456</code>
           </div>
@@ -234,7 +296,9 @@ export default function ManagerPage() {
             <button
               onClick={() => {
                 localStorage.removeItem('utetech_auth');
+                localStorage.removeItem('utetech_admin_token');
                 setToken('');
+                setAuthUser(null);
               }}
               className="px-3 py-1.5 text-xs font-medium bg-gray-100 hover:bg-gray-200 rounded-lg"
             >

@@ -61,13 +61,28 @@ export const Navbar: React.FC<NavbarProps> = ({
             <span className="hidden sm:inline">Bảo hành 1 đổi 1 trong 30 ngày</span>
           </div>
           <div className="flex items-center gap-4 text-[11px]">
-            <a
-              href={authUser?.role === 'MANAGER' ? '/manager' : '/admin'}
-              className="text-gray-900 hover:text-black transition font-semibold"
-            >
-              Quản lý Kho &amp; Đơn hàng
-            </a>
-            <span className="text-gray-300">•</span>
+            {(authUser?.role === 'ADMIN' || authUser?.role === 'SUPERADMIN') && (
+              <>
+                <a
+                  href="/admin"
+                  className="text-gray-900 hover:text-black transition font-semibold"
+                >
+                  Quản trị Hệ thống
+                </a>
+                <span className="text-gray-300">•</span>
+              </>
+            )}
+            {authUser?.role === 'MANAGER' && (
+              <>
+                <a
+                  href="/manager"
+                  className="text-gray-900 hover:text-black transition font-semibold"
+                >
+                  Quản lý Chi nhánh
+                </a>
+                <span className="text-gray-300">•</span>
+              </>
+            )}
             <button
               onClick={onOpenTracking}
               className="text-gray-600 hover:text-black transition underline underline-offset-2 font-medium"

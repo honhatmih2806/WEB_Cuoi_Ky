@@ -15,6 +15,17 @@ class VerifyOtpRequest(BaseModel):
     email: EmailStr
     otp_code: str = Field(..., min_length=6, max_length=6)
 
+class ResendOtpRequest(BaseModel):
+    email: EmailStr
+
+class ForgotPasswordRequest(BaseModel):
+    identifier: str = Field(..., min_length=2, max_length=255)
+
+class ResetPasswordRequest(BaseModel):
+    identifier: str = Field(..., min_length=2, max_length=255)
+    otp_code: str = Field(..., min_length=6, max_length=6)
+    new_password: str = Field(..., min_length=8, max_length=128)
+
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
@@ -24,6 +35,7 @@ class TokenResponse(BaseModel):
     role: str
     store_id: Optional[str] = None
     requires_verification: bool = False
+    email_sent: bool = False
     dev_otp: Optional[str] = None
 
 # Base & Reference Schemas

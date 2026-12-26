@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect } from 'react';
 import {
-  adminLogin,
   fetchAdminDashboard,
   fetchAdminWarehouse,
   createAdminProduct,
@@ -13,6 +12,7 @@ import {
   fetchAdminCrawlStatus,
 } from '../../services/api';
 import { formatCurrency } from '../../components/ProductCard';
+import { ForgotPasswordModal } from '../../components/ForgotPasswordModal';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
 
@@ -67,9 +67,12 @@ interface AdminOrder {
 
 export default function AdminWarehousePage() {
   const [token, setToken] = useState<string>('');
+  const [forbiddenRole, setForbiddenRole] = useState<string>('');
   const [username, setUsername] = useState<string>('admin@utetechstore.com');
   const [password, setPassword] = useState<string>('');
   const [loginError, setLoginError] = useState<string>('');
+  const [loginSuccess, setLoginSuccess] = useState<string>('');
+  const [showForgotModal, setShowForgotModal] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<
     'overview' | 'warehouse' | 'orders' | 'crawler' | 'stores' | 'imports' | 'restocks'
   >('overview');
@@ -114,20 +117,22 @@ export default function AdminWarehousePage() {
   };
 
   useEffect(() => {
-    const saved = localStorage.getItem('utetech_admin_token');
-    if (saved) {
-      setToken(saved);
-      return;
-    }
+    localStorage.removeItem('utetech_admin_token');
     const unified = localStorage.getItem('utetech_auth');
     if (unified) {
       try {
         const parsed = JSON.parse(unified);
-        if (parsed.role === 'ADMIN' && parsed.access_token) {
-          localStorage.setItem('utetech_admin_token', parsed.access_token);
-          setToken(parsed.access_token);
+        if (parsed?.access_token) {
+          if (parsed.role === 'ADMIN' || parsed.role === 'SUPERADMIN') {
+            setToken(parsed.access_token);
+            setForbiddenRole('');
+          } else {
+            setForbiddenRole(parsed.role || 'USER');
+          }
         }
-      } catch {}
+      } catch {
+        localStorage.removeItem('utetech_auth');
+      }
     }
   }, []);
 
@@ -156,7 +161,8 @@ export default function AdminWarehousePage() {
       });
       setEditMap(initialEdits);
     } catch (err: any) {
-      if (String(err.message).includes('hết hạn') || String(err.message).includes('Quyền') || String(err.message).includes('đăng nhập')) {
+      if (String(err.message).includes('hết hạn') || String(err.message).includes('Quyền') || String(err.message).includes('đăng nhập') || String(err.message).includes('Chỉ Admin')) {
+        localStorage.removeItem('utetech_auth');
         localStorage.removeItem('utetech_admin_token');
         setToken('');
       }
@@ -194,10 +200,11 @@ export default function AdminWarehousePage() {
       if (!res.ok || raw?.success === false) {
         throw new Error(raw?.error?.message || raw?.detail || 'Sai thông tin đăng nhập');
       }
-      if (data.role !== 'ADMIN') throw new Error('Tài khoản này không có quyền Admin');
-      localStorage.setItem('utetech_admin_token', data.access_token);
+      if (data.role !== 'ADMIN' && data.role !== 'SUPERADMIN') throw new Error('Tài khoản này không có quyền Admin');
+      localStorage.removeItem('utetech_admin_token');
       localStorage.setItem('utetech_auth', JSON.stringify(data));
       setToken(data.access_token);
+      setForbiddenRole('');
     } catch (err: any) {
       setLoginError(err.message || 'Sai thông tin đăng nhập');
     }
@@ -274,8 +281,10 @@ export default function AdminWarehousePage() {
   };
 
   const handleLogout = () => {
+    localStorage.removeItem('utetech_auth');
     localStorage.removeItem('utetech_admin_token');
     setToken('');
+    setForbiddenRole('');
   };
 
   const handleSearchWarehouse = (e: React.FormEvent) => {
@@ -332,6 +341,36 @@ export default function AdminWarehousePage() {
     }
   };
 
+  if (forbiddenRole && !token) {
+    return (
+      <div className="min-h-screen bg-[#F8F9FA] flex items-center justify-center p-4">
+        <div className="w-full max-w-md bg-white border border-red-200 rounded-2xl p-8 shadow-sm space-y-4 text-center">
+          <span className="inline-block text-[10px] font-bold tracking-widest uppercase px-2.5 py-1 bg-red-50 text-red-700 rounded">
+            403 · KHÔNG CÓ QUYỀN TRUY CẬP
+          </span>
+          <h1 className="text-xl font-extrabold text-gray-950">Khu vực dành riêng cho Quản trị viên</h1>
+          <p className="text-xs text-gray-600 leading-relaxed">
+            Bạn đang đăng nhập bằng tài khoản có quyền <strong>{forbiddenRole}</strong>, không được phép truy cập Trang Quản Trị Hệ Thống.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-2 pt-2">
+            <a
+              href={forbiddenRole === 'MANAGER' ? '/manager' : '/'}
+              className="flex-1 py-2.5 bg-gray-950 text-white text-xs font-semibold rounded-lg hover:bg-black"
+            >
+              {forbiddenRole === 'MANAGER' ? 'Về Cổng Manager' : 'Về Trang Cửa Hàng'}
+            </a>
+            <button
+              onClick={handleLogout}
+              className="flex-1 py-2.5 border border-gray-300 text-gray-800 text-xs font-semibold rounded-lg hover:bg-gray-50"
+            >
+              Đăng xuất &amp; đổi tài khoản
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (!token) {
     return (
       <div className="min-h-screen bg-[#F8F9FA] flex items-center justify-center p-4">
@@ -352,6 +391,12 @@ export default function AdminWarehousePage() {
               Đăng nhập quyền chủ cửa hàng để kiểm tra tồn kho, nhập hàng và xử lý đơn.
             </p>
           </div>
+
+          {loginSuccess && (
+            <div className="mb-4 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800">
+              {loginSuccess}
+            </div>
+          )}
 
           {loginError && (
             <div className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
@@ -381,6 +426,15 @@ export default function AdminWarehousePage() {
                 className="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-gray-950"
               />
             </div>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setShowForgotModal(true)}
+                className="text-xs font-medium text-gray-600 hover:text-gray-950 underline underline-offset-2"
+              >
+                Quên mật khẩu?
+              </button>
+            </div>
             <button
               type="submit"
               className="w-full py-2.5 bg-gray-950 hover:bg-black text-white text-xs font-semibold rounded-lg transition"
@@ -388,6 +442,18 @@ export default function AdminWarehousePage() {
               Đăng Nhập Hệ Thống
             </button>
           </form>
+
+          <ForgotPasswordModal
+            isOpen={showForgotModal}
+            initialIdentifier={username}
+            onClose={() => setShowForgotModal(false)}
+            onResetSuccess={(resetEmail) => {
+              setUsername(resetEmail);
+              setPassword('');
+              setLoginError('');
+              setLoginSuccess('Đặt lại mật khẩu thành công! Vui lòng đăng nhập bằng mật khẩu mới.');
+            }}
+          />
 
           <div className="mt-5 pt-4 border-t border-gray-100 text-[11px] text-gray-500">
             Mặc định: <code className="text-gray-900 font-semibold">admin@utetechstore.com</code> / mật khẩu{' '}

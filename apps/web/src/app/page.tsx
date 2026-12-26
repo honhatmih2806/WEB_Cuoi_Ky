@@ -95,6 +95,7 @@ export default function StoreHomePage() {
   };
 
   useEffect(() => {
+    window.localStorage.removeItem('utetech_admin_token');
     const saved = window.localStorage.getItem('utetech_auth');
     if (saved) { try { setAuthUser(JSON.parse(saved)); } catch { window.localStorage.removeItem('utetech_auth'); } }
   }, []);
@@ -182,7 +183,7 @@ export default function StoreHomePage() {
         onSelectBrand={setSelectedBrand}
         onOpenLogin={() => setIsLoginOpen(true)}
         authUser={authUser}
-        onLogout={() => { window.localStorage.removeItem('utetech_auth'); setAuthUser(null); showToast('Đã đăng xuất'); }}
+        onLogout={() => { window.localStorage.removeItem('utetech_auth'); window.localStorage.removeItem('utetech_admin_token'); setAuthUser(null); showToast('Đã đăng xuất'); }}
       />
       <AuthModal isOpen={isLoginOpen} onClose={() => setIsLoginOpen(false)} onSuccess={(user) => { window.localStorage.setItem('utetech_auth', JSON.stringify(user)); setAuthUser(user); setIsLoginOpen(false); if (cart.length > 0 && user.role === 'USER') setIsCheckoutOpen(true); showToast(`Xin chào ${user.full_name}`); }} />
 

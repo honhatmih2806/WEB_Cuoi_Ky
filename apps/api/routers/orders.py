@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from core.database import get_db
 from core.envelope import ApiResponse
 from core.exceptions import AppException
-from core.security import require_user
+from core.security import require_admin, require_user
 from models.entities import Order, OrderItem, Product, Store, StoreInventory, User
 from schemas.dtos import CheckoutInput, OrderDTO, OrderItemDTO
 from services.email_service import send_order_confirmation
@@ -53,5 +53,5 @@ def track_order(order_code: str, db: Session = Depends(get_db)):
     return ApiResponse.ok(data=format_order_dto(order))
 
 @router.get("", response_model=ApiResponse[List[OrderDTO]])
-def list_orders(limit: int = 10, db: Session = Depends(get_db)):
+def list_orders(limit: int = 10, db: Session = Depends(get_db), _: User = Depends(require_admin)):
     return ApiResponse.ok(data=[format_order_dto(o) for o in db.query(Order).order_by(Order.created_at.desc()).limit(limit).all()])

@@ -2,31 +2,21 @@ import os
 import json
 import uuid
 import re
-from datetime import datetime, timedelta
-from typing import Optional, List
-from fastapi import APIRouter, Depends, Header
+from datetime import datetime
+from typing import Optional
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
-from jose import jwt, JWTError
 
-from core.config import settings
 from core.database import get_db
 from core.envelope import ApiResponse
 from core.exceptions import AppException
-from core.security import ADMIN_ROLES, decode_access_token
+from core.security import require_admin
 from models.entities import Product, Brand, Category, Order, OrderItem, User
 from sqlalchemy import or_
 from sqlalchemy.orm import joinedload
 
 router = APIRouter(prefix="/admin", tags=["Admin & Warehouse"])
-
-ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "admin")
-ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "utetech2026")
-
-
-class AdminLoginInput(BaseModel):
-    username: str
-    password: str
 
 
 class ProductCreateInput(BaseModel):
@@ -53,35 +43,13 @@ class OrderStatusUpdate(BaseModel):
     order_status: str = Field(..., pattern="^(PENDING|PROCESSING|SHIPPED|DELIVERED|CANCELLED)$")
 
 
-def verify_admin_token(authorization: Optional[str] = Header(None)) -> str:
-    if not authorization or not authorization.startswith("Bearer "):
-        raise AppException(code="ERR_AUTH_001", message="Yêu cầu đăng nhập quyền Quản trị viên", status_code=401)
-    token = authorization.replace("Bearer ", "").strip()
-    try:
-        payload = decode_access_token(token)
-        if payload.get("role") not in ADMIN_ROLES:
-            raise AppException(code="ERR_AUTH_003", message="Không có quyền truy cập", status_code=403)
-        return payload.get("sub", "admin")
-    except JWTError:
-        raise AppException(code="ERR_AUTH_002", message="Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại", status_code=401)
-
-
 def _slugify(text: str) -> str:
     s = re.sub(r"[^a-zA-Z0-9]+", "-", text.lower()).strip("-")
     return f"{s}-{uuid.uuid4().hex[:6]}"
 
 
-@router.post("/login")
-def admin_login(payload: AdminLoginInput):
-    if payload.username.strip() != ADMIN_USERNAME or payload.password != ADMIN_PASSWORD:
-        raise AppException(code="ERR_AUTH_004", message="Sai tài khoản hoặc mật khẩu quản trị", status_code=401)
-    exp = datetime.utcnow() + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
-    token = jwt.encode({"sub": ADMIN_USERNAME, "role": "ADMIN", "exp": exp}, settings.JWT_SECRET, algorithm=settings.JWT_ALGORITHM)
-    return ApiResponse.ok(data={"access_token": token, "username": ADMIN_USERNAME, "role": "ADMIN"})
-
-
 @router.get("/dashboard")
-def get_admin_dashboard(db: Session = Depends(get_db), _: str = Depends(verify_admin_token)):
+def get_admin_dashboard(db: Session = Depends(get_db), _: User = Depends(require_admin)):
     products = db.query(Product).all()
     orders = db.query(Order).all()
 
@@ -122,7 +90,7 @@ def get_warehouse_inventory(
     query: Optional[str] = None,
     sort_by: str = "price_desc",
     db: Session = Depends(get_db),
-    _: str = Depends(verify_admin_token),
+    _: User = Depends(require_admin),
 ):
     products = db.query(Product).options(joinedload(Product.brand), joinedload(Product.category))
     term = (query or "").strip()
@@ -163,7 +131,7 @@ def get_warehouse_inventory(
 
 
 @router.post("/products", status_code=201)
-def create_product(payload: ProductCreateInput, db: Session = Depends(get_db), _: str = Depends(verify_admin_token)):
+def create_product(payload: ProductCreateInput, db: Session = Depends(get_db), _: User = Depends(require_admin)):
     if db.query(Product).filter(Product.sku == payload.sku.strip()).first():
         raise AppException(code="ERR_PROD_DUP", message=f"Mã SKU '{payload.sku}' đã tồn tại trong kho", status_code=400)
 
@@ -206,7 +174,7 @@ def update_product_stock_price(
     product_id: str,
     payload: ProductStockPriceUpdate,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_admin_token),
+    _: User = Depends(require_admin),
 ):
     product = db.query(Product).filter(Product.id == product_id).first()
     if not product:
@@ -231,7 +199,7 @@ def update_product_stock_price(
 
 
 @router.delete("/products/{product_id}")
-def delete_product(product_id: str, db: Session = Depends(get_db), _: str = Depends(verify_admin_token)):
+def delete_product(product_id: str, db: Session = Depends(get_db), _: User = Depends(require_admin)):
     product = db.query(Product).filter(Product.id == product_id).first()
     if not product:
         raise AppException(code="ERR_PROD_001", message="Không tìm thấy sản phẩm", status_code=404)
@@ -241,7 +209,7 @@ def delete_product(product_id: str, db: Session = Depends(get_db), _: str = Depe
 
 
 @router.get("/orders")
-def list_all_orders(db: Session = Depends(get_db), _: str = Depends(verify_admin_token)):
+def list_all_orders(db: Session = Depends(get_db), _: User = Depends(require_admin)):
     orders = db.query(Order).order_by(Order.created_at.desc()).all()
     data = []
     for o in orders:
@@ -278,7 +246,7 @@ def update_order_status(
     order_id: str,
     payload: OrderStatusUpdate,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_admin_token),
+    _: User = Depends(require_admin),
 ):
     order = db.query(Order).filter(Order.id == order_id).first()
     if not order:
@@ -289,7 +257,7 @@ def update_order_status(
 
 
 @router.get("/crawl-status")
-def get_crawl_status(_: str = Depends(verify_admin_token)):
+def get_crawl_status(_: User = Depends(require_admin)):
     status_file = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "data", "crawl_status.json")
     if not os.path.exists(status_file):
         # Fallback check repo root

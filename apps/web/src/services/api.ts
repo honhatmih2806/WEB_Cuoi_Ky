@@ -265,39 +265,83 @@ export interface AuthUser {
   email: string;
   full_name: string;
   role: 'SUPERADMIN' | 'ADMIN' | 'MANAGER' | 'USER';
+  store_id?: string | null;
+  requires_verification?: boolean;
+  email_sent?: boolean;
+  dev_otp?: string | null;
 }
 
 export async function loginUser(email: string, password: string): Promise<AuthUser> {
   const res = await fetch(`${API_BASE_URL}/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password }),
-  });
-  const json = await res.json();
-  if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Đăng nhập thất bại');
-  return json.data;
-}
-
-export async function registerUser(email: string, password: string, full_name: string, phone?: string) {
-  const res = await fetch(`${API_BASE_URL}/auth/register`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password, full_name, phone }) });
-  const json = await res.json(); if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Đăng ký thất bại'); return json.data;
-}
-
-export async function verifyOtp(email: string, otp_code: string): Promise<AuthUser> {
-  const res = await fetch(`${API_BASE_URL}/auth/verify-otp`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, otp_code }) });
-  const json = await res.json(); if (!res.ok || !json.success) throw new Error(json?.error?.message || 'OTP không hợp lệ'); return json.data;
-}
-
-export async function adminLogin(username: string, password: string): Promise<{ access_token: string; username: string }> {
-  const res = await fetch(`${API_BASE_URL}/admin/login`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username, password }),
+    body: JSON.stringify({ email: email.trim(), password }),
   });
   const json = await res.json();
   if (!res.ok || !json.success) {
-    throw new Error(json?.error?.message || 'Đăng nhập thất bại');
+    const err = new Error(json?.error?.message || 'Đăng nhập thất bại') as Error & { code?: string };
+    err.code = json?.error?.code;
+    throw err;
   }
+  return json.data;
+}
+
+export async function registerUser(email: string, password: string, full_name: string, phone?: string): Promise<AuthUser> {
+  const res = await fetch(`${API_BASE_URL}/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: email.trim(), password, full_name: full_name.trim(), phone }),
+  });
+  const json = await res.json();
+  if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Đăng ký thất bại');
+  return json.data;
+}
+
+export async function verifyOtp(email: string, otp_code: string): Promise<AuthUser> {
+  const res = await fetch(`${API_BASE_URL}/auth/verify-otp`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: email.trim(), otp_code: otp_code.trim() }),
+  });
+  const json = await res.json();
+  if (!res.ok || !json.success) throw new Error(json?.error?.message || 'OTP không hợp lệ');
+  return json.data;
+}
+
+export async function resendOtp(email: string): Promise<{ email: string; email_sent: boolean; dev_otp?: string | null; message: string }> {
+  const res = await fetch(`${API_BASE_URL}/auth/resend-otp`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: email.trim() }),
+  });
+  const json = await res.json();
+  if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Không thể gửi lại mã OTP');
+  return json.data;
+}
+
+export async function requestPasswordReset(identifier: string): Promise<{ masked_email: string; email_sent: boolean; dev_otp?: string | null; message: string }> {
+  const res = await fetch(`${API_BASE_URL}/auth/forgot-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: identifier.trim() }),
+  });
+  const json = await res.json();
+  if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Không thể gửi mã OTP đặt lại mật khẩu');
+  return json.data;
+}
+
+export async function confirmPasswordReset(identifier: string, otp_code: string, new_password: string): Promise<{ email: string; message: string }> {
+  const res = await fetch(`${API_BASE_URL}/auth/reset-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      identifier: identifier.trim(),
+      otp_code: otp_code.trim(),
+      new_password,
+    }),
+  });
+  const json = await res.json();
+  if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Không thể đặt lại mật khẩu');
   return json.data;
 }
 
