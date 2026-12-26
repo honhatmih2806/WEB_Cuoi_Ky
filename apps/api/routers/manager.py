@@ -1,13 +1,14 @@
 from datetime import datetime
 from typing import Optional
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 from core.database import get_db
 from core.envelope import ApiResponse
 from core.exceptions import AppException
 from core.security import require_manager
-from models.entities import Product, RestockRequest, StoreInventory, User, Order
+from models.entities import Product, RestockRequest, Store, StoreInventory, User, Order
 
 router = APIRouter(prefix="/manager", tags=["Manager"])
 
@@ -20,8 +21,17 @@ class RestockInput(BaseModel):
     note: Optional[str] = None
 
 @router.get("/inventory")
-def inventory(status: Optional[str] = None, db: Session = Depends(get_db), user: User = Depends(require_manager)):
-    if not user.store_id and user.role == "MANAGER": raise AppException(code="ERR_STORE_002", message="Manager chưa được gán chi nhánh", status_code=400)
+def inventory(
+    status: Optional[str] = None,
+    query: Optional[str] = None,
+    page: int = Query(1, ge=1),
+    page_size: int = Query(50, ge=1, le=200),
+    db: Session = Depends(get_db),
+    user: User = Depends(require_manager),
+):
+    if not user.store_id and user.role == "MANAGER":
+        raise AppException(code="ERR_STORE_002", message="Manager chưa được gán chi nhánh", status_code=400)
+    store = db.query(Store).filter(Store.id == user.store_id).first() if user.store_id else None
     q = (
         db.query(
             StoreInventory.product_id,
@@ -34,8 +44,35 @@ def inventory(status: Optional[str] = None, db: Session = Depends(get_db), user:
         .join(Product, StoreInventory.product_id == Product.id)
         .filter(StoreInventory.store_id == user.store_id)
     )
-    if status: q = q.filter(StoreInventory.business_status == status)
-    return ApiResponse.ok(data=[{"product_id": r.product_id, "sku": r.sku, "title": r.title, "stock": r.stock, "business_status": r.business_status, "price": r.price} for r in q.all()])
+    if status:
+        q = q.filter(StoreInventory.business_status == status)
+    term = (query or "").strip()
+    if term:
+        like = f"%{term}%"
+        q = q.filter(or_(Product.title.ilike(like), Product.sku.ilike(like)))
+
+    total = q.count()
+    rows = q.order_by(Product.price.desc(), Product.sku.asc()).offset((page - 1) * page_size).limit(page_size).all()
+    return ApiResponse.ok(
+        data=[
+            {
+                "product_id": r.product_id,
+                "sku": r.sku,
+                "title": r.title,
+                "stock": r.stock,
+                "business_status": r.business_status,
+                "price": r.price,
+            }
+            for r in rows
+        ],
+        meta={
+            "total": total,
+            "page": page,
+            "page_size": page_size,
+            "store_code": store.code if store else None,
+            "store_name": store.name if store else None,
+        },
+    )
 
 @router.patch("/inventory/{product_id}")
 def update_inventory(product_id: str, payload: InventoryUpdate, db: Session = Depends(get_db), user: User = Depends(require_manager)):
@@ -51,8 +88,28 @@ def update_inventory(product_id: str, payload: InventoryUpdate, db: Session = De
 
 @router.get("/restock-requests")
 def list_restock(db: Session = Depends(get_db), user: User = Depends(require_manager)):
-    rows = db.query(RestockRequest).filter(RestockRequest.store_id == user.store_id).order_by(RestockRequest.created_at.desc()).all()
-    return ApiResponse.ok(data=[{"id": r.id, "product_id": r.product_id, "requested_qty": r.requested_qty, "status": r.status, "note": r.note, "created_at": r.created_at.isoformat()} for r in rows])
+    rows = (
+        db.query(RestockRequest, Product.sku, Product.title)
+        .outerjoin(Product, RestockRequest.product_id == Product.id)
+        .filter(RestockRequest.store_id == user.store_id)
+        .order_by(RestockRequest.created_at.desc())
+        .all()
+    )
+    return ApiResponse.ok(
+        data=[
+            {
+                "id": r.id,
+                "product_id": r.product_id,
+                "product_sku": sku,
+                "product_title": title,
+                "requested_qty": r.requested_qty,
+                "status": r.status,
+                "note": r.note,
+                "created_at": r.created_at.isoformat(),
+            }
+            for r, sku, title in rows
+        ]
+    )
 
 @router.get("/customers")
 def customers(db: Session = Depends(get_db), user: User = Depends(require_manager)):

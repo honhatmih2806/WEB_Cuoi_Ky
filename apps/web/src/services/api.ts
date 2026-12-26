@@ -69,7 +69,11 @@ export async function fetchProducts(params: {
   is_featured?: boolean;
   is_bundle?: boolean;
   sort_by?: string;
-} = {}): Promise<{ data: Product[]; total: number }> {
+  page?: number;
+  page_size?: number;
+} = {}): Promise<{ data: Product[]; total: number; page: number; page_size: number }> {
+  const page = params.page || 1;
+  const pageSize = params.page_size || 24;
   try {
     const url = new URL(`${API_BASE_URL}/products`);
     if (params.brand_slug && params.brand_slug !== 'all') url.searchParams.set('brand_slug', params.brand_slug);
@@ -81,6 +85,8 @@ export async function fetchProducts(params: {
     if (params.is_featured !== undefined) url.searchParams.set('is_featured', String(params.is_featured));
     if (params.is_bundle !== undefined) url.searchParams.set('is_bundle', String(params.is_bundle));
     if (params.sort_by) url.searchParams.set('sort_by', params.sort_by);
+    url.searchParams.set('page', String(page));
+    url.searchParams.set('page_size', String(pageSize));
 
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 5000);
@@ -89,10 +95,15 @@ export async function fetchProducts(params: {
 
     if (!res.ok) throw new Error('API fetch failed');
     const json = await res.json();
-    return { data: withCatalogMetadataList((json.data || []).map((product: Product) => ({
-      ...product,
-      marketplace_source: product.source_url ? { label: product.seller_name || 'Shopee listing', url: product.source_url, note: product.source_note } : undefined,
-    }))), total: json.meta?.total || (json.data ? json.data.length : 0) };
+    return {
+      data: withCatalogMetadataList((json.data || []).map((product: Product) => ({
+        ...product,
+        marketplace_source: product.source_url ? { label: product.seller_name || 'Shopee listing', url: product.source_url, note: product.source_note } : undefined,
+      }))),
+      total: json.meta?.total ?? (json.data ? json.data.length : 0),
+      page: json.meta?.page ?? page,
+      page_size: json.meta?.page_size ?? pageSize,
+    };
   } catch (err) {
     // Graceful fallback to rich local catalog
     let list = [...SNAPSHOT_PRODUCTS];
@@ -139,7 +150,13 @@ export async function fetchProducts(params: {
       list.sort((a, b) => b.rating - a.rating);
     }
 
-    return { data: withCatalogMetadataList(list), total: list.length };
+    const start = (page - 1) * pageSize;
+    return {
+      data: withCatalogMetadataList(list.slice(start, start + pageSize)),
+      total: list.length,
+      page,
+      page_size: pageSize,
+    };
   }
 }
 
@@ -489,17 +506,31 @@ export async function fetchAdminDashboard(token: string) {
   return json.data;
 }
 
-export async function fetchAdminWarehouse(token: string, query = '', sortBy = 'stock_asc') {
+export async function fetchAdminWarehouse(
+  token: string,
+  query = '',
+  sortBy = 'stock_asc',
+  page = 1,
+  pageSize = 50
+): Promise<{ items: any[]; total: number; page: number; page_size: number }> {
   const url = new URL(`${API_BASE_URL}/admin/warehouse`);
   if (query.trim()) url.searchParams.set('query', query.trim());
   url.searchParams.set('sort_by', sortBy);
+  url.searchParams.set('page', String(page));
+  url.searchParams.set('page_size', String(pageSize));
   const res = await fetch(url.toString(), {
     headers: { Authorization: `Bearer ${token}` },
     cache: 'no-store',
   });
   const json = await res.json();
   if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Lỗi tải kho hàng');
-  return json.data;
+  const items = json.data || [];
+  return {
+    items,
+    total: json.meta?.total ?? items.length,
+    page: json.meta?.page ?? page,
+    page_size: json.meta?.page_size ?? pageSize,
+  };
 }
 
 export async function createAdminProduct(token: string, payload: {

@@ -17,7 +17,10 @@ import { Footer } from '../components/Footer';
 import { AuthModal } from '../components/AuthModal';
 
 export default function StoreHomePage() {
+  const PAGE_SIZE = 24;
   const [products, setProducts] = useState<Product[]>([]);
+  const [totalProducts, setTotalProducts] = useState<number>(0);
+  const [currentPage, setCurrentPage] = useState<number>(1);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
 
@@ -67,7 +70,7 @@ export default function StoreHomePage() {
   ];
 
   // Load initial data from backend API
-  const loadData = async () => {
+  const loadData = async (pageToLoad = currentPage) => {
     setLoading(true);
     let min_price: number | undefined;
     let max_price: number | undefined;
@@ -89,11 +92,14 @@ export default function StoreHomePage() {
         min_price,
         max_price,
         sort_by: sortBy,
+        page: pageToLoad,
+        page_size: PAGE_SIZE,
       }),
       fetchCategories(),
     ]);
 
     setProducts(prodRes.data);
+    setTotalProducts(prodRes.total);
     setCategories(catRes);
     setLoading(false);
   };
@@ -145,8 +151,12 @@ export default function StoreHomePage() {
   }, [cart, cartHydrated]);
 
   useEffect(() => {
-    loadData();
+    setCurrentPage(1);
   }, [selectedBrand, selectedCategory, selectedStoreId, priceRange, searchQuery, sortBy]);
+
+  useEffect(() => {
+    loadData(currentPage);
+  }, [selectedBrand, selectedCategory, selectedStoreId, priceRange, searchQuery, sortBy, currentPage]);
 
   // Deep-link support: refreshing /?product=... reopens the product layer.
   useEffect(() => {
@@ -327,7 +337,7 @@ export default function StoreHomePage() {
               Danh Mục Sản Phẩm Điện Tử
             </h2>
             <span className="text-xs bg-gray-100 text-gray-700 px-2.5 py-0.5 rounded-full font-semibold">
-              {products.length} sản phẩm
+              {totalProducts.toLocaleString('vi-VN')} sản phẩm
             </span>
           </div>
 
@@ -373,16 +383,85 @@ export default function StoreHomePage() {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {products.map((product) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                onSelectProduct={setSelectedProduct}
-                onAddToCart={(p) => handleAddToCart(p, 1)}
-              />
-            ))}
-          </div>
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+              {products.map((product) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  onSelectProduct={setSelectedProduct}
+                  onAddToCart={(p) => handleAddToCart(p, 1)}
+                />
+              ))}
+            </div>
+
+            {/* Storefront Pagination Bar */}
+            {totalProducts > PAGE_SIZE && (() => {
+              const totalPages = Math.ceil(totalProducts / PAGE_SIZE);
+              const goToPage = (p: number) => {
+                const target = Math.max(1, Math.min(totalPages, p));
+                setCurrentPage(target);
+                document.getElementById('catalog-section')?.scrollIntoView({ behavior: 'smooth' });
+              };
+              const pageNumbers: (number | string)[] = [];
+              if (totalPages <= 7) {
+                for (let i = 1; i <= totalPages; i++) pageNumbers.push(i);
+              } else {
+                pageNumbers.push(1);
+                if (currentPage > 3) pageNumbers.push('...');
+                for (let i = Math.max(2, currentPage - 1); i <= Math.min(totalPages - 1, currentPage + 1); i++) {
+                  pageNumbers.push(i);
+                }
+                if (currentPage < totalPages - 2) pageNumbers.push('...');
+                pageNumbers.push(totalPages);
+              }
+              return (
+                <div className="mt-10 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-gray-200 pt-6 text-xs">
+                  <span className="text-gray-500">
+                    Hiển thị <strong>{(currentPage - 1) * PAGE_SIZE + 1}</strong> –{' '}
+                    <strong>{Math.min(currentPage * PAGE_SIZE, totalProducts)}</strong> trong tổng{' '}
+                    <strong>{totalProducts.toLocaleString('vi-VN')}</strong> sản phẩm (Trang {currentPage}/{totalPages})
+                  </span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={currentPage <= 1}
+                      onClick={() => goToPage(currentPage - 1)}
+                      className="px-3 py-1.5 rounded-lg border border-gray-300 bg-white font-semibold text-gray-800 hover:border-gray-950 disabled:opacity-40"
+                    >
+                      ← Trước
+                    </button>
+                    {pageNumbers.map((item, idx) =>
+                      typeof item === 'string' ? (
+                        <span key={`e-${idx}`} className="px-2 text-gray-400">…</span>
+                      ) : (
+                        <button
+                          key={item}
+                          type="button"
+                          onClick={() => goToPage(item)}
+                          className={`min-w-8 px-2.5 py-1.5 rounded-lg border font-semibold transition ${
+                            item === currentPage
+                              ? 'bg-gray-950 text-white border-gray-950'
+                              : 'bg-white text-gray-700 border-gray-300 hover:border-gray-950'
+                          }`}
+                        >
+                          {item}
+                        </button>
+                      )
+                    )}
+                    <button
+                      type="button"
+                      disabled={currentPage >= totalPages}
+                      onClick={() => goToPage(currentPage + 1)}
+                      className="px-3 py-1.5 rounded-lg border border-gray-300 bg-white font-semibold text-gray-800 hover:border-gray-950 disabled:opacity-40"
+                    >
+                      Sau →
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
+          </>
         )}
 
         {/* Data transparency section */}

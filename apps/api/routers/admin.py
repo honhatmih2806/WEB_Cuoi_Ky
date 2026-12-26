@@ -4,7 +4,7 @@ import uuid
 import re
 from datetime import datetime
 from typing import Optional
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -89,13 +89,15 @@ def get_admin_dashboard(db: Session = Depends(get_db), _: User = Depends(require
 def get_warehouse_inventory(
     query: Optional[str] = None,
     sort_by: str = "price_desc",
+    page: int = Query(1, ge=1),
+    page_size: int = Query(50, ge=1, le=200),
     db: Session = Depends(get_db),
     _: User = Depends(require_admin),
 ):
     products = db.query(Product).options(joinedload(Product.brand), joinedload(Product.category))
     term = (query or "").strip()
     if term:
-        exact = products.filter(Product.sku == term.upper()).first()
+        exact = db.query(Product).filter(Product.sku == term.upper()).first()
         if exact:
             products = products.filter(Product.id == exact.id)
         else:
@@ -110,7 +112,8 @@ def get_warehouse_inventory(
         "price_asc": Product.price.asc(), "price_desc": Product.price.desc(),
         "sku_asc": Product.sku.asc(),
     }
-    products = products.order_by(ordering.get(sort_by, Product.price.desc()))
+    total = products.order_by(None).count()
+    products = products.order_by(ordering.get(sort_by, Product.price.desc())).offset((page - 1) * page_size).limit(page_size).all()
     items = []
     for p in products:
         items.append({
@@ -127,7 +130,7 @@ def get_warehouse_inventory(
             "badge": p.badge,
         })
 
-    return ApiResponse.ok(data=items, meta={"total": len(items)})
+    return ApiResponse.ok(data=items, meta={"total": total, "page": page, "page_size": page_size})
 
 
 @router.post("/products", status_code=201)

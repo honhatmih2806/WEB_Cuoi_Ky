@@ -18,6 +18,8 @@ interface ManagerInventoryItem {
 interface RestockRequestRow {
   id: string;
   product_id: string;
+  product_sku?: string | null;
+  product_title?: string | null;
   requested_qty: number;
   status: string;
   note: string | null;
@@ -42,10 +44,14 @@ export default function ManagerPage() {
   const [authUser, setAuthUser] = useState<any>(null);
   const [forbiddenRole, setForbiddenRole] = useState<string>('');
   const [rows, setRows] = useState<ManagerInventoryItem[]>([]);
+  const [invPage, setInvPage] = useState<number>(1);
+  const [invTotal, setInvTotal] = useState<number>(0);
+  const [storeMeta, setStoreMeta] = useState<{ code?: string | null; name?: string | null }>({});
   const [requests, setRequests] = useState<RestockRequestRow[]>([]);
   const [customers, setCustomers] = useState<ManagerCustomer[]>([]);
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [appliedSearch, setAppliedSearch] = useState<string>('');
   const [message, setMessage] = useState<string>('');
   const [errorMsg, setErrorMsg] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(false);
@@ -88,22 +94,31 @@ export default function ManagerPage() {
     }
   }, []);
 
-  const loadData = async (authToken: string, filterStatus = statusFilter) => {
+  const INV_PAGE_SIZE = 50;
+
+  const loadData = async (authToken: string, filterStatus = statusFilter, page = invPage, query = appliedSearch) => {
     setLoading(true);
     try {
       const invUrl = new URL(`${API_BASE_URL}/manager/inventory`);
       if (filterStatus !== 'ALL') invUrl.searchParams.set('status', filterStatus);
+      if (query.trim()) invUrl.searchParams.set('query', query.trim());
+      invUrl.searchParams.set('page', String(page));
+      invUrl.searchParams.set('page_size', String(INV_PAGE_SIZE));
 
-      const [invRes, reqRes] = await Promise.all([
+      const [invRes, reqRes, customerRes] = await Promise.all([
         fetch(invUrl.toString(), { headers: { Authorization: `Bearer ${authToken}` }, cache: 'no-store' }),
         fetch(`${API_BASE_URL}/manager/restock-requests`, { headers: { Authorization: `Bearer ${authToken}` }, cache: 'no-store' }),
+        fetch(`${API_BASE_URL}/manager/customers`, { headers: { Authorization: `Bearer ${authToken}` }, cache: 'no-store' }),
       ]);
-      const customerRes = await fetch(`${API_BASE_URL}/manager/customers`, { headers: { Authorization: `Bearer ${authToken}` }, cache: 'no-store' });
       const invJson = await invRes.json();
       const reqJson = await reqRes.json();
       const customerJson = await customerRes.json();
       if (!invRes.ok) throw new Error(invJson?.error?.message || 'Không thể tải kho cơ sở');
       setRows(invJson.data || []);
+      setInvTotal(invJson.meta?.total ?? (invJson.data || []).length);
+      if (invJson.meta?.store_name || invJson.meta?.store_code) {
+        setStoreMeta({ code: invJson.meta.store_code, name: invJson.meta.store_name });
+      }
       setRequests(reqJson.data || []);
       setCustomers(customerJson.data || []);
     } catch (err: any) {
@@ -114,8 +129,8 @@ export default function ManagerPage() {
   };
 
   useEffect(() => {
-    if (token) loadData(token, statusFilter);
-  }, [token, statusFilter]);
+    if (token) loadData(token, statusFilter, invPage, appliedSearch);
+  }, [token, statusFilter, invPage, appliedSearch]);
 
   const handleManagerLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -287,7 +302,10 @@ export default function ManagerPage() {
             <div>
               <h1 className="text-sm font-bold text-gray-950">Cổng Quản Lý Cơ Sở (Manager)</h1>
               <p className="text-[11px] text-gray-500">
-                {authUser?.full_name} · Chi nhánh đang quản lý: <strong>{authUser?.store_id || 'N/A'}</strong>
+                {authUser?.full_name} · Chi nhánh đang quản lý:{' '}
+                <strong>
+                  {storeMeta.name ? `${storeMeta.name} (${storeMeta.code})` : authUser?.store_id || 'Chưa gán chi nhánh'}
+                </strong>
               </p>
             </div>
           </div>
@@ -323,7 +341,10 @@ export default function ManagerPage() {
             ].map((f) => (
               <button
                 key={f.id}
-                onClick={() => setStatusFilter(f.id)}
+                onClick={() => {
+                  setStatusFilter(f.id);
+                  setInvPage(1);
+                }}
                 className={`px-3 py-1.5 rounded-lg font-semibold transition ${
                   statusFilter === f.id ? 'bg-gray-950 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                 }`}
@@ -333,13 +354,41 @@ export default function ManagerPage() {
             ))}
           </div>
 
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Tìm theo SKU hoặc tên sản phẩm..."
-            className="w-full sm:w-72 px-3.5 py-2 border border-gray-300 rounded-lg text-xs"
-          />
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              setInvPage(1);
+              setAppliedSearch(searchQuery);
+            }}
+            className="flex gap-2 w-full sm:w-auto"
+          >
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Tìm theo SKU hoặc tên sản phẩm..."
+              className="flex-1 sm:w-64 px-3.5 py-2 border border-gray-300 rounded-lg text-xs"
+            />
+            <button
+              type="submit"
+              className="px-3.5 py-2 bg-gray-950 text-white text-xs font-semibold rounded-lg hover:bg-black"
+            >
+              Tìm
+            </button>
+            {appliedSearch && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setAppliedSearch('');
+                  setInvPage(1);
+                }}
+                className="px-2.5 py-2 border border-gray-300 text-xs rounded-lg hover:bg-gray-50"
+              >
+                Xóa
+              </button>
+            )}
+          </form>
         </div>
 
         <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
@@ -360,7 +409,7 @@ export default function ManagerPage() {
         {/* Inventory Table */}
         <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
           <div className="p-4 border-b border-gray-200 flex justify-between items-center">
-            <h2 className="text-sm font-bold text-gray-950">Kho Hàng Cơ Sở ({filteredRows.length} sản phẩm)</h2>
+            <h2 className="text-sm font-bold text-gray-950">Kho Hàng Cơ Sở ({invTotal.toLocaleString('vi-VN')} sản phẩm)</h2>
             {loading && <span className="text-xs text-gray-400">Đang tải...</span>}
           </div>
           <div className="overflow-x-auto">
@@ -376,7 +425,7 @@ export default function ManagerPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {filteredRows.slice(0, 100).map((r) => (
+                {rows.map((r) => (
                   <tr key={r.product_id} className="hover:bg-gray-50">
                     <td className="px-4 py-3 font-mono font-semibold text-gray-700">{r.sku}</td>
                     <td className="px-4 py-3 font-medium text-gray-950 max-w-xs">{r.title}</td>
@@ -442,6 +491,35 @@ export default function ManagerPage() {
               </tbody>
             </table>
           </div>
+          {invTotal > INV_PAGE_SIZE && (
+            <div className="p-4 border-t border-gray-200 bg-gray-50 flex flex-wrap items-center justify-between gap-3 text-xs text-gray-600">
+              <span>
+                Hiển thị {(invPage - 1) * INV_PAGE_SIZE + 1} – {Math.min(invPage * INV_PAGE_SIZE, invTotal)} trên tổng{' '}
+                <strong>{invTotal.toLocaleString('vi-VN')}</strong> sản phẩm
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={invPage <= 1 || loading}
+                  onClick={() => setInvPage((p) => Math.max(1, p - 1))}
+                  className="px-3 py-1.5 border border-gray-300 bg-white rounded-lg font-semibold hover:bg-gray-100 disabled:opacity-40"
+                >
+                  ← Trang trước
+                </button>
+                <span className="font-mono font-bold text-gray-900">
+                  Trang {invPage} / {Math.ceil(invTotal / INV_PAGE_SIZE)}
+                </span>
+                <button
+                  type="button"
+                  disabled={invPage * INV_PAGE_SIZE >= invTotal || loading}
+                  onClick={() => setInvPage((p) => p + 1)}
+                  className="px-3 py-1.5 border border-gray-300 bg-white rounded-lg font-semibold hover:bg-gray-100 disabled:opacity-40"
+                >
+                  Trang sau →
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Restock Requests Sent History */}
@@ -468,7 +546,11 @@ export default function ManagerPage() {
                 ) : (
                   requests.map((req) => (
                     <tr key={req.id}>
-                      <td className="px-4 py-3 font-medium text-gray-950">{productTitleMap[req.product_id] || req.product_id}</td>
+                      <td className="px-4 py-3 font-medium text-gray-950">
+                        {req.product_sku && req.product_title
+                          ? `${req.product_sku} — ${req.product_title}`
+                          : productTitleMap[req.product_id] || req.product_id}
+                      </td>
                       <td className="px-4 py-3 text-center font-bold">{req.requested_qty}</td>
                       <td className="px-4 py-3 text-gray-600">{req.note || '—'}</td>
                       <td className="px-4 py-3">

@@ -38,14 +38,13 @@ export const Navbar: React.FC<NavbarProps> = ({
   const categoriesList = [
     { slug: 'all', name: 'Tất cả sản phẩm' },
     { slug: 'laptops', name: 'Máy tính xách tay' },
+    { slug: 'pc-components', name: 'Linh kiện & AI' },
+    { slug: 'memory', name: 'RAM & Bộ nhớ' },
+    { slug: 'monitors', name: 'Màn hình' },
     { slug: 'smartphones', name: 'Điện thoại' },
     { slug: 'tablets', name: 'Máy tính bảng' },
     { slug: 'audio', name: 'Âm thanh Hi-Fi' },
-    { slug: 'monitors', name: 'Màn hình' },
-    { slug: 'pc-components', name: 'Linh kiện & AI' },
-    { slug: 'consoles', name: 'Máy chơi game' },
     { slug: 'accessories', name: 'Phụ kiện cao cấp' },
-    { slug: 'bundles', name: 'Combo ưu đãi' },
   ];
 
   return (

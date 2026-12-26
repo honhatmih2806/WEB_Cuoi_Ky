@@ -101,6 +101,8 @@ export default function AdminWarehousePage() {
     store_id: '',
   });
   const [whPage, setWhPage] = useState<number>(1);
+  const [whTotal, setWhTotal] = useState<number>(0);
+  const WH_PAGE_SIZE = 50;
 
   // Data states
   const [dashboard, setDashboard] = useState<any>(null);
@@ -155,22 +157,23 @@ export default function AdminWarehousePage() {
     }
   }, []);
 
-  const loadAll = async (authToken: string, q = searchQuery, s = sortBy) => {
+  const loadAll = async (authToken: string, q = searchQuery, s = sortBy, page = whPage) => {
     setLoading(true);
     try {
       const headers = { Authorization: `Bearer ${authToken}` };
-      const [dashData, whData, ordData, storeData, importData, restockData, userData] = await Promise.all([
+      const [dashData, whRes, ordData, storeData, importData, restockData, userData] = await Promise.all([
         fetchAdminDashboard(authToken),
-        fetchAdminWarehouse(authToken, q, s),
+        fetchAdminWarehouse(authToken, q, s, page, WH_PAGE_SIZE),
         fetchAdminOrders(authToken),
         fetch(`${API_BASE}/admin/stores`, { headers }).then((r) => (r.ok ? r.json() : null)).then((j) => j?.data ?? j ?? []).catch(() => []),
         fetch(`${API_BASE}/admin/imports`, { headers }).then((r) => (r.ok ? r.json() : null)).then((j) => j?.data ?? j ?? []).catch(() => []),
         fetch(`${API_BASE}/admin/restock-requests`, { headers }).then((r) => (r.ok ? r.json() : null)).then((j) => j?.data ?? j ?? []).catch(() => []),
         fetch(`${API_BASE}/admin/users`, { headers }).then((r) => (r.ok ? r.json() : null)).then((j) => j?.data ?? j ?? []).catch(() => []),
       ]);
+      const whData = whRes.items;
       setDashboard(dashData);
       setWarehouse(whData);
-      setWhPage(1);
+      setWhTotal(whRes.total);
       setOrders(ordData);
       const safeStores = Array.isArray(storeData) ? storeData : [];
       const safeUsers = Array.isArray(userData) ? userData : [];
@@ -209,8 +212,8 @@ export default function AdminWarehousePage() {
   };
 
   useEffect(() => {
-    if (token) loadAll(token, searchQuery, sortBy);
-  }, [token, sortBy]);
+    if (token) loadAll(token, searchQuery, sortBy, whPage);
+  }, [token, sortBy, whPage]);
 
   useEffect(() => {
     if (!token || activeTab !== 'crawler') return;
@@ -437,7 +440,8 @@ export default function AdminWarehousePage() {
 
   const handleSearchWarehouse = (e: React.FormEvent) => {
     e.preventDefault();
-    if (token) loadAll(token, searchQuery, sortBy);
+    setWhPage(1);
+    if (token) loadAll(token, searchQuery, sortBy, 1);
   };
 
   const handleSaveStockPrice = async (item: WarehouseItem) => {
@@ -657,7 +661,7 @@ export default function AdminWarehousePage() {
         <div className="max-w-7xl mx-auto px-4 flex gap-6 border-t border-gray-100 text-xs font-semibold overflow-x-auto">
           {[
             { id: 'overview', label: '01. Tổng Quan & Cảnh Báo Kho' },
-            { id: 'warehouse', label: `02. Kho Hàng & Nguồn Hàng (${warehouse.length})` },
+            { id: 'warehouse', label: `02. Kho Hàng & Nguồn Hàng (${whTotal || warehouse.length})` },
             { id: 'orders', label: `03. Đơn Hàng Khách Đặt (${orders.length})` },
             { id: 'crawler', label: '04. Tiến Độ Cào Dữ Liệu (Live)' },
             { id: 'stores', label: `05. Chuỗi Cửa Hàng (${stores.length})` },
@@ -834,7 +838,7 @@ export default function AdminWarehousePage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
-                    {warehouse.slice((whPage - 1) * 50, whPage * 50).map((item) => {
+                    {warehouse.map((item) => {
                       const edit = editMap[item.id] || { stock: item.stock, price: item.price };
                       return (
                         <tr key={item.id} className="hover:bg-gray-50">
@@ -894,24 +898,25 @@ export default function AdminWarehousePage() {
                   </tbody>
                 </table>
               </div>
-              {warehouse.length > 50 && (
+              {whTotal > WH_PAGE_SIZE && (
                 <div className="p-4 border-t border-gray-200 flex items-center justify-between text-xs text-gray-600 bg-gray-50">
                   <span>
-                    Hiển thị {(whPage - 1) * 50 + 1} – {Math.min(whPage * 50, warehouse.length)} trên tổng {warehouse.length} sản phẩm
+                    Hiển thị {(whPage - 1) * WH_PAGE_SIZE + 1} – {Math.min(whPage * WH_PAGE_SIZE, whTotal)} trên tổng{' '}
+                    <strong>{whTotal.toLocaleString('vi-VN')}</strong> sản phẩm
                   </span>
                   <div className="flex items-center gap-2">
                     <button
-                      disabled={whPage <= 1}
+                      disabled={whPage <= 1 || loading}
                       onClick={() => setWhPage((p) => Math.max(1, p - 1))}
                       className="px-3 py-1.5 border border-gray-300 bg-white rounded-lg font-semibold hover:bg-gray-100 disabled:opacity-40"
                     >
                       ← Trang trước
                     </button>
                     <span className="font-mono font-bold text-gray-900">
-                      {whPage} / {Math.ceil(warehouse.length / 50)}
+                      {whPage} / {Math.ceil(whTotal / WH_PAGE_SIZE)}
                     </span>
                     <button
-                      disabled={whPage * 50 >= warehouse.length}
+                      disabled={whPage * WH_PAGE_SIZE >= whTotal || loading}
                       onClick={() => setWhPage((p) => p + 1)}
                       className="px-3 py-1.5 border border-gray-300 bg-white rounded-lg font-semibold hover:bg-gray-100 disabled:opacity-40"
                     >
@@ -1336,7 +1341,15 @@ export default function AdminWarehousePage() {
                             {it.price_diff > 0 ? '+' : ''}
                             {formatCurrency(it.price_diff)} ({it.price_diff_percent}%)
                           </td>
-                          <td className="py-2 px-3">{it.alert || 'Ổn định'}</td>
+                          <td className="py-2 px-3">
+                            {it.alert ? (
+                              <span className="px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 font-semibold">
+                                Biến động &gt; 10%
+                              </span>
+                            ) : (
+                              <span className="text-gray-500">Ổn định</span>
+                            )}
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -1356,8 +1369,8 @@ export default function AdminWarehousePage() {
             <table className="w-full text-left text-xs">
               <thead className="bg-gray-50 text-gray-600 font-semibold border-b border-gray-200">
                 <tr>
-                  <th className="py-3 px-4">Chi Nhánh (Store ID)</th>
-                  <th className="py-3 px-4">Sản Phẩm (Product ID)</th>
+                  <th className="py-3 px-4">Chi Nhánh</th>
+                  <th className="py-3 px-4">Sản Phẩm</th>
                   <th className="py-3 px-4">Số Lượng Yêu Cầu</th>
                   <th className="py-3 px-4">Ghi Chú</th>
                   <th className="py-3 px-4">Trạng Thái</th>
@@ -1374,8 +1387,19 @@ export default function AdminWarehousePage() {
                 ) : (
                   restocks.map((rq) => (
                     <tr key={rq.id} className="hover:bg-gray-50">
-                      <td className="py-3 px-4 font-mono">{rq.store_id}</td>
-                      <td className="py-3 px-4 font-mono">{rq.product_id}</td>
+                      <td className="py-3 px-4">
+                        <div className="font-semibold text-gray-950">{rq.store_name || rq.store_id}</div>
+                        {rq.store_code && <div className="text-[10px] font-mono text-gray-500">{rq.store_code}</div>}
+                      </td>
+                      <td className="py-3 px-4">
+                        <div className="font-medium text-gray-950 max-w-xs">{rq.product_title || rq.product_id}</div>
+                        <div className="text-[10px] text-gray-500">
+                          {rq.product_sku && <span className="font-mono mr-2">{rq.product_sku}</span>}
+                          {rq.warehouse_stock !== undefined && rq.warehouse_stock !== null && (
+                            <span>Kho tổng còn: <strong>{rq.warehouse_stock}</strong></span>
+                          )}
+                        </div>
+                      </td>
                       <td className="py-3 px-4 font-bold">{rq.requested_qty}</td>
                       <td className="py-3 px-4 text-gray-600">{rq.note || '—'}</td>
                       <td className="py-3 px-4">

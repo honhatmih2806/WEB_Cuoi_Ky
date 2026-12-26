@@ -1,7 +1,7 @@
 # UteTechStore — Checklist Kiểm Tra Chi Tiết Toàn Bộ Hệ Thống
 
-> **Cập nhật:** 26/12/2026 | **Nhánh đối chiếu:** `feature/integration-smtp-khoa` (đã hoàn thành **Đợt 1**, **Đợt 2** và **Quản lý User/Manager + Gán Kho**).
-> **Mức độ hoàn thiện tổng thể ước tính:** **~85%** *(tăng từ ~64% sau khi hoàn tất bảo mật RBAC, Gmail SMTP OTP thật, Quên mật khẩu, `SELECT ... FOR UPDATE`, `/profile`, Hủy đơn hoàn kho và Quản lý User/Manager + Gán kho)*.
+> **Cập nhật:** 26/12/2026 | **Nhánh đối chiếu:** `feature/integration-smtp-khoa` (đã hoàn thành **Đợt 1**, **Đợt 2**, **Quản lý User/Manager + Gán Kho** và **Đợt 3 — Hiệu năng & UI**).
+> **Mức độ hoàn thiện tổng thể ước tính:** **~92%** *(tăng từ ~64% → ~85% → ~92% sau khi hoàn tất toàn bộ phân trang server-side 3 cổng, Tư vấn cấu hình theo ngân sách thật và 5 modal chính sách Footer)*.
 
 ## Quy ước trạng thái
 - `[x]` **Đã hoàn thành & hoạt động ổn định**
@@ -148,7 +148,7 @@
 - `[x]` Bộ chọn **Chi nhánh mua hàng** trên trang chủ để hiển thị đúng tồn kho và trạng thái bán (`ACTIVE`/`PAUSED`/`DISCONTINUED`) của chi nhánh đó.
 - `[x]` Hiển thị rõ nhãn **`Ngừng kinh doanh`** / **`Tạm ngưng bán`** trên `ProductCard` và `ProductDetailModal`.
 - `[x]` Reset `priceRange` khi bấm `"Xem tất cả sản phẩm"` ở trạng thái rỗng; cuộn mượt từ HeroBanner xuống danh sách sản phẩm.
-- `[ ]` Phân trang (Pagination / Load More) cho hơn 14.610 sản phẩm trên trang chủ; đồng bộ mục `Combo ưu đãi` trên Navbar.
+- `[x]` Phân trang server-side (24 sản phẩm/trang trên tổng 14.611 sản phẩm) trên trang chủ; đồng bộ 8 danh mục thật trên Navbar (thêm `RAM & Bộ nhớ`, bỏ mục rỗng).
 
 ### Cụm 3: Giỏ hàng, Voucher & Thanh toán đồng thời (Cart & Checkout)
 - `[x]` Thêm sản phẩm vào giỏ, tăng/giảm số lượng, xóa sản phẩm trong `CartDrawer`.
@@ -170,14 +170,14 @@
 - `[ ]` Yêu cầu xác thực thêm SĐT/Email khi Guest tra cứu đơn theo mã.
 
 ### Cụm 5: Tư vấn cấu hình, Banner & Footer
-- `[x]` Mở/đóng modal Tư vấn cấu hình (`SynergyAdvisorModal`), nút thêm sản phẩm gợi ý vào giỏ và cuộn mượt `HeroBanner`.
-- `[ ]` Viết lại `apps/api/routers/advisor.py` lọc sản phẩm thật từ DB theo đúng **`budget_range`** và **tất cả các hãng/linh kiện**.
-- `[ ]` Xử lý 5 link chính sách chết trong `Footer.tsx`.
+- `[x]` Mở/đóng modal Tư vấn cấu hình (`SynergyAdvisorModal`), nút thêm từng sản phẩm / thêm cả bộ vào giỏ và cuộn mượt `HeroBanner`.
+- `[x]` Viết lại `apps/api/routers/advisor.py` lọc sản phẩm thật từ DB theo đúng **4 mức ngân sách** (`Dưới 20tr`, `20–40tr`, `40–80tr`, `Trên 80tr`) và **5 nhu cầu thực tế** trên toàn bộ hãng/danh mục.
+- `[x]` Xử lý triệt để 5 link chính sách chết trong `Footer.tsx` thành 5 Modal chính sách chi tiết + đồng bộ 3 chi nhánh thật (`CN-Q1`, `CN-THUDUC`, `CN-HANOI`).
 
 ### Cụm 6: Chuỗi chi nhánh, Kho 2 tầng & Nhập hàng (Admin ↔ Manager)
 - `[x]` Admin xem danh sách chi nhánh + tổng đơn/doanh thu + mở/đóng chi nhánh + thêm chi nhánh mới (chặn trùng mã `409`).
 - `[x]` **Admin tạo & quản lý tài khoản User/Manager, nâng quyền `USER → MANAGER` và gán kho hàng cho Manager được chỉ định (quy tắc 1 Manager – 1 Kho)** trên Tab `05` & Tab `08` của `/admin`.
-- `[x]` Phân trang 50 dòng/trang cho Tab `02. Kho Hàng` trên `/admin`.
+- `[x]` Phân trang server-side 50 dòng/trang cho Tab `02. Kho Hàng` trên `/admin` và `/manager` (kèm tìm kiếm phía server); thay UUID thô bằng tên chi nhánh & SKU/tên sản phẩm trên `/manager` và `/admin` Tab `07`; sửa badge đỏ `Biến động > 10%` trên Tab `06`.
 - `[x]` Manager xem danh sách tồn kho cơ sở (đã tối ưu 1 câu JOIN), lọc theo trạng thái, xem danh sách khách hàng tạm lưu tại chi nhánh.
 - `[x]` Manager gửi phiếu yêu cầu nhập hàng (`RestockRequest`) và Admin xem danh sách phiếu.
 - `[ ]` **Admin phân bổ sản phẩm mới tạo xuống chi nhánh** & **Manager xin nhập sản phẩm mới** chưa có ở chi nhánh.

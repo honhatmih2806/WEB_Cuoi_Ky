@@ -352,8 +352,32 @@ def auto_import(background_tasks: BackgroundTasks, db: Session = Depends(get_db)
 
 @router.get("/restock-requests")
 def restocks(db: Session = Depends(get_db), _: User = Depends(require_admin)):
-    rows = db.query(RestockRequest).order_by(RestockRequest.created_at.desc()).all()
-    return ApiResponse.ok(data=[{"id": r.id, "store_id": r.store_id, "product_id": r.product_id, "requested_qty": r.requested_qty, "status": r.status, "note": r.note, "created_at": r.created_at.isoformat()} for r in rows])
+    rows = (
+        db.query(RestockRequest, Store.code, Store.name, Product.sku, Product.title, Product.stock)
+        .outerjoin(Store, RestockRequest.store_id == Store.id)
+        .outerjoin(Product, RestockRequest.product_id == Product.id)
+        .order_by(RestockRequest.created_at.desc())
+        .all()
+    )
+    return ApiResponse.ok(
+        data=[
+            {
+                "id": r.id,
+                "store_id": r.store_id,
+                "store_code": st_code,
+                "store_name": st_name,
+                "product_id": r.product_id,
+                "product_sku": p_sku,
+                "product_title": p_title,
+                "warehouse_stock": p_stock,
+                "requested_qty": r.requested_qty,
+                "status": r.status,
+                "note": r.note,
+                "created_at": r.created_at.isoformat(),
+            }
+            for r, st_code, st_name, p_sku, p_title, p_stock in rows
+        ]
+    )
 
 
 @router.patch("/restock-requests/{request_id}")
