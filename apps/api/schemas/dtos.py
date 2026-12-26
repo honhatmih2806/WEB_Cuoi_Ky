@@ -1,6 +1,54 @@
 from typing import List, Optional, Dict, Any
 from pydantic import BaseModel, Field, EmailStr
 
+class RegisterRequest(BaseModel):
+    email: EmailStr
+    password: str = Field(..., min_length=8)
+    full_name: str = Field(..., min_length=2, max_length=150)
+    phone: Optional[str] = None
+
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str = Field(..., min_length=1)
+
+class VerifyOtpRequest(BaseModel):
+    email: EmailStr
+    otp_code: str = Field(..., min_length=6, max_length=6)
+
+class ResendOtpRequest(BaseModel):
+    email: EmailStr
+
+class ForgotPasswordRequest(BaseModel):
+    identifier: str = Field(..., min_length=2, max_length=255)
+
+class ResetPasswordRequest(BaseModel):
+    identifier: str = Field(..., min_length=2, max_length=255)
+    otp_code: str = Field(..., min_length=6, max_length=6)
+    new_password: str = Field(..., min_length=8, max_length=128)
+
+class UpdateProfileRequest(BaseModel):
+    full_name: str = Field(..., min_length=2, max_length=150)
+    phone: Optional[str] = Field(default=None, max_length=30)
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str = Field(..., min_length=1)
+    new_password: str = Field(..., min_length=8, max_length=128)
+
+class CancelOrderRequest(BaseModel):
+    reason: Optional[str] = Field(default=None, max_length=500)
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user_id: str
+    email: EmailStr
+    full_name: str
+    role: str
+    store_id: Optional[str] = None
+    requires_verification: bool = False
+    email_sent: bool = False
+    dev_otp: Optional[str] = None
+
 # Base & Reference Schemas
 class BrandDTO(BaseModel):
     id: str
@@ -64,6 +112,13 @@ class ProductListItemDTO(BaseModel):
     brand_name: Optional[str] = None
     category_name: Optional[str] = None
     key_specs: Dict[str, str] = {}
+    seller_name: Optional[str] = None
+    source_url: Optional[str] = None
+    source_type: Optional[str] = None
+    source_note: Optional[str] = None
+    availability: Optional[str] = None
+    business_status: str = "ACTIVE"
+    observed_at: Optional[str] = None
 
     class Config:
         from_attributes = True
@@ -89,9 +144,11 @@ class CheckoutInput(BaseModel):
     customer_phone: str = Field(..., min_length=9)
     shipping_address: str = Field(..., min_length=5)
     payment_method: str = Field(default="COD") # COD, BANKING_QR, INSTALLMENT_0
+    shipping_priority: str = Field(default="NORMAL", pattern="^(NORMAL|EXPRESS)$")
     voucher_code: Optional[str] = None
     notes: Optional[str] = None
     items: List[CartItemInput] = Field(..., min_items=1)
+    store_id: Optional[str] = None
 
 class OrderItemDTO(BaseModel):
     id: str
@@ -108,17 +165,22 @@ class OrderItemDTO(BaseModel):
 class OrderDTO(BaseModel):
     id: str
     order_code: str
+    store_id: Optional[str] = None
+    store_name: Optional[str] = None
     customer_name: str
     customer_email: str
     customer_phone: str
     shipping_address: str
     payment_method: str
     order_status: str
+    shipping_priority: str = "NORMAL"
     total_amount: int
     discount_amount: int
     final_amount: int
     voucher_code: Optional[str] = None
     notes: Optional[str] = None
+    cancelled_at: Optional[str] = None
+    cancel_reason: Optional[str] = None
     created_at: str
     items: List[OrderItemDTO] = []
 

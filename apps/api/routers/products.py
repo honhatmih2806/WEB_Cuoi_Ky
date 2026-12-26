@@ -6,17 +6,24 @@ from sqlalchemy import or_
 from core.database import get_db
 from core.envelope import ApiResponse, MetaPagination
 from core.exceptions import AppException
-from models.entities import Product, Brand, Category, ProductSpecification
+from models.entities import Product, Brand, Category, ProductSpecification, StoreInventory
 from schemas.dtos import ProductListItemDTO, ProductDetailDTO, SpecificationDTO, ReviewDTO
 
 router = APIRouter(prefix="/products", tags=["Products"])
 
-def format_product_list_item(p: Product) -> ProductListItemDTO:
+def format_product_list_item(p: Product, store_inv: Optional[StoreInventory] = None) -> ProductListItemDTO:
     # Extract 2-3 key specs for fast badge display
     key_specs = {}
     if p.specifications:
         for spec in p.specifications[:4]:
             key_specs[spec.spec_key] = spec.spec_value
+
+    effective_stock = store_inv.stock if store_inv is not None else p.stock
+    effective_status = (
+        "DISCONTINUED"
+        if p.business_status == "DISCONTINUED"
+        else (store_inv.business_status if store_inv is not None else p.business_status)
+    )
 
     return ProductListItemDTO(
         id=p.id,
@@ -28,7 +35,7 @@ def format_product_list_item(p: Product) -> ProductListItemDTO:
         discount_percent=p.discount_percent,
         thumbnail=p.thumbnail,
         brief_desc=p.brief_desc,
-        stock=p.stock,
+        stock=effective_stock,
         rating=p.rating,
         review_count=p.review_count,
         is_featured=p.is_featured,
@@ -37,18 +44,26 @@ def format_product_list_item(p: Product) -> ProductListItemDTO:
         brand_name=p.brand.name if p.brand else None,
         category_name=p.category.name if p.category else None,
         key_specs=key_specs,
+        seller_name=p.seller_name,
+        source_url=p.source_url,
+        source_type=p.source_type,
+        source_note=p.source_note,
+        availability=p.availability,
+        observed_at=p.observed_at.isoformat() if p.observed_at else None,
+        business_status=effective_status,
     )
 
 @router.get("", response_model=ApiResponse[List[ProductListItemDTO]])
 def get_products(
     brand_slug: Optional[str] = Query(None, description="Filter by brand: apple, nvidia, titan-synergy"),
     category_slug: Optional[str] = Query(None, description="Filter by category slug"),
+    store_id: Optional[str] = Query(None, description="Filter stock & status by store branch ID"),
     query: Optional[str] = Query(None, description="Search keyword in title or sku"),
     is_featured: Optional[bool] = Query(None, description="Filter featured products"),
     is_bundle: Optional[bool] = Query(None, description="Filter synergy bundles"),
     min_price: Optional[int] = Query(None, description="Minimum price VND"),
     max_price: Optional[int] = Query(None, description="Maximum price VND"),
-    sort_by: str = Query("newest", description="Sort: price_asc, price_desc, rating, newest"),
+    sort_by: str = Query("price_desc", description="Sort: price_asc, price_desc, rating, newest"),
     page: int = Query(1, ge=1),
     page_size: int = Query(24, ge=1, le=100),
     db: Session = Depends(get_db)
@@ -74,23 +89,33 @@ def get_products(
         q = q.filter(Product.price <= max_price)
 
     if query:
-        search = f"%{query}%"
-        q = q.filter(or_(Product.title.ilike(search), Product.sku.ilike(search), Product.brief_desc.ilike(search)))
+        for word in query.strip().split():
+            search = f"%{word}%"
+            q = q.filter(or_(Product.title.ilike(search), Product.brief_desc.ilike(search)))
 
     # Sorting
     if sort_by == "price_asc":
-        q = q.order_by(Product.price.asc())
+        q = q.order_by(Product.price.asc(), Product.id.asc())
     elif sort_by == "price_desc":
-        q = q.order_by(Product.price.desc())
+        q = q.order_by(Product.price.desc(), Product.id.desc())
     elif sort_by == "rating":
         q = q.order_by(Product.rating.desc(), Product.review_count.desc())
     else:
         q = q.order_by(Product.created_at.desc())
 
-    total = q.count()
+    total = q.order_by(None).count()
     items = q.offset((page - 1) * page_size).limit(page_size).all()
 
-    dto_list = [format_product_list_item(p) for p in items]
+    inv_map = {}
+    if store_id and items:
+        invs = (
+            db.query(StoreInventory)
+            .filter(StoreInventory.store_id == store_id, StoreInventory.product_id.in_([p.id for p in items]))
+            .all()
+        )
+        inv_map = {inv.product_id: inv for inv in invs}
+
+    dto_list = [format_product_list_item(p, inv_map.get(p.id)) for p in items]
     return ApiResponse.ok(
         data=dto_list,
         meta=MetaPagination(total=total, page=page, page_size=page_size)
@@ -103,10 +128,25 @@ def get_featured_products(limit: int = 8, db: Session = Depends(get_db)):
     return ApiResponse.ok(data=dto_list)
 
 @router.get("/{slug}", response_model=ApiResponse[ProductDetailDTO])
-def get_product_by_slug(slug: str, db: Session = Depends(get_db)):
+def get_product_by_slug(
+    slug: str,
+    store_id: Optional[str] = Query(None, description="Optional store branch ID for branch stock/status"),
+    db: Session = Depends(get_db),
+):
     p = db.query(Product).filter(Product.slug == slug).first()
     if not p:
         raise AppException(code="ERR_PROD_001", message="Không tìm thấy sản phẩm yêu cầu", status_code=404, details={"slug": slug})
+
+    store_inv = None
+    if store_id:
+        store_inv = db.query(StoreInventory).filter(StoreInventory.store_id == store_id, StoreInventory.product_id == p.id).first()
+
+    effective_stock = store_inv.stock if store_inv is not None else p.stock
+    effective_status = (
+        "DISCONTINUED"
+        if p.business_status == "DISCONTINUED"
+        else (store_inv.business_status if store_inv is not None else p.business_status)
+    )
 
     specs_dto = [
         SpecificationDTO(
@@ -149,7 +189,7 @@ def get_product_by_slug(slug: str, db: Session = Depends(get_db)):
         gallery=p.gallery or [p.thumbnail],
         brief_desc=p.brief_desc,
         full_desc=p.full_desc,
-        stock=p.stock,
+        stock=effective_stock,
         rating=p.rating,
         review_count=p.review_count,
         is_featured=p.is_featured,
@@ -160,6 +200,13 @@ def get_product_by_slug(slug: str, db: Session = Depends(get_db)):
         key_specs=key_specs,
         specifications=specs_dto,
         reviews=reviews_dto,
-        bundle_components=components_dto
+        bundle_components=components_dto,
+        seller_name=p.seller_name,
+        source_url=p.source_url,
+        source_type=p.source_type,
+        source_note=p.source_note,
+        availability=p.availability,
+        observed_at=p.observed_at.isoformat() if p.observed_at else None,
+        business_status=effective_status,
     )
     return ApiResponse.ok(data=detail)

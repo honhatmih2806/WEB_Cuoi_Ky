@@ -45,7 +45,7 @@ else
     PYTHON_BIN="python3"
   fi
 
-  echo "🌱 Đang nạp dữ liệu SQLite nếu chưa có..."
+  echo "Dang nap du lieu vao MySQL neu chua co..."
   PYTHONPATH=apps/api $PYTHON_BIN scripts/init_db.py 2>/dev/null || true
   PYTHONPATH=apps/api $PYTHON_BIN scripts/seed_products.py 2>/dev/null || true
 

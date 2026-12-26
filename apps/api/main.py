@@ -9,10 +9,42 @@ from core.config import settings
 from core.database import Base, engine
 from core.envelope import ApiResponse
 from core.exceptions import AppException
-from routers import products, categories, bundles, orders, advisor
+from routers import products, categories, bundles, orders, advisor, admin, auth, manager, chain_admin, stores
 
 # Create Database tables automatically on startup
 Base.metadata.create_all(bind=engine)
+def migrate_legacy_schema():
+    """Small idempotent migration for the existing SQLite/MySQL databases."""
+    from sqlalchemy import inspect, text
+    tables = set(inspect(engine).get_table_names())
+    additions = {
+        "users": {"username": "VARCHAR(100)", "phone": "VARCHAR(30)", "store_id": "VARCHAR(36)", "is_verified": "BOOLEAN DEFAULT 0", "otp_code": "VARCHAR(6)", "otp_expires_at": "DATETIME"},
+        "products": {"business_status": "VARCHAR(20) DEFAULT 'ACTIVE'"},
+        "orders": {
+            "user_id": "VARCHAR(36)",
+            "store_id": "VARCHAR(36)",
+            "order_otp": "VARCHAR(6)",
+            "shipping_priority": "VARCHAR(20) DEFAULT 'NORMAL'",
+            "cancelled_at": "DATETIME",
+            "cancel_reason": "TEXT",
+        },
+    }
+    with engine.begin() as conn:
+        for table, columns in additions.items():
+            if table not in tables: continue
+            existing = {c["name"] for c in inspect(conn).get_columns(table)}
+            for name, definition in columns.items():
+                if name not in existing:
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {definition}"))
+        if engine.dialect.name == "mysql" and "order_items" in tables:
+            conn.execute(text("ALTER TABLE order_items MODIFY COLUMN product_title VARCHAR(512) NOT NULL"))
+migrate_legacy_schema()
+# Existing installations already have the products table.
+from sqlalchemy import inspect, text
+with engine.begin() as connection:
+    index_names = {item["name"] for item in inspect(connection).get_indexes("products")}
+    if "ix_products_price_id" not in index_names:
+        connection.execute(text("CREATE INDEX ix_products_price_id ON products (price, id)"))
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
@@ -85,6 +117,11 @@ app.include_router(categories.router, prefix=settings.API_V1_STR)
 app.include_router(bundles.router, prefix=settings.API_V1_STR)
 app.include_router(orders.router, prefix=settings.API_V1_STR)
 app.include_router(advisor.router, prefix=settings.API_V1_STR)
+app.include_router(admin.router, prefix=settings.API_V1_STR)
+app.include_router(auth.router, prefix=settings.API_V1_STR)
+app.include_router(manager.router, prefix=settings.API_V1_STR)
+app.include_router(chain_admin.router, prefix=settings.API_V1_STR)
+app.include_router(stores.router, prefix=settings.API_V1_STR)
 
 @app.get("/health", tags=["System"])
 def health_check():
@@ -92,7 +129,7 @@ def health_check():
         "status": "HEALTHY",
         "service": "titan-silicon-api",
         "version": settings.VERSION,
-        "database_url": settings.DATABASE_URL.split("@")[-1] if "@" in settings.DATABASE_URL else "sqlite",
+        "database_url": settings.DATABASE_URL.split("://", 1)[0],
         "timestamp": datetime.utcnow().isoformat()
     })
 

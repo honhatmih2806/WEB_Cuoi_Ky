@@ -3,20 +3,15 @@
 @tailwind utilities;
 
 :root {
-  --brand-dark: #0B132B;
-  --brand-navy: #1C2541;
-  --brand-slate: #3A506B;
-  --brand-accent: #5BC0BE;
-  --brand-light: #F4F7FA;
-  --foreground-rgb: 11, 19, 43;
-  --background-rgb: 244, 247, 250;
-  --surface-muted-rgb: 244, 247, 250;
-  --border-color-rgb: 214, 222, 232;
+  --foreground-rgb: 17, 24, 39;
+  --background-rgb: 255, 255, 255;
+  --surface-muted-rgb: 249, 250, 251;
+  --border-color-rgb: 229, 231, 235;
 }
 
 body {
-  color: var(--brand-dark);
-  background-color: var(--brand-light);
+  color: rgb(var(--foreground-rgb));
+  background-color: rgb(var(--background-rgb));
   min-height: 100vh;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "DM Sans", Roboto, Helvetica, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -29,45 +24,45 @@ body {
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #F4F7FA;
+  background: #f1f5f9;
 }
 ::-webkit-scrollbar-thumb {
-  background: #3A506B;
+  background: #cbd5e1;
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #1C2541;
+  background: #94a3b8;
 }
 
 /* Subtle luxury card styling */
 .tech-card {
   background: #ffffff;
-  border: 1px solid rgba(58, 80, 107, 0.16);
+  border: 1px solid #e5e7eb;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .tech-card:hover {
-  border-color: #5BC0BE;
-  box-shadow: 0 8px 24px -4px rgba(11, 19, 43, 0.1);
+  border-color: #111827;
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
 }
 
 /* Crisp button */
 .btn-primary {
-  background-color: #5BC0BE;
-  color: #0B132B;
+  background-color: #111827;
+  color: #ffffff;
   transition: all 0.15s ease-in-out;
 }
 .btn-primary:hover {
-  background-color: #48ACA9;
+  background-color: #000000;
 }
 
 .btn-secondary {
   background-color: #ffffff;
-  color: #0B132B;
-  border: 1px solid rgba(58, 80, 107, 0.3);
+  color: #111827;
+  border: 1px solid #d1d5db;
   transition: all 0.15s ease-in-out;
 }
 .btn-secondary:hover {
-  border-color: #1C2541;
-  background-color: #F4F7FA;
+  border-color: #111827;
+  background-color: #f9fafb;
 }

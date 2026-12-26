@@ -1,127 +1,217 @@
+from typing import Optional
 from fastapi import APIRouter, Depends
-from sqlalchemy.orm import Session
+from sqlalchemy import and_, not_, or_
+from sqlalchemy.orm import Session, joinedload
 
 from core.database import get_db
 from core.envelope import ApiResponse
-from models.entities import Product, Brand
+from models.entities import Category, Product
 from schemas.dtos import AdvisorRequest, AdvisorRecommendationDTO
 from routers.products import format_product_list_item
 
 router = APIRouter(prefix="/advisor", tags=["AI Synergy Advisor"])
 
+# Real budget tiers (VND) with split ratios for Primary + Companion device
+BUDGET_TIERS = {
+    "LOW": {"label": "Dưới 20 Triệu", "min": 2_000_000, "max": 20_000_000, "primary_max": 15_000_000, "primary_min": 5_000_000, "comp_max": 5_000_000, "comp_min": 500_000},
+    "MID": {"label": "20 – 40 Triệu", "min": 20_000_000, "max": 40_000_000, "primary_max": 30_000_000, "primary_min": 14_000_000, "comp_max": 10_000_000, "comp_min": 1_500_000},
+    "HIGH": {"label": "40 – 80 Triệu", "min": 40_000_000, "max": 80_000_000, "primary_max": 60_000_000, "primary_min": 28_000_000, "comp_max": 20_000_000, "comp_min": 4_000_000},
+    "FLAGSHIP": {"label": "Trên 80 Triệu", "min": 80_000_000, "max": 300_000_000, "primary_max": 220_000_000, "primary_min": 60_000_000, "comp_max": 60_000_000, "comp_min": 10_000_000},
+    "ULTRA": {"label": "Trên 80 Triệu", "min": 80_000_000, "max": 300_000_000, "primary_max": 220_000_000, "primary_min": 60_000_000, "comp_max": 60_000_000, "comp_min": 10_000_000},
+}
+
+USE_CASE_PROFILES = {
+    "OFFICE_STUDY": {
+        "title": "Bộ Thiết Bị Học Tập, Lập Trình & Làm Việc Hiệu Suất",
+        "subtitle": "Cân bằng giữa laptop di động bền bỉ và màn hình / thiết bị hỗ trợ mở rộng không gian làm việc",
+        "primary_cat": "laptops",
+        "companion_cat": "monitors",
+        "reason_tpl": "Trong phân khúc ngân sách {budget_label}, cấu hình đề xuất ghép {p1} làm máy làm việc chính cùng {p2} giúp mở rộng không gian hiển thị đa cửa sổ, tối ưu năng suất lập trình, học tập và xử lý dữ liệu hằng ngày.",
+    },
+    "DEEP_LEARNING": {
+        "title": "Cấu Hình Lập Trình, AI & Xử Lý Dữ Liệu Chuyên Sâu",
+        "subtitle": "Tối ưu linh kiện hiệu năng cao, dung lượng RAM/bộ nhớ lớn khớp đúng tầm ngân sách của bạn",
+        "primary_cat": "pc-components",
+        "companion_cat": "memory",
+        "reason_tpl": "Trong ngân sách {budget_label}, tổ hợp {p1} kết hợp cùng {p2} giúp tăng băng thông xử lý song song, chạy mượt các tác vụ AI/ML cục bộ, biên dịch dự án lớn và nâng cấp linh hoạt về sau.",
+    },
+    "CREATOR_DESIGN": {
+        "title": "Bộ Studio Đồ Họa, Dựng Phim & Thiết Kế Sáng Tạo",
+        "subtitle": "Kết hợp máy xử lý mạnh mẽ cùng màn hình chuẩn màu thực tế có sẵn trong kho",
+        "primary_cat": "laptops",
+        "companion_cat": "monitors",
+        "reason_tpl": "Với ngân sách {budget_label}, {p1} đảm nhiệm dựng phim/chỉnh sửa đồ họa mượt mà, kết hợp {p2} mang lại không gian màu rộng và chi tiết sắc nét cho quy trình hậu kỳ chuyên nghiệp.",
+    },
+    "GAMING_ESPORTS": {
+        "title": "Cấu Hình Gaming Hiệu Năng Cao & Giải Trí Toàn Diện",
+        "subtitle": "Ưu tiên sức mạnh linh kiện đồ họa kết hợp màn hình tần số quét cao / âm thanh sống động",
+        "primary_cat": "pc-components",
+        "companion_cat": "monitors",
+        "reason_tpl": "Ở mức đầu tư {budget_label}, bộ đôi {p1} và {p2} mang lại tốc độ khung hình ổn định, giảm độ trễ phản hồi và trải nghiệm hình ảnh mượt mà trong các tựa game nặng.",
+    },
+    "MOBILE_ECOSYSTEM": {
+        "title": "Hệ Sinh Thái Di Động, Âm Thanh & Phụ Kiện Cao Cấp",
+        "subtitle": "Điện thoại / máy tính bảng di động kết hợp thiết bị âm thanh chất lượng cao phù hợp ngân sách",
+        "primary_cat": "smartphones",
+        "companion_cat": "audio",
+        "reason_tpl": "Trong ngân sách {budget_label}, sự kết hợp giữa {p1} và {p2} mang đến trải nghiệm làm việc linh hoạt mọi lúc mọi nơi cùng chất âm trong trẻo cho hội họp và giải trí.",
+    },
+}
+
+LEGACY_ALIAS = {
+    "AI_RESEARCH_LLM": "DEEP_LEARNING",
+    "4K_PRORES_CINEMA": "CREATOR_DESIGN",
+    "CONTENT_CREATION": "CREATOR_DESIGN",
+    "GAMING_STREAMING": "GAMING_ESPORTS",
+    "MOBILE_EDGE_AI": "MOBILE_ECOSYSTEM",
+    "ROBOTICS": "MOBILE_ECOSYSTEM",
+}
+
+
+CATEGORY_TITLE_FILTERS = {
+    "laptops": {
+        "include": ["laptop", "macbook", "thinkpad", "zenbook", "vivobook", "ideapad", "latitude", "inspiron", "probook", "elitebook", "surface"],
+        "exclude": ["ram laptop", "ram ", "ddr4", "ddr5", "ssd", "card màn hình", "vga", "màn hình ", "balo", "túi chống sốc", "đế tản nhiệt", "sạc laptop", "pin laptop", "bàn phím"],
+    },
+    "monitors": {
+        "include": ["màn hình", "monitor", "lcd", "oled", "ips"],
+        "exclude": ["card màn hình", "vga", "geforce", "rtx", "gtx", "radeon", "giá treo", "arm màn hình", "cáp", "kính cường lực", "laptop"],
+    },
+    "pc-components": {
+        "include": ["rtx", "geforce", "radeon", "vga", "card màn hình", "cpu", "core i", "core ultra", "ryzen", "mainboard", "pc "],
+        "exclude": ["keo tản nhiệt", "dây nguồn", "ốc vít", "quạt case", "giá đỡ"],
+    },
+    "memory": {
+        "include": ["ram", "ddr4", "ddr5", "ssd", "nvme", "ổ cứng"],
+        "exclude": ["mainboard", "bo mạch", "box ổ cứng", "cáp", "khay"],
+    },
+    "smartphones": {
+        "include": ["iphone", "samsung galaxy", "xiaomi", "oppo", "vivo", "pixel", "điện thoại", "redmi", "realme", "rog phone"],
+        "exclude": ["ốp lưng", "cường lực", "cáp sạc", "củ sạc", "tai nghe", "dán màn hình", "giá đỡ"],
+    },
+    "audio": {
+        "include": ["tai nghe", "loa", "airpods", "headphone", "earbuds", "speaker", "soundbar"],
+        "exclude": ["cáp", "adapter", "đệm tai", "túi đựng"],
+    },
+}
+
+
+def _pick_product_in_budget(
+    db: Session,
+    category_slug: str,
+    min_price: int,
+    max_price: int,
+    exclude_id: Optional[str] = None,
+) -> Optional[Product]:
+    base_q = (
+        db.query(Product)
+        .options(joinedload(Product.brand), joinedload(Product.category), joinedload(Product.specifications))
+        .join(Product.category)
+        .filter(
+            Category.slug == category_slug,
+            Product.stock > 0,
+            Product.business_status == "ACTIVE",
+        )
+    )
+    if exclude_id:
+        base_q = base_q.filter(Product.id != exclude_id)
+
+    rules = CATEGORY_TITLE_FILTERS.get(category_slug)
+    if rules:
+        if rules.get("include"):
+            base_q = base_q.filter(or_(*(Product.title.ilike(f"%{kw}%") for kw in rules["include"])))
+        if rules.get("exclude"):
+            base_q = base_q.filter(and_(*(not_(Product.title.ilike(f"%{kw}%")) for kw in rules["exclude"])))
+
+    # 1) Best match strictly within [min_price, max_price] closest to upper end of budget
+    exact = (
+        base_q.filter(Product.price >= min_price, Product.price <= max_price)
+        .order_by(Product.price.desc(), Product.rating.desc())
+        .first()
+    )
+    if exact:
+        return exact
+
+    # 2) Fallback: highest-priced product <= max_price (never wildly over budget)
+    under = (
+        base_q.filter(Product.price <= max_price, Product.price >= 500_000)
+        .order_by(Product.price.desc(), Product.rating.desc())
+        .first()
+    )
+    if under:
+        return under
+
+    # 3) Final fallback: closest product above min_price
+    return (
+        base_q.filter(Product.price >= 500_000)
+        .order_by(Product.price.asc())
+        .first()
+    )
+
+
 @router.post("/recommend", response_model=ApiResponse[AdvisorRecommendationDTO])
 def recommend_synergy_setup(req: AdvisorRequest, db: Session = Depends(get_db)):
-    use_case = req.use_case.upper()
-    budget = req.budget_range.upper()
+    raw_use_case = (req.use_case or "OFFICE_STUDY").strip().upper()
+    use_case = LEGACY_ALIAS.get(raw_use_case, raw_use_case)
+    profile = USE_CASE_PROFILES.get(use_case, USE_CASE_PROFILES["OFFICE_STUDY"])
 
-    # Query candidate products
-    apple_products = db.query(Product).join(Product.brand).filter(Brand.slug == "apple", Product.is_bundle == False).all()
-    nvidia_products = db.query(Product).join(Product.brand).filter(Brand.slug == "nvidia", Product.is_bundle == False).all()
-    bundles = db.query(Product).filter(Product.is_bundle == True).all()
+    budget_key = (req.budget_range or "MID").strip().upper()
+    tier = BUDGET_TIERS.get(budget_key, BUDGET_TIERS["MID"])
 
-    matched_iphone = None
-    matched_nvidia = None
-    matched_bundle = None
-    title = ""
-    subtitle = ""
-    synergy_reason = ""
-    benchmarks = {}
+    primary = _pick_product_in_budget(
+        db,
+        profile["primary_cat"],
+        tier["primary_min"],
+        tier["primary_max"],
+    )
 
-    if use_case in ["DEEP_LEARNING", "AI_RESEARCH_LLM"]:
-        title = "Trạm Huấn Luyện AI & Quản Trị Mô Hình Di Động"
-        subtitle = "Tối ưu hóa huấn luyện LLM cục bộ, suy luận phân tán & giám sát từ xa"
-        
-        # Match RTX 5090 or RTX 4090
-        matched_nvidia = next((p for p in nvidia_products if "5090" in p.title), None) or next((p for p in nvidia_products if "4090" in p.title), None)
-        matched_iphone = next((p for p in apple_products if "Pro Max" in p.title), None) or (apple_products[0] if apple_products else None)
-        matched_bundle = next((b for b in bundles if "Neural" in b.title or "AI" in b.title), None)
-        
-        synergy_reason = (
-            "Sự kết hợp giữa 32GB/24GB VRAM kiến trúc NVIDIA Ada/Blackwell cho phép chạy trực tiếp các mô hình Llama-3 70B (Quantized) và Stable Diffusion 3. "
-            "iPhone 16 Pro Max với chip A18 Pro và kết nối Wi-Fi 7 cho phép quản trị notebook, điều khiển trạm AI từ xa với độ trễ dưới 2ms."
-        )
-        benchmarks = {
-            "AI_Inference_TOPS": "3,300 TOPS (Blackwell + A18 Neural)",
-            "LLM_Token_Per_Sec": "115 tokens/s (Llama-3 8B FP16)",
-            "VRAM_Capacity": "24GB - 32GB GDDR7",
-            "Target_FPS_Cyberpunk_4K": "144+ FPS (DLSS 3.5 Path Tracing)"
-        }
+    # Adjust remaining budget dynamically based on actual primary product price!
+    remaining_max = max(tier["comp_min"], tier["max"] - (primary.price if primary else 0))
+    comp_max = min(tier["comp_max"], remaining_max) if remaining_max >= tier["comp_min"] else tier["comp_max"]
+    companion = _pick_product_in_budget(
+        db,
+        profile["companion_cat"],
+        min(tier["comp_min"], comp_max),
+        comp_max,
+        exclude_id=primary.id if primary else None,
+    )
 
-    elif use_case in ["4K_PRORES_CINEMA", "CONTENT_CREATION"]:
-        title = "Studio Điện Ảnh Di Động & Hậu Kỳ Đồ Họa 8K"
-        subtitle = "Quy trình làm phim chuẩn Academy: Ghi hình Apple Log, Dựng phim DaVinci Studio"
-        
-        matched_iphone = next((p for p in apple_products if "16 Pro" in p.title), None) or (apple_products[0] if apple_products else None)
-        matched_nvidia = next((p for p in nvidia_products if "4090" in p.title or "4080" in p.title), None)
-        matched_bundle = next((b for b in bundles if "Studio" in b.title or "Creator" in b.title), None)
-        
-        synergy_reason = (
-            "Quay phim 4K 120fps Dolby Vision ProRes trực tiếp vào SSD qua cổng Type-C Thunderbolt 3 trên iPhone. "
-            "Chuyển ngay footage vào Premiere/DaVinci Resolve để GPU NVIDIA giải mã bằng bộ mã hóa kép 8th Gen NVENC với tốc độ render nhanh hơn 3.2 lần."
-        )
-        benchmarks = {
-            "Export_Time_10Min_4K": "1 phút 12 giây (Dual NVENC AV1)",
-            "Color_Depth": "10-bit 4:2:2 Apple Log Cinema",
-            "Max_Timeline_Streams": "8 luồng 4K ProRes đồng thời không drop frame",
-            "ProRes_Transfer_Speed": "10 Gbps qua USB 3"
-        }
+    primary_dto = format_product_list_item(primary) if primary else None
+    companion_dto = format_product_list_item(companion) if companion else None
 
-    elif use_case in ["MOBILE_EDGE_AI", "ROBOTICS"]:
-        title = "Phòng Thí Nghiệm Thị Giác Máy Tính & Edge AI"
-        subtitle = "Thu thập dữ liệu LiDAR thực tế và triển khai mô hình nén on-device"
-        
-        matched_iphone = next((p for p in apple_products if "Pro" in p.title), None)
-        matched_nvidia = next((p for p in nvidia_products if "Jetson" in p.title), None)
-        matched_bundle = next((b for b in bundles if "Edge" in b.title or "Vision" in b.title), None)
-        
-        synergy_reason = (
-            "iPhone sử dụng cảm biến LiDAR Scanner và camera góc rộng 48MP làm thiết bị thu thập đám mây điểm 3D (Point Cloud). "
-            "NVIDIA Jetson AGX Orin nhận dữ liệu qua ROS2 để xử lý SLAM và điều khiển robot tự hành thời gian thực."
-        )
-        benchmarks = {
-            "Edge_AI_TOPS": "275 TOPS (Jetson AGX Orin)",
-            "LiDAR_Scan_Resolution": "Mật độ 100k điểm/giây",
-            "Model_Latency_YOLOv9": "4.2 ms / frame",
-            "Power_Consumption": "15W - 60W siêu tiết kiệm"
-        }
+    individual_total = (primary.price if primary else 0) + (companion.price if companion else 0)
+    # 5% UTEVIP voucher preview savings (capped at 2M VND, matching checkout rules)
+    savings = min(int(round(individual_total * 0.05)), 2_000_000) if individual_total > 0 else 0
 
-    else: # GAMING_STREAMING
-        title = "Gaming Đỉnh Cao 4K & Trạm Streamer Chuyên Nghiệp"
-        subtitle = "Full Path Tracing Max Settings kết hợp Webcam Continuity Studio 4K"
-        
-        matched_nvidia = next((p for p in nvidia_products if "4080" in p.title or "4090" in p.title), None)
-        matched_iphone = next((p for p in apple_products if "16" in p.title), None)
-        matched_bundle = next((b for b in bundles if "Streamer" in b.title or "Gamer" in b.title), None)
-        
-        synergy_reason = (
-            "GPU NVIDIA GeForce RTX kích hoạt công nghệ Frame Generation và DLSS 3.5 Ray Reconstruction cho trải nghiệm game mượt mà tuyệt đối. "
-            "iPhone biến thành webcam studio 4K chất lượng điện ảnh với Center Stage và Portrait Lighting, không tốn tài nguyên CPU máy chủ."
-        )
-        benchmarks = {
-            "4K_Ultra_Gaming_Average": "120 - 180 FPS",
-            "Ray_Tracing_Level": "Full Path Tracing Enabled",
-            "Stream_Encoder_Overhead": "< 1% (NVIDIA Broadcast & NVENC)",
-            "Facecam_Resolution": "4K 60fps HDR TrueDepth"
-        }
+    p1_name = primary.title if primary else "thiết bị chính trong danh mục"
+    p2_name = companion.title if companion else "thiết bị bổ trợ tương thích"
+    synergy_reason = profile["reason_tpl"].format(
+        budget_label=tier["label"],
+        p1=p1_name,
+        p2=p2_name,
+    )
 
-    iphone_dto = format_product_list_item(matched_iphone) if matched_iphone else None
-    nvidia_dto = format_product_list_item(matched_nvidia) if matched_nvidia else None
-    bundle_dto = format_product_list_item(matched_bundle) if matched_bundle else None
+    brands = sorted({p.brand.name for p in (primary, companion) if p and p.brand})
+    categories = [p.category.name for p in (primary, companion) if p and p.category]
 
-    # Calculate bundle savings
-    individual_total = (matched_iphone.price if matched_iphone else 0) + (matched_nvidia.price if matched_nvidia else 0)
-    bundle_price = matched_bundle.price if matched_bundle else int(individual_total * 0.92)
-    savings = max(0, individual_total - bundle_price)
+    benchmarks = {
+        "Ngân sách bạn chọn": tier["label"],
+        "Tổng giá cấu hình thực tế": f"{individual_total:,.0f} ₫".replace(",", "."),
+        "Ước tính sau mã UTEVIP (-5%)": f"{max(0, individual_total - savings):,.0f} ₫".replace(",", "."),
+        "Danh mục phối ghép": " + ".join(categories) if categories else "Theo kho hiện có",
+        "Thương hiệu đề xuất": ", ".join(brands) if brands else "Đa thương hiệu chính hãng",
+        "Tình trạng kho": "Còn hàng sẵn sàng giao ngay" if (primary and companion) else "Cần kiểm tra tồn chi nhánh",
+    }
 
     recommendation = AdvisorRecommendationDTO(
-        title=title,
-        subtitle=subtitle,
-        matched_iphone=iphone_dto,
-        matched_nvidia=nvidia_dto,
-        synergy_bundle=bundle_dto,
+        title=profile["title"],
+        subtitle=f"{profile['subtitle']} · Phân khúc {tier['label']}",
+        matched_iphone=primary_dto,
+        matched_nvidia=companion_dto,
+        synergy_bundle=None,
         synergy_reason=synergy_reason,
         benchmark_scores=benchmarks,
-        total_savings_vnd=savings
+        total_savings_vnd=savings,
     )
 
     return ApiResponse.ok(data=recommendation)

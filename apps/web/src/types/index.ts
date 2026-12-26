@@ -16,10 +16,28 @@ export interface Review {
 }
 
 export interface Product {
+  business_status?: 'ACTIVE' | 'PAUSED' | 'DISCONTINUED';
   id: string;
   title: string;
   slug: string;
   sku: string;
+  official_source?: {
+    label: string;
+    url: string;
+    kind: 'manufacturer' | 'authorized-distributor' | 'internal';
+  };
+  data_status?: 'verified' | 'needs_review';
+  availability?: 'listed' | 'sold_out' | 'preorder' | 'not_reported';
+  marketplace_source?: {
+    label: string;
+    url: string;
+    note?: string;
+  };
+  seller_name?: string;
+  source_url?: string;
+  source_type?: string;
+  source_note?: string;
+  observed_at?: string;
   price: number;
   original_price: number;
   discount_percent: number;
@@ -73,20 +91,46 @@ export interface OrderItem {
   subtotal: number;
 }
 
+export interface StoreInfo {
+  id: string;
+  code: string;
+  name: string;
+  address: string;
+  phone?: string | null;
+  is_active: boolean;
+}
+
+export interface UserProfile {
+  id: string;
+  username?: string | null;
+  email: string;
+  full_name: string;
+  phone?: string | null;
+  role: 'SUPERADMIN' | 'ADMIN' | 'MANAGER' | 'USER';
+  store_id?: string | null;
+  is_verified: boolean;
+  created_at?: string | null;
+}
+
 export interface Order {
   id: string;
   order_code: string;
+  store_id?: string | null;
+  store_name?: string | null;
   customer_name: string;
   customer_email: string;
   customer_phone: string;
   shipping_address: string;
   payment_method: string;
   order_status: string;
+  shipping_priority?: 'NORMAL' | 'EXPRESS' | string;
   total_amount: number;
   discount_amount: number;
   final_amount: number;
   voucher_code?: string;
   notes?: string;
+  cancelled_at?: string | null;
+  cancel_reason?: string | null;
   created_at: string;
   items: OrderItem[];
 }

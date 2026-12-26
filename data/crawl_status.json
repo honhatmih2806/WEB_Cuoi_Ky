@@ -1,0 +1,121 @@
+{
+  "status": "COMPLETED",
+  "session_id": "crawl-20261203-145422-2872",
+  "started_at": "2026-12-03 14:54:22",
+  "updated_at": "2026-12-03 14:54:42",
+  "current_site": "tinhocngoisao-monitors",
+  "total_crawled_session": 60,
+  "total_in_dataset": 17602,
+  "process_id": 2872,
+  "log_file": "data/crawl_full.log",
+  "history_file": "data/crawl_history.json",
+  "lock_file": "data/crawl_full.lock",
+  "last_error": null,
+  "sites": {
+    "thegioididong-monitors": {
+      "status": "DONE",
+      "found_urls": 20,
+      "crawled": 20,
+      "errors": 0
+    },
+    "tinhocngoisao-monitors": {
+      "status": "DONE",
+      "found_urls": 40,
+      "crawled": 40,
+      "errors": 0
+    }
+  },
+  "recent_items": [
+    {
+      "site": "tinhocngoisao-monitors",
+      "title": "Màn hình Gaming 2K LG UltraGear 27GX704A-B | 26.5 inch, QHD, OLED",
+      "price": 13800000,
+      "time": "14:54:36"
+    },
+    {
+      "site": "tinhocngoisao-monitors",
+      "title": "Màn hình kép di động Viewsonic VG1457 | 14\" x 2 Màn gập, IPS, WUX",
+      "price": 7750000,
+      "time": "14:54:36"
+    },
+    {
+      "site": "tinhocngoisao-monitors",
+      "title": "Màn hình Văn phòng LG 24U411B-B | 23.8 inch, Full HD, HDR10, IPS,",
+      "price": 2390000,
+      "time": "14:54:36"
+    },
+    {
+      "site": "tinhocngoisao-monitors",
+      "title": "Màn hình văn phòng MSI PRO MP271A E2 | 27 inch, Full HD, IPS, 120",
+      "price": 2350000,
+      "time": "14:54:36"
+    },
+    {
+      "site": "tinhocngoisao-monitors",
+      "title": "Màn hình Gaming 2K Aivision AG34UWV | 34 inch, UWQHD, VA, 200Hz, ",
+      "price": 4990000,
+      "time": "14:54:36"
+    },
+    {
+      "site": "tinhocngoisao-monitors",
+      "title": "Màn hình Aivision A223FV | 22 inch, Full HD, VA, 100Hz, 5ms, Đen",
+      "price": 1290000,
+      "time": "14:54:35"
+    },
+    {
+      "site": "tinhocngoisao-monitors",
+      "title": "Màn hình Gaming Samsung Odyssey G3 G30H LS24HG302EEXXV | 24 inch,",
+      "price": 2650000,
+      "time": "14:54:35"
+    },
+    {
+      "site": "tinhocngoisao-monitors",
+      "title": "Màn hình Gaming Samsung Odyssey G4 LS27HG400EEXXV | | 27 inch, Fu",
+      "price": 4550000,
+      "time": "14:54:35"
+    },
+    {
+      "site": "tinhocngoisao-monitors",
+      "title": "Màn hình Gaming Xiaomi Monitor G27i 2026 | 27 inch, Full HD, IPS,",
+      "price": 3250000,
+      "time": "14:54:35"
+    },
+    {
+      "site": "tinhocngoisao-monitors",
+      "title": "Màn hình 4K Xiaomi A27Ui 2027-EU | 27 inch, UHD, IPS, USB-C 90W, ",
+      "price": 8250000,
+      "time": "14:54:35"
+    },
+    {
+      "site": "tinhocngoisao-monitors",
+      "title": "Màn hình Gaming Xiaomi G25i 2026 | 24.5 inch, Full HD, IPS, 240Hz",
+      "price": 2990000,
+      "time": "14:54:34"
+    },
+    {
+      "site": "tinhocngoisao-monitors",
+      "title": "Màn hình Văn phòng Xiaomi Monitor A24i 2026 | 23.8 inch, Full HD,",
+      "price": 2180000,
+      "time": "14:54:34"
+    },
+    {
+      "site": "tinhocngoisao-monitors",
+      "title": "Màn hình Gaming 2K Xiaomi Curved Monitor G34WQi 2026 | 34 inch, W",
+      "price": 6890000,
+      "time": "14:54:34"
+    },
+    {
+      "site": "tinhocngoisao-monitors",
+      "title": "Màn hình Văn phòng Xiaomi 2K Monitor A27Qi 2026 | 27 inch, QHD, I",
+      "price": 3450000,
+      "time": "14:54:34"
+    },
+    {
+      "site": "tinhocngoisao-monitors",
+      "title": "Màn hình Gaming Xiaomi 2K Gaming Monitor G27Qi 2026 | 27 inch, 2K",
+      "price": 4350000,
+      "time": "14:54:34"
+    }
+  ],
+  "database_sync": "OK_CONFIGURED_DATABASE"
+}
