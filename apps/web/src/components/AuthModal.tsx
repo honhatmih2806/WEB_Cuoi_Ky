@@ -10,6 +10,7 @@ import {
   resendOtp,
   verifyOtp,
 } from '../services/api';
+import { sanitizePhoneInput, validateVietnamesePhone } from '../services/validation';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -211,11 +212,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
               />
               <input
                 type="tel"
+                inputMode="numeric"
+                maxLength={10}
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="Số điện thoại (tùy chọn)"
-                className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-gray-950 focus:outline-none"
+                onChange={(e) => setPhone(sanitizePhoneInput(e.target.value))}
+                placeholder="Số điện thoại 10 số (tùy chọn, VD: 0912345678)"
+                className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm font-mono focus:border-gray-950 focus:outline-none"
               />
+              {phone.length > 0 && !validateVietnamesePhone(phone).valid && (
+                <p className="text-xs text-rose-600 -mt-2">{validateVietnamesePhone(phone).error}</p>
+              )}
             </>
           )}
 

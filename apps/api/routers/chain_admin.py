@@ -1,5 +1,6 @@
 import random
-from typing import Optional
+from datetime import datetime
+from typing import List, Optional
 from fastapi import APIRouter, Depends, BackgroundTasks
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import func, or_
@@ -53,6 +54,31 @@ class AdminUpdateUserRoleInput(BaseModel):
 
 class RestockDecision(BaseModel):
     status: str
+
+
+class StoreAllocationItem(BaseModel):
+    store_id: str
+    assigned: bool = True
+    stock: int = Field(default=0, ge=0)
+    business_status: str = Field(default="ACTIVE", pattern="^(ACTIVE|PAUSED|DISCONTINUED)$")
+
+
+class ProductStoreAllocationInput(BaseModel):
+    allocations: List[StoreAllocationItem] = Field(default_factory=list)
+    deduct_from_central: bool = True
+
+
+class BulkAssignStoreProductsInput(BaseModel):
+    product_ids: List[str] = Field(..., min_length=1)
+    stock: int = Field(default=5, ge=0)
+    business_status: str = Field(default="ACTIVE", pattern="^(ACTIVE|PAUSED|DISCONTINUED)$")
+    mode: str = Field(default="set", pattern="^(set|add)$")
+    deduct_from_central: bool = True
+
+
+class BulkUnassignStoreProductsInput(BaseModel):
+    product_ids: List[str] = Field(..., min_length=1)
+    store_id: Optional[str] = None
 
 
 def _serialize_user(u: User) -> dict:
@@ -382,13 +408,309 @@ def restocks(db: Session = Depends(get_db), _: User = Depends(require_admin)):
 
 @router.patch("/restock-requests/{request_id}")
 def decide_restock(request_id: str, payload: RestockDecision, db: Session = Depends(get_db), _: User = Depends(require_admin)):
-    row = db.query(RestockRequest).filter(RestockRequest.id == request_id).first()
-    if not row or payload.status not in {"APPROVED", "REJECTED"}:
-        return ApiResponse.ok(data={"updated": False})
-    row.status = payload.status
+    if payload.status not in {"APPROVED", "REJECTED"}:
+        raise AppException(code="ERR_RESTOCK_001", message="Trạng thái duyệt không hợp lệ", status_code=400)
+    row = db.query(RestockRequest).filter(RestockRequest.id == request_id).with_for_update().first()
+    if not row:
+        raise AppException(code="ERR_RESTOCK_002", message="Không tìm thấy phiếu yêu cầu nhập hàng", status_code=404)
+    if row.status != "PENDING":
+        raise AppException(code="ERR_RESTOCK_003", message=f"Phiếu yêu cầu này đã được xử lý ({row.status})", status_code=400)
+
     if payload.status == "APPROVED":
-        inv = db.query(StoreInventory).filter(StoreInventory.store_id == row.store_id, StoreInventory.product_id == row.product_id).first()
+        product = db.query(Product).filter(Product.id == row.product_id).with_for_update().first()
+        if not product:
+            db.rollback()
+            raise AppException(code="ERR_PROD_001", message="Không tìm thấy sản phẩm trong Kho Tổng", status_code=404)
+        if product.stock < row.requested_qty:
+            db.rollback()
+            raise AppException(
+                code="ERR_WAREHOUSE_STOCK",
+                message=f"Kho tổng không đủ hàng để duyệt (còn {product.stock}, yêu cầu {row.requested_qty})",
+                status_code=409,
+            )
+        inv = (
+            db.query(StoreInventory)
+            .filter(StoreInventory.store_id == row.store_id, StoreInventory.product_id == row.product_id)
+            .with_for_update()
+            .first()
+        )
+        now = datetime.utcnow()
         if inv:
             inv.stock += row.requested_qty
+            inv.updated_at = now
+        else:
+            db.add(
+                StoreInventory(
+                    store_id=row.store_id,
+                    product_id=row.product_id,
+                    stock=row.requested_qty,
+                    business_status="ACTIVE",
+                    updated_at=now,
+                )
+            )
+        product.stock -= row.requested_qty
+
+    row.status = payload.status
     db.commit()
     return ApiResponse.ok(data={"updated": True, "status": row.status})
+
+
+@router.get("/products/{product_id}/stores")
+def get_product_store_allocations(
+    product_id: str,
+    db: Session = Depends(get_db),
+    _: User = Depends(require_admin),
+):
+    product = db.query(Product).filter(Product.id == product_id).first()
+    if not product:
+        raise AppException(code="ERR_PROD_001", message="Không tìm thấy sản phẩm", status_code=404)
+
+    all_stores = db.query(Store).options(joinedload(Store.users)).order_by(Store.name.asc()).all()
+    invs = db.query(StoreInventory).filter(StoreInventory.product_id == product_id).all()
+    inv_by_store = {inv.store_id: inv for inv in invs}
+
+    store_rows = []
+    for s in all_stores:
+        mgr = next((u for u in s.users if u.role == "MANAGER" and u.is_active), None) or next(
+            (u for u in s.users if u.role == "MANAGER"), None
+        )
+        inv = inv_by_store.get(s.id)
+        store_rows.append(
+            {
+                "store_id": s.id,
+                "store_code": s.code,
+                "store_name": s.name,
+                "address": s.address,
+                "is_active": s.is_active,
+                "manager_name": mgr.full_name if mgr else None,
+                "manager_email": mgr.email if mgr else None,
+                "assigned": inv is not None,
+                "stock": inv.stock if inv else 0,
+                "business_status": inv.business_status if inv else "ACTIVE",
+            }
+        )
+
+    return ApiResponse.ok(
+        data={
+            "product": {
+                "id": product.id,
+                "sku": product.sku,
+                "title": product.title,
+                "price": product.price,
+                "central_stock": product.stock,
+            },
+            "stores": store_rows,
+        }
+    )
+
+
+@router.put("/products/{product_id}/stores")
+def save_product_store_allocations(
+    product_id: str,
+    payload: ProductStoreAllocationInput,
+    db: Session = Depends(get_db),
+    _: User = Depends(require_admin),
+):
+    product = db.query(Product).filter(Product.id == product_id).with_for_update().first()
+    if not product:
+        raise AppException(code="ERR_PROD_001", message="Không tìm thấy sản phẩm", status_code=404)
+
+    valid_stores = {s.id: s for s in db.query(Store).all()}
+    existing_invs = (
+        db.query(StoreInventory)
+        .filter(StoreInventory.product_id == product_id)
+        .with_for_update()
+        .all()
+    )
+    inv_by_store = {inv.store_id: inv for inv in existing_invs}
+
+    total_delta = 0
+    for alloc in payload.allocations:
+        if alloc.store_id not in valid_stores:
+            continue
+        inv = inv_by_store.get(alloc.store_id)
+        old_stock = inv.stock if inv else 0
+        if alloc.assigned:
+            total_delta += alloc.stock - old_stock
+        else:
+            total_delta -= old_stock
+
+    if payload.deduct_from_central and total_delta > product.stock:
+        db.rollback()
+        raise AppException(
+            code="ERR_WAREHOUSE_STOCK",
+            message=f"Kho tổng không đủ tồn kho để phân bổ (kho tổng còn {product.stock}, cần trích thêm {total_delta})",
+            status_code=409,
+        )
+
+    now = datetime.utcnow()
+    assigned_count = 0
+    for alloc in payload.allocations:
+        if alloc.store_id not in valid_stores:
+            continue
+        inv = inv_by_store.get(alloc.store_id)
+        if alloc.assigned:
+            assigned_count += 1
+            if inv:
+                inv.stock = alloc.stock
+                inv.business_status = alloc.business_status
+                inv.updated_at = now
+            else:
+                db.add(
+                    StoreInventory(
+                        store_id=alloc.store_id,
+                        product_id=product_id,
+                        stock=alloc.stock,
+                        business_status=alloc.business_status,
+                        updated_at=now,
+                    )
+                )
+        else:
+            if inv:
+                db.delete(inv)
+
+    if payload.deduct_from_central:
+        product.stock = max(0, product.stock - total_delta)
+
+    db.commit()
+    return ApiResponse.ok(
+        data={
+            "product_id": product.id,
+            "central_stock": product.stock,
+            "assigned_store_count": assigned_count,
+            "delta_from_central": total_delta if payload.deduct_from_central else 0,
+        }
+    )
+
+
+@router.post("/stores/{store_id}/assign-products")
+def bulk_assign_products_to_store(
+    store_id: str,
+    payload: BulkAssignStoreProductsInput,
+    db: Session = Depends(get_db),
+    _: User = Depends(require_admin),
+):
+    store = db.query(Store).filter(Store.id == store_id).first()
+    if not store:
+        raise AppException(code="ERR_STORE_001", message="Không tìm thấy chi nhánh/cơ sở", status_code=404)
+
+    pids = sorted(set(payload.product_ids))
+    products = (
+        db.query(Product)
+        .filter(Product.id.in_(pids))
+        .order_by(Product.id.asc())
+        .with_for_update()
+        .all()
+    )
+    if not products:
+        raise AppException(code="ERR_PROD_001", message="Không tìm thấy sản phẩm hợp lệ để gán", status_code=404)
+    product_map = {p.id: p for p in products}
+
+    existing_invs = (
+        db.query(StoreInventory)
+        .filter(StoreInventory.store_id == store_id, StoreInventory.product_id.in_(list(product_map.keys())))
+        .with_for_update()
+        .all()
+    )
+    inv_map = {inv.product_id: inv for inv in existing_invs}
+
+    now = datetime.utcnow()
+    created_count = 0
+    updated_count = 0
+    for pid, product in product_map.items():
+        inv = inv_map.get(pid)
+        old_stock = inv.stock if inv else 0
+        target_stock = (old_stock + payload.stock) if (payload.mode == "add" and inv) else payload.stock
+        delta = target_stock - old_stock
+
+        if payload.deduct_from_central and delta > product.stock:
+            db.rollback()
+            raise AppException(
+                code="ERR_WAREHOUSE_STOCK",
+                message=f"Kho tổng không đủ tồn kho cho '{product.sku}' (còn {product.stock}, cần trích thêm {delta})",
+                status_code=409,
+            )
+
+        if inv:
+            inv.stock = target_stock
+            inv.business_status = payload.business_status
+            inv.updated_at = now
+            updated_count += 1
+        else:
+            db.add(
+                StoreInventory(
+                    store_id=store_id,
+                    product_id=pid,
+                    stock=target_stock,
+                    business_status=payload.business_status,
+                    updated_at=now,
+                )
+            )
+            created_count += 1
+
+        if payload.deduct_from_central:
+            product.stock = max(0, product.stock - delta)
+
+    db.commit()
+    return ApiResponse.ok(
+        data={
+            "store_id": store.id,
+            "store_code": store.code,
+            "store_name": store.name,
+            "created_count": created_count,
+            "updated_count": updated_count,
+            "total_processed": created_count + updated_count,
+        }
+    )
+
+
+@router.post("/stores/unassign-products")
+def bulk_unassign_products_from_stores(
+    payload: BulkUnassignStoreProductsInput,
+    db: Session = Depends(get_db),
+    _: User = Depends(require_admin),
+):
+    target_store = None
+    if payload.store_id:
+        target_store = db.query(Store).filter(Store.id == payload.store_id).first()
+        if not target_store:
+            raise AppException(code="ERR_STORE_001", message="Không tìm thấy chi nhánh/cơ sở", status_code=404)
+
+    pids = sorted(set(payload.product_ids))
+    products = (
+        db.query(Product)
+        .filter(Product.id.in_(pids))
+        .order_by(Product.id.asc())
+        .with_for_update()
+        .all()
+    )
+    if not products:
+        raise AppException(code="ERR_PROD_001", message="Không tìm thấy sản phẩm hợp lệ", status_code=404)
+    product_map = {p.id: p for p in products}
+
+    inv_q = db.query(StoreInventory).filter(StoreInventory.product_id.in_(list(product_map.keys())))
+    if target_store:
+        inv_q = inv_q.filter(StoreInventory.store_id == target_store.id)
+    invs = inv_q.with_for_update().all()
+
+    removed_rows = 0
+    refunded_units = 0
+    affected_products: set[str] = set()
+    for inv in invs:
+        qty = max(0, int(inv.stock or 0))
+        if inv.product_id in product_map:
+            product_map[inv.product_id].stock += qty
+            refunded_units += qty
+            affected_products.add(inv.product_id)
+        db.delete(inv)
+        removed_rows += 1
+
+    db.commit()
+    return ApiResponse.ok(
+        data={
+            "scope": f"{target_store.name} ({target_store.code})" if target_store else "toàn bộ cơ sở",
+            "removed_rows": removed_rows,
+            "affected_products": len(affected_products),
+            "refunded_units": refunded_units,
+        }
+    )

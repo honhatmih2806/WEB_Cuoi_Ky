@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 
 import { Product, Category, CartItem, Order, StoreInfo } from '../types';
-import { AuthUser, fetchProducts, fetchCategories, fetchProductBySlug, fetchStores } from '../services/api';
+import { AuthUser, clearStoredAuth, fetchProducts, fetchCategories, fetchProductBySlug, fetchStores, getStoredAuth, verifyStoredAuth } from '../services/api';
 
 import { Navbar } from '../components/Navbar';
 import { HeroBanner } from '../components/HeroBanner';
@@ -31,11 +31,12 @@ export default function StoreHomePage() {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [sortBy, setSortBy] = useState<string>('price_desc');
 
-  // Interactive Cart & Modals
+  // Interactive Cart & Modals (per-account isolated cart)
   const [stores, setStores] = useState<StoreInfo[]>([]);
   const [selectedStoreId, setSelectedStoreId] = useState<string>('');
   const [cart, setCart] = useState<CartItem[]>([]);
-  const [cartHydrated, setCartHydrated] = useState<boolean>(false);
+  const [activeCartOwnerId, setActiveCartOwnerId] = useState<string | null>(null);
+  const [pendingCartAdd, setPendingCartAdd] = useState<{ product: Product; quantity: number } | null>(null);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isCartOpen, setIsCartOpen] = useState<boolean>(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState<boolean>(false);
@@ -44,6 +45,26 @@ export default function StoreHomePage() {
   const [checkoutVoucher, setCheckoutVoucher] = useState<string>('');
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
+
+  const getCartStorageKey = (userId: string) => `utetech_cart_${userId}`;
+
+  const loadUserCart = (userId: string): CartItem[] => {
+    try {
+      const raw = window.localStorage.getItem(getCartStorageKey(userId));
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      window.localStorage.removeItem(getCartStorageKey(userId));
+      return [];
+    }
+  };
+
+  const saveUserCart = (userId: string, items: CartItem[]) => {
+    try {
+      window.localStorage.setItem(getCartStorageKey(userId), JSON.stringify(items));
+    } catch {}
+  };
 
   // Toast notification state
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -113,25 +134,33 @@ export default function StoreHomePage() {
   };
 
   useEffect(() => {
-    window.localStorage.removeItem('utetech_admin_token');
-    const saved = window.localStorage.getItem('utetech_auth');
-    if (saved) { try { setAuthUser(JSON.parse(saved)); } catch { window.localStorage.removeItem('utetech_auth'); } }
+    let active = true;
+    // Remove legacy global cart key so carts never leak across accounts
+    window.localStorage.removeItem('utetech_cart');
 
-    // Hydrate cart from localStorage so F5 never clears cart items
-    try {
-      const savedCart = window.localStorage.getItem('utetech_cart');
-      if (savedCart) {
-        const parsed = JSON.parse(savedCart);
-        if (Array.isArray(parsed)) setCart(parsed);
-      }
-    } catch {
-      window.localStorage.removeItem('utetech_cart');
-    } finally {
-      setCartHydrated(true);
+    const stored = getStoredAuth();
+    if (stored) {
+      verifyStoredAuth().then((verified) => {
+        if (!active) return;
+        if (verified) {
+          setAuthUser(verified);
+          setCart(loadUserCart(verified.user_id));
+          setActiveCartOwnerId(verified.user_id);
+        } else {
+          setAuthUser(null);
+          setCart([]);
+          setActiveCartOwnerId(null);
+        }
+      });
+    } else {
+      setAuthUser(null);
+      setCart([]);
+      setActiveCartOwnerId(null);
     }
 
     // Load active store branches and restore saved branch selection
     fetchStores().then((list) => {
+      if (!active) return;
       setStores(list);
       const savedStore = window.localStorage.getItem('utetech_store_id') || '';
       if (savedStore && list.some((s) => s.id === savedStore)) {
@@ -141,14 +170,16 @@ export default function StoreHomePage() {
         window.localStorage.setItem('utetech_store_id', list[0].id);
       }
     });
+    return () => {
+      active = false;
+    };
   }, []);
 
+  // Persist cart strictly scoped to the currently signed-in account
   useEffect(() => {
-    if (!cartHydrated) return;
-    try {
-      window.localStorage.setItem('utetech_cart', JSON.stringify(cart));
-    } catch {}
-  }, [cart, cartHydrated]);
+    if (!authUser || activeCartOwnerId !== authUser.user_id) return;
+    saveUserCart(authUser.user_id, cart);
+  }, [cart, authUser, activeCartOwnerId]);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -167,23 +198,32 @@ export default function StoreHomePage() {
     });
   }, []);
 
-  // Cart operations
+  // Cart operations (require login so guest never pollutes another account's cart)
+  const mergeProductIntoCart = (items: CartItem[], product: Product, quantity: number): CartItem[] => {
+    const existing = items.find((item) => item.product.id === product.id);
+    if (existing) {
+      return items.map((item) =>
+        item.product.id === product.id ? { ...item, quantity: item.quantity + quantity } : item
+      );
+    }
+    return [...items, { product, quantity }];
+  };
+
   const handleAddToCart = (product: Product, quantity = 1) => {
-    setCart((prev) => {
-      const existing = prev.find((item) => item.product.id === product.id);
-      if (existing) {
-        return prev.map((item) =>
-          item.product.id === product.id
-            ? { ...item, quantity: item.quantity + quantity }
-            : item
-        );
-      }
-      return [...prev, { product, quantity }];
-    });
+    if (!authUser) {
+      setSelectedProduct(null);
+      setIsAdvisorOpen(false);
+      setPendingCartAdd({ product, quantity });
+      setIsLoginOpen(true);
+      showToast('Vui lòng đăng nhập để thêm sản phẩm vào giỏ hàng');
+      return;
+    }
+    setCart((prev) => mergeProductIntoCart(prev, product, quantity));
     showToast(`Đã thêm "${product.title}" vào giỏ hàng`);
   };
 
   const handleUpdateQuantity = (productId: string, quantity: number) => {
+    if (!authUser) return;
     if (quantity <= 0) {
       handleRemoveFromCart(productId);
       return;
@@ -196,6 +236,7 @@ export default function StoreHomePage() {
   };
 
   const handleRemoveFromCart = (productId: string) => {
+    if (!authUser) return;
     setCart((prev) => prev.filter((item) => item.product.id !== productId));
   };
 
@@ -208,10 +249,38 @@ export default function StoreHomePage() {
 
   const handleOrderSuccess = (order: Order) => {
     setCart([]);
-    if (typeof window !== 'undefined') {
-      window.localStorage.removeItem('utetech_cart');
+    if (typeof window !== 'undefined' && authUser) {
+      window.localStorage.removeItem(getCartStorageKey(authUser.user_id));
     }
     loadData();
+  };
+
+  const handleLogout = () => {
+    clearStoredAuth();
+    setAuthUser(null);
+    setActiveCartOwnerId(null);
+    setCart([]);
+    setPendingCartAdd(null);
+    setIsCartOpen(false);
+    setIsCheckoutOpen(false);
+    showToast('Đã đăng xuất');
+  };
+
+  const handleAuthSuccess = (user: AuthUser) => {
+    window.localStorage.setItem('utetech_auth', JSON.stringify(user));
+    let nextCart = loadUserCart(user.user_id);
+    if (pendingCartAdd) {
+      nextCart = mergeProductIntoCart(nextCart, pendingCartAdd.product, pendingCartAdd.quantity);
+      saveUserCart(user.user_id, nextCart);
+      showToast(`Xin chào ${user.full_name} — đã thêm "${pendingCartAdd.product.title}" vào giỏ hàng`);
+      setPendingCartAdd(null);
+    } else {
+      showToast(`Xin chào ${user.full_name}`);
+    }
+    setCart(nextCart);
+    setActiveCartOwnerId(user.user_id);
+    setAuthUser(user);
+    setIsLoginOpen(false);
   };
 
   const totalCartCount = useMemo(() => {
@@ -230,7 +299,14 @@ export default function StoreHomePage() {
       {/* Main Navigation Bar */}
       <Navbar
         cartCount={totalCartCount}
-        onOpenCart={() => setIsCartOpen(true)}
+        onOpenCart={() => {
+          if (!authUser) {
+            setIsLoginOpen(true);
+            showToast('Vui lòng đăng nhập để xem giỏ hàng của bạn');
+            return;
+          }
+          setIsCartOpen(true);
+        }}
         onOpenAdvisor={() => setIsAdvisorOpen(true)}
         onOpenTracking={() => setIsTrackingOpen(true)}
         searchQuery={searchQuery}
@@ -241,9 +317,16 @@ export default function StoreHomePage() {
         onSelectBrand={setSelectedBrand}
         onOpenLogin={() => setIsLoginOpen(true)}
         authUser={authUser}
-        onLogout={() => { window.localStorage.removeItem('utetech_auth'); window.localStorage.removeItem('utetech_admin_token'); setAuthUser(null); showToast('Đã đăng xuất'); }}
+        onLogout={handleLogout}
       />
-      <AuthModal isOpen={isLoginOpen} onClose={() => setIsLoginOpen(false)} onSuccess={(user) => { window.localStorage.setItem('utetech_auth', JSON.stringify(user)); setAuthUser(user); setIsLoginOpen(false); if (cart.length > 0 && user.role === 'USER') setIsCheckoutOpen(true); showToast(`Xin chào ${user.full_name}`); }} />
+      <AuthModal
+        isOpen={isLoginOpen}
+        onClose={() => {
+          setPendingCartAdd(null);
+          setIsLoginOpen(false);
+        }}
+        onSuccess={handleAuthSuccess}
+      />
 
       <main className="max-w-7xl mx-auto px-4 py-8 flex-1 w-full">
         {/* Editorial Hero Showcase Banner */}
@@ -549,6 +632,10 @@ export default function StoreHomePage() {
         selectedStoreId={selectedStoreId}
         onSelectStore={handleSelectStore}
         onOrderSuccess={handleOrderSuccess}
+        onEditCart={() => {
+          setIsCheckoutOpen(false);
+          setIsCartOpen(true);
+        }}
       />
 
       <OrderTrackingModal

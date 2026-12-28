@@ -7,10 +7,12 @@ import {
   changePassword,
   fetchMyOrders,
   fetchProfile,
+  getStoredAuth,
   updateProfile,
 } from '../../services/api';
 import { formatCurrency } from '../../components/ProductCard';
 import { getOrderStatusMeta, OrderStatusProgress } from '../../components/OrderStatusProgress';
+import { sanitizePhoneInput, validateVietnamesePhone } from '../../services/validation';
 
 export default function UserProfilePage() {
   const [activeTab, setActiveTab] = useState<'orders' | 'info' | 'password'>('orders');
@@ -49,8 +51,8 @@ export default function UserProfilePage() {
   const loadAll = async () => {
     setLoading(true);
     try {
-      const raw = localStorage.getItem('utetech_auth');
-      if (!raw) {
+      const stored = getStoredAuth();
+      if (!stored) {
         setNotSignedIn(true);
         setLoading(false);
         return;
@@ -387,14 +389,19 @@ export default function UserProfilePage() {
                 />
               </div>
               <div>
-                <label className="block font-semibold text-gray-700 mb-1">Số Điện Thoại</label>
+                <label className="block font-semibold text-gray-700 mb-1">Số Điện Thoại (10 chữ số)</label>
                 <input
                   type="tel"
+                  inputMode="numeric"
+                  maxLength={10}
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
+                  onChange={(e) => setPhone(sanitizePhoneInput(e.target.value))}
                   placeholder="VD: 0912345678"
-                  className="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:border-gray-950"
+                  className="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg font-mono focus:outline-none focus:border-gray-950"
                 />
+                {phone.length > 0 && !validateVietnamesePhone(phone).valid && (
+                  <p className="text-[11px] text-rose-600 mt-1">{validateVietnamesePhone(phone).error}</p>
+                )}
               </div>
               <button
                 type="submit"

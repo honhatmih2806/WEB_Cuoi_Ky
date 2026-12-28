@@ -1,16 +1,26 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { X } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, Check, CheckCircle2, ChevronDown, MapPin, X } from 'lucide-react';
 import { CartItem, Order, StoreInfo } from '../types';
 import { formatCurrency } from './ProductCard';
 import {
   AuthUser,
   calculateVoucherDiscount,
+  checkStoreAvailability,
+  fetchDistricts,
   fetchProfile,
+  fetchProvinces,
+  fetchWards,
+  LocationOption,
+  StoreAvailabilityResponse,
   submitCheckout,
-  SuggestedStore,
 } from '../services/api';
+import {
+  sanitizePhoneInput,
+  validateStreetAddress,
+  validateVietnamesePhone,
+} from '../services/validation';
 
 interface CheckoutModalProps {
   isOpen: boolean;
@@ -22,6 +32,7 @@ interface CheckoutModalProps {
   selectedStoreId: string;
   onSelectStore: (storeId: string) => void;
   onOrderSuccess: (order: Order) => void;
+  onEditCart?: () => void;
 }
 
 export const CheckoutModal: React.FC<CheckoutModalProps> = ({
@@ -34,29 +45,75 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   selectedStoreId,
   onSelectStore,
   onOrderSuccess,
+  onEditCart,
 }) => {
   const [formData, setFormData] = useState({
     name: '',
     email: '',
     phone: '',
-    address: '',
+    streetDetail: '',
     paymentMethod: 'BANKING_QR', // COD, BANKING_QR
     shippingPriority: 'NORMAL' as 'NORMAL' | 'EXPRESS',
     notes: '',
   });
 
+  // Real Vietnam Administrative Address Picker (Province -> District -> Ward)
+  const [provinces, setProvinces] = useState<LocationOption[]>([]);
+  const [districts, setDistricts] = useState<LocationOption[]>([]);
+  const [wards, setWards] = useState<LocationOption[]>([]);
+  const [selectedProvinceCode, setSelectedProvinceCode] = useState<string>('');
+  const [selectedDistrictCode, setSelectedDistrictCode] = useState<string>('');
+  const [selectedWardCode, setSelectedWardCode] = useState<string>('');
+  const [loadingDistricts, setLoadingDistricts] = useState(false);
+  const [loadingWards, setLoadingWards] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<{ phone?: string; address?: string }>({});
+
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-  const [suggestedStores, setSuggestedStores] = useState<SuggestedStore[]>([]);
+  const [availability, setAvailability] = useState<StoreAvailabilityResponse | null>(null);
+  const [checkingAvailability, setCheckingAvailability] = useState(false);
+  const [isStoreDropdownOpen, setIsStoreDropdownOpen] = useState(false);
+  const storeDropdownRef = useRef<HTMLDivElement | null>(null);
   const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
+
+  const itemsSignature = useMemo(
+    () => items.map((i) => `${i.product.id}:${i.quantity}`).sort().join('|'),
+    [items]
+  );
+
+  const refreshAvailability = useCallback(async () => {
+    if (items.length === 0) {
+      setAvailability(null);
+      return null;
+    }
+    setCheckingAvailability(true);
+    const res = await checkStoreAvailability(
+      items.map((i) => ({ product_id: i.product.id, quantity: i.quantity }))
+    );
+    setCheckingAvailability(false);
+    setAvailability(res);
+    if (res && res.stores.length > 0) {
+      const currentOk = res.stores.find((s) => s.id === selectedStoreId && s.can_fulfill);
+      if (!currentOk) {
+        const firstAvailable = res.stores.find((s) => s.can_fulfill);
+        if (firstAvailable) {
+          onSelectStore(firstAvailable.id);
+        }
+      }
+    }
+    return res;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [itemsSignature, selectedStoreId]);
 
   // Reset receipt & errors on open/close and auto-fill from the signed-in account (no hardcoded dummy info).
   useEffect(() => {
     if (!isOpen) {
       setConfirmedOrder(null);
       setErrorMsg('');
-      setSuggestedStores([]);
+      setAvailability(null);
+      setCheckingAvailability(false);
+      setIsStoreDropdownOpen(false);
       setCopiedCode(false);
       setLoading(false);
       return;
@@ -64,7 +121,12 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
     setConfirmedOrder(null);
     setErrorMsg('');
-    setSuggestedStores([]);
+    setFieldErrors({});
+    setIsStoreDropdownOpen(false);
+
+    if (provinces.length === 0) {
+      fetchProvinces().then((list) => setProvinces(list));
+    }
 
     if (authUser) {
       setFormData((prev) => ({
@@ -78,31 +140,174 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
             ...prev,
             name: profile.full_name || prev.name,
             email: profile.email || prev.email,
-            phone: profile.phone || prev.phone,
+            phone: profile.phone ? sanitizePhoneInput(profile.phone) : prev.phone,
           }));
         })
         .catch(() => {});
     }
   }, [isOpen, authUser]);
 
+  // Load official districts when Province changes
+  useEffect(() => {
+    if (!selectedProvinceCode) {
+      setDistricts([]);
+      setSelectedDistrictCode('');
+      setWards([]);
+      setSelectedWardCode('');
+      return;
+    }
+    let active = true;
+    setLoadingDistricts(true);
+    setDistricts([]);
+    setSelectedDistrictCode('');
+    setWards([]);
+    setSelectedWardCode('');
+    fetchDistricts(Number(selectedProvinceCode)).then((list) => {
+      if (!active) return;
+      setDistricts(list);
+      setLoadingDistricts(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [selectedProvinceCode]);
+
+  // Load official wards when District changes
+  useEffect(() => {
+    if (!selectedDistrictCode) {
+      setWards([]);
+      setSelectedWardCode('');
+      return;
+    }
+    let active = true;
+    setLoadingWards(true);
+    setWards([]);
+    setSelectedWardCode('');
+    fetchWards(Number(selectedDistrictCode)).then((list) => {
+      if (!active) return;
+      setWards(list);
+      setLoadingWards(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [selectedDistrictCode]);
+
+  // Check per-branch real-time inventory availability whenever modal opens or cart items change
+  useEffect(() => {
+    if (!isOpen || confirmedOrder) return;
+    let active = true;
+    setCheckingAvailability(true);
+    checkStoreAvailability(items.map((i) => ({ product_id: i.product.id, quantity: i.quantity }))).then((res) => {
+      if (!active) return;
+      setCheckingAvailability(false);
+      setAvailability(res);
+      if (res && res.stores.length > 0) {
+        const currentOk = res.stores.find((s) => s.id === selectedStoreId && s.can_fulfill);
+        if (!currentOk) {
+          const firstAvailable = res.stores.find((s) => s.can_fulfill);
+          if (firstAvailable) {
+            onSelectStore(firstAvailable.id);
+          }
+        }
+      }
+    });
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, itemsSignature]);
+
+  // Close branch dropdown on outside click or Escape key
+  useEffect(() => {
+    if (!isStoreDropdownOpen) return;
+    const handleOutsideClick = (ev: MouseEvent) => {
+      if (storeDropdownRef.current && !storeDropdownRef.current.contains(ev.target as Node)) {
+        setIsStoreDropdownOpen(false);
+      }
+    };
+    const handleKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') setIsStoreDropdownOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isStoreDropdownOpen]);
+
   if (!isOpen) return null;
+
+  const storeOptions = availability
+    ? availability.stores
+    : stores.map((st) => ({
+        id: st.id,
+        code: st.code,
+        name: st.name,
+        address: st.address,
+        phone: st.phone,
+        can_fulfill: true,
+        status_label: checkingAvailability ? 'Đang kiểm tra...' : 'Còn đủ hàng',
+        shortages: [],
+      }));
+
+  const anyStoreAvailable = availability ? availability.any_store_available : storeOptions.length > 0;
+  const globallyUnavailable = availability?.globally_unavailable_products || [];
+  const selectedStoreObj = storeOptions.find((s) => s.id === selectedStoreId);
+  const selectedStoreCanFulfill = Boolean(selectedStoreObj && selectedStoreObj.can_fulfill);
+  const canCheckout =
+    !loading && !checkingAvailability && items.length > 0 && anyStoreAvailable && selectedStoreCanFulfill;
 
   const subtotal = items.reduce((s, i) => s + i.product.price * i.quantity, 0);
   const voucherCalc = calculateVoucherDiscount(voucherCode, subtotal);
   const discount = voucherCalc.valid ? voucherCalc.discount : 0;
   const finalTotal = Math.max(0, subtotal - discount);
 
+  const selectedProvinceName = provinces.find((p) => String(p.code) === selectedProvinceCode)?.name || '';
+  const selectedDistrictName = districts.find((d) => String(d.code) === selectedDistrictCode)?.name || '';
+  const selectedWardName = wards.find((w) => String(w.code) === selectedWardCode)?.name || '';
+  const fullShippingAddress = [
+    formData.streetDetail.trim(),
+    selectedWardName,
+    selectedDistrictName,
+    selectedProvinceName,
+  ]
+    .filter(Boolean)
+    .join(', ');
+
+  const phoneCheck = validateVietnamesePhone(formData.phone);
+  const streetCheck = validateStreetAddress(formData.streetDetail);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canCheckout) return;
+
+    const nextFieldErrors: { phone?: string; address?: string } = {};
+    if (!phoneCheck.valid) {
+      nextFieldErrors.phone = phoneCheck.error;
+    }
+    if (!selectedProvinceCode || !selectedDistrictCode || !selectedWardCode) {
+      nextFieldErrors.address = 'Vui lòng chọn đầy đủ Tỉnh/Thành phố, Quận/Huyện và Phường/Xã có thật.';
+    } else if (!streetCheck.valid) {
+      nextFieldErrors.address = streetCheck.error;
+    }
+
+    if (nextFieldErrors.phone || nextFieldErrors.address) {
+      setFieldErrors(nextFieldErrors);
+      setErrorMsg(nextFieldErrors.phone || nextFieldErrors.address || 'Vui lòng kiểm tra lại thông tin nhận hàng.');
+      return;
+    }
+
+    setFieldErrors({});
     setErrorMsg('');
-    setSuggestedStores([]);
     setLoading(true);
 
     const payload = {
       customer_name: formData.name.trim(),
       customer_email: formData.email.trim(),
       customer_phone: formData.phone.trim(),
-      shipping_address: formData.address.trim(),
+      shipping_address: fullShippingAddress,
       payment_method: formData.paymentMethod,
       shipping_priority: formData.shippingPriority,
       voucher_code: voucherCalc.valid && voucherCalc.code ? voucherCalc.code : undefined,
@@ -118,9 +323,16 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
       setConfirmedOrder(res.data);
       onOrderSuccess(res.data);
     } else {
-      setErrorMsg(res.error || 'Có lỗi xảy ra khi tạo đơn hàng.');
-      if (res.suggested_stores && res.suggested_stores.length > 0) {
-        setSuggestedStores(res.suggested_stores);
+      // If stock changed concurrently between modal open and submit, refresh availability immediately
+      if (res.error && (res.error.includes('không đủ hàng') || res.suggested_stores)) {
+        const refreshed = await refreshAvailability();
+        if (refreshed && refreshed.any_store_available) {
+          setErrorMsg('Tồn kho chi nhánh vừa cập nhật theo thời gian thực. Hệ thống đã chuyển sang chi nhánh còn đủ hàng bên dưới, vui lòng kiểm tra và xác nhận lại.');
+        } else {
+          setErrorMsg('');
+        }
+      } else {
+        setErrorMsg(res.error || 'Có lỗi xảy ra khi tạo đơn hàng.');
       }
     }
   };
@@ -245,49 +457,184 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
           ) : (
             <form onSubmit={handleSubmit} className="space-y-5">
               {errorMsg && (
-                <div className="p-3.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs space-y-2">
-                  <p className="font-semibold">{errorMsg}</p>
-                  {suggestedStores.length > 0 && (
-                    <div className="pt-1 space-y-1.5">
-                      <p className="text-[11px] text-rose-800">Chi nhánh khác đang còn đủ hàng — bấm để chuyển ngay:</p>
-                      <div className="flex flex-wrap gap-2">
-                        {suggestedStores.map((st) => (
-                          <button
-                            key={st.id}
-                            type="button"
-                            onClick={() => {
-                              onSelectStore(st.id);
-                              setErrorMsg('');
-                              setSuggestedStores([]);
-                            }}
-                            className="px-3 py-1 bg-white border border-rose-300 hover:border-gray-950 rounded-md text-[11px] font-semibold text-gray-900"
-                          >
-                            Chuyển sang {st.name} (còn {st.stock})
-                          </button>
-                        ))}
-                      </div>
+                <div className="p-3.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs font-medium">
+                  {errorMsg}
+                </div>
+              )}
+
+              {/* Out-of-stock across ALL branches notice */}
+              {!checkingAvailability && availability && !anyStoreAvailable && (
+                <div
+                  role="alert"
+                  className="p-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 space-y-2.5"
+                >
+                  <div className="flex items-start gap-2.5">
+                    <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                    <div className="space-y-1 flex-1">
+                      <p className="text-xs font-bold">
+                        Không thể tiến hành thanh toán — hiện không có chi nhánh nào đủ hàng cho đơn của bạn
+                      </p>
+                      {globallyUnavailable.length > 0 ? (
+                        <ul className="list-disc pl-4 space-y-1 text-[11px] text-amber-900">
+                          {globallyUnavailable.map((prod) => (
+                            <li key={prod.product_id}>
+                              <span className="font-semibold">{prod.product_title}</span>: {prod.reason}.
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="text-[11px] text-amber-900">
+                          Các sản phẩm trong giỏ hàng hiện nằm rải rác ở các chi nhánh khác nhau nên chưa có 1 chi nhánh nào đủ toàn bộ giỏ hàng. Vui lòng tách đơn hoặc điều chỉnh lại số lượng.
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  {onEditCart && (
+                    <div className="pt-1">
+                      <button
+                        type="button"
+                        onClick={onEditCart}
+                        className="px-3.5 py-1.5 bg-gray-950 hover:bg-black text-white text-[11px] font-semibold rounded-lg transition"
+                      >
+                        ← Quay lại điều chỉnh giỏ hàng
+                      </button>
                     </div>
                   )}
                 </div>
               )}
 
-              {/* Branch Selector */}
-              {stores.length > 0 && (
-                <div className="space-y-1.5">
-                  <label className="text-[11px] font-bold text-gray-900 uppercase tracking-wider block">
-                    Chi Nhánh Xuất Kho &amp; Giao Hàng *
-                  </label>
-                  <select
-                    value={selectedStoreId}
-                    onChange={(e) => onSelectStore(e.target.value)}
-                    className="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-xs text-gray-900 font-medium focus:bg-white focus:border-gray-900 focus:outline-none"
-                  >
-                    {stores.map((st) => (
-                      <option key={st.id} value={st.id}>
-                        {st.name} ({st.code}) — {st.address}
-                      </option>
-                    ))}
-                  </select>
+              {/* Branch Dropdown — compact dropdown where only eligible stores can be picked and depleted stores are dimmed & disabled */}
+              {storeOptions.length > 0 && (
+                <div className="space-y-1.5" ref={storeDropdownRef}>
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-[11px] font-bold text-gray-900 uppercase tracking-wider flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5 text-gray-700" />
+                      Chi Nhánh Xuất Kho &amp; Giao Hàng *
+                    </label>
+                    <span className="text-[11px] text-gray-500">
+                      {checkingAvailability
+                        ? 'Đang kiểm tra tồn kho...'
+                        : `${storeOptions.filter((s) => s.can_fulfill).length}/${storeOptions.length} chi nhánh đủ hàng`}
+                    </span>
+                  </div>
+
+                  <div className="relative">
+                    <button
+                      type="button"
+                      aria-haspopup="listbox"
+                      aria-expanded={isStoreDropdownOpen}
+                      aria-label="Chọn chi nhánh xuất kho"
+                      onClick={() => setIsStoreDropdownOpen((prev) => !prev)}
+                      className={`w-full px-3.5 py-2.5 rounded-lg border text-left transition flex items-center justify-between gap-3 ${
+                        !anyStoreAvailable
+                          ? 'bg-gray-100 border-gray-300 text-gray-500'
+                          : isStoreDropdownOpen
+                          ? 'bg-white border-gray-950 ring-1 ring-gray-950 text-gray-950'
+                          : 'bg-gray-50 border-gray-300 hover:border-gray-500 text-gray-900'
+                      }`}
+                    >
+                      <div className="min-w-0 flex-1 flex items-center gap-2">
+                        {selectedStoreCanFulfill && selectedStoreObj ? (
+                          <span className="text-xs font-semibold truncate">
+                            {selectedStoreObj.name}{' '}
+                            <span className="font-mono font-normal text-[11px] text-gray-500">
+                              ({selectedStoreObj.code})
+                            </span>{' '}
+                            <span className="font-normal text-gray-500">— {selectedStoreObj.address}</span>
+                          </span>
+                        ) : (
+                          <span className="text-xs font-medium text-gray-500 truncate">
+                            {checkingAvailability
+                              ? 'Đang kiểm tra tồn kho các chi nhánh...'
+                              : 'Không có chi nhánh nào đủ hàng (bấm để xem chi tiết tồn kho)'}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        {selectedStoreCanFulfill && selectedStoreObj ? (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 inline-flex items-center gap-1">
+                            <CheckCircle2 className="w-3 h-3" />
+                            Còn đủ hàng
+                          </span>
+                        ) : !checkingAvailability && availability && !anyStoreAvailable ? (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-gray-200 border border-gray-300 text-gray-600">
+                            Hết hàng
+                          </span>
+                        ) : null}
+                        <ChevronDown
+                          className={`w-4 h-4 text-gray-500 transition-transform ${
+                            isStoreDropdownOpen ? 'rotate-180' : ''
+                          }`}
+                        />
+                      </div>
+                    </button>
+
+                    {isStoreDropdownOpen && (
+                      <div
+                        role="listbox"
+                        aria-label="Danh sách chi nhánh xuất kho"
+                        className="absolute left-0 right-0 top-full mt-1.5 z-30 bg-white border border-gray-200 rounded-xl shadow-xl max-h-60 overflow-y-auto divide-y divide-gray-100"
+                      >
+                        {storeOptions.map((st) => {
+                          const isDisabled = !st.can_fulfill;
+                          const isSelected = !isDisabled && selectedStoreId === st.id;
+                          return (
+                            <button
+                              key={st.id}
+                              type="button"
+                              role="option"
+                              aria-selected={isSelected}
+                              aria-disabled={isDisabled}
+                              disabled={isDisabled}
+                              onClick={() => {
+                                if (!isDisabled) {
+                                  onSelectStore(st.id);
+                                  setErrorMsg('');
+                                  setIsStoreDropdownOpen(false);
+                                }
+                              }}
+                              className={`w-full text-left px-3.5 py-2.5 transition flex items-center justify-between gap-3 ${
+                                isDisabled
+                                  ? 'bg-gray-50/90 text-gray-400 opacity-50 cursor-not-allowed select-none'
+                                  : isSelected
+                                  ? 'bg-gray-100/90 text-gray-950 cursor-pointer'
+                                  : 'bg-white hover:bg-gray-50 text-gray-900 cursor-pointer'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <span className="w-4 h-4 flex items-center justify-center shrink-0">
+                                  {isSelected && <Check className="w-4 h-4 text-gray-950" />}
+                                </span>
+                                <div className="min-w-0">
+                                  <div
+                                    className={`text-xs font-semibold truncate ${
+                                      isDisabled ? 'line-through decoration-gray-400' : ''
+                                    }`}
+                                  >
+                                    {st.name}{' '}
+                                    <span className="font-mono font-normal text-[11px] opacity-80">({st.code})</span>
+                                  </div>
+                                  <div className="text-[11px] opacity-75 truncate">{st.address}</div>
+                                </div>
+                              </div>
+
+                              <span
+                                className={`shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-md border ${
+                                  isDisabled
+                                    ? 'bg-gray-200/80 border-gray-300 text-gray-500'
+                                    : 'bg-emerald-50 border-emerald-200 text-emerald-700 inline-flex items-center gap-1'
+                                }`}
+                              >
+                                {!isDisabled && <CheckCircle2 className="w-3 h-3" />}
+                                {st.status_label}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
 
@@ -314,17 +661,36 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   </div>
                   <div>
                     <label className="text-[11px] font-semibold text-gray-700 block mb-1">
-                      Số Điện Thoại Nhận Hàng *
+                      Số Điện Thoại Nhận Hàng * <span className="font-normal text-gray-400">(đúng 10 số)</span>
                     </label>
                     <input
                       type="tel"
+                      inputMode="numeric"
                       required
-                      minLength={9}
+                      maxLength={10}
                       value={formData.phone}
-                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                      onChange={(e) => {
+                        const clean = sanitizePhoneInput(e.target.value);
+                        setFormData({ ...formData, phone: clean });
+                        if (fieldErrors.phone) setFieldErrors((prev) => ({ ...prev, phone: undefined }));
+                      }}
                       placeholder="VD: 0912345678"
-                      className="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-xs text-gray-900 focus:bg-white focus:border-gray-900 focus:outline-none"
+                      className={`w-full px-3 py-2 bg-gray-50 border rounded-lg text-xs text-gray-900 font-mono focus:bg-white focus:outline-none ${
+                        fieldErrors.phone || (formData.phone.length > 0 && !phoneCheck.valid)
+                          ? 'border-rose-400 focus:border-rose-600'
+                          : formData.phone.length === 10 && phoneCheck.valid
+                          ? 'border-emerald-400 focus:border-emerald-600'
+                          : 'border-gray-300 focus:border-gray-900'
+                      }`}
                     />
+                    {(fieldErrors.phone || (formData.phone.length > 0 && !phoneCheck.valid)) && (
+                      <p className="text-[11px] text-rose-600 mt-1">
+                        {fieldErrors.phone || phoneCheck.error}
+                      </p>
+                    )}
+                    {formData.phone.length === 10 && phoneCheck.valid && (
+                      <p className="text-[11px] text-emerald-700 mt-1">✓ Số điện thoại hợp lệ</p>
+                    )}
                   </div>
                 </div>
 
@@ -342,19 +708,104 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   />
                 </div>
 
-                <div>
-                  <label className="text-[11px] font-semibold text-gray-700 block mb-1">
-                    Địa Chỉ Giao Hàng Chi Tiết *
+                {/* Structured Real Vietnam Address */}
+                <div className="space-y-2.5">
+                  <label className="text-[11px] font-semibold text-gray-700 block">
+                    Địa Chỉ Giao Hàng Có Thật *
                   </label>
-                  <input
-                    type="text"
-                    required
-                    minLength={5}
-                    value={formData.address}
-                    onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                    placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành phố"
-                    className="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-xs text-gray-900 focus:bg-white focus:border-gray-900 focus:outline-none"
-                  />
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <select
+                      required
+                      aria-label="Tỉnh / Thành phố"
+                      value={selectedProvinceCode}
+                      onChange={(e) => {
+                        setSelectedProvinceCode(e.target.value);
+                        if (fieldErrors.address) setFieldErrors((prev) => ({ ...prev, address: undefined }));
+                      }}
+                      className="w-full px-2.5 py-2 bg-gray-50 border border-gray-300 rounded-lg text-xs text-gray-900 focus:bg-white focus:border-gray-900 focus:outline-none"
+                    >
+                      <option value="">— Tỉnh / Thành phố —</option>
+                      {provinces.map((p) => (
+                        <option key={p.code} value={p.code}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </select>
+
+                    <select
+                      required
+                      aria-label="Quận / Huyện"
+                      disabled={!selectedProvinceCode || loadingDistricts}
+                      value={selectedDistrictCode}
+                      onChange={(e) => {
+                        setSelectedDistrictCode(e.target.value);
+                        if (fieldErrors.address) setFieldErrors((prev) => ({ ...prev, address: undefined }));
+                      }}
+                      className="w-full px-2.5 py-2 bg-gray-50 border border-gray-300 rounded-lg text-xs text-gray-900 focus:bg-white focus:border-gray-900 focus:outline-none disabled:opacity-50"
+                    >
+                      <option value="">
+                        {loadingDistricts ? 'Đang tải Quận/Huyện...' : '— Quận / Huyện —'}
+                      </option>
+                      {districts.map((d) => (
+                        <option key={d.code} value={d.code}>
+                          {d.name}
+                        </option>
+                      ))}
+                    </select>
+
+                    <select
+                      required
+                      aria-label="Phường / Xã"
+                      disabled={!selectedDistrictCode || loadingWards}
+                      value={selectedWardCode}
+                      onChange={(e) => {
+                        setSelectedWardCode(e.target.value);
+                        if (fieldErrors.address) setFieldErrors((prev) => ({ ...prev, address: undefined }));
+                      }}
+                      className="w-full px-2.5 py-2 bg-gray-50 border border-gray-300 rounded-lg text-xs text-gray-900 focus:bg-white focus:border-gray-900 focus:outline-none disabled:opacity-50"
+                    >
+                      <option value="">
+                        {loadingWards ? 'Đang tải Phường/Xã...' : '— Phường / Xã —'}
+                      </option>
+                      {wards.map((w) => (
+                        <option key={w.code} value={w.code}>
+                          {w.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <input
+                      type="text"
+                      required
+                      minLength={5}
+                      value={formData.streetDetail}
+                      onChange={(e) => {
+                        setFormData({ ...formData, streetDetail: e.target.value });
+                        if (fieldErrors.address) setFieldErrors((prev) => ({ ...prev, address: undefined }));
+                      }}
+                      placeholder="Số nhà, tên đường / tòa nhà (VD: Số 1 Võ Văn Ngân hoặc 123/4 Nguyễn Trãi)"
+                      className={`w-full px-3 py-2 bg-gray-50 border rounded-lg text-xs text-gray-900 focus:bg-white focus:outline-none ${
+                        fieldErrors.address || (formData.streetDetail.trim().length > 0 && !streetCheck.valid)
+                          ? 'border-rose-400 focus:border-rose-600'
+                          : formData.streetDetail.trim().length > 0 && streetCheck.valid
+                          ? 'border-emerald-400 focus:border-emerald-600'
+                          : 'border-gray-300 focus:border-gray-900'
+                      }`}
+                    />
+                    {(fieldErrors.address || (formData.streetDetail.trim().length > 0 && !streetCheck.valid)) && (
+                      <p className="text-[11px] text-rose-600 mt-1">
+                        {fieldErrors.address || streetCheck.error}
+                      </p>
+                    )}
+                    {selectedProvinceName && selectedDistrictName && selectedWardName && streetCheck.valid && (
+                      <p className="text-[11px] text-emerald-700 mt-1">
+                        ✓ Địa chỉ giao hàng: <strong>{fullShippingAddress}</strong>
+                      </p>
+                    )}
+                  </div>
                 </div>
 
                 <div>
@@ -470,10 +921,16 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
                   <button
                     type="submit"
-                    disabled={loading || items.length === 0}
-                    className="px-6 py-2.5 bg-gray-950 hover:bg-black text-white text-xs font-semibold rounded-lg shadow-sm transition disabled:opacity-50"
+                    disabled={!canCheckout}
+                    className="px-6 py-2.5 bg-gray-950 hover:bg-black text-white text-xs font-semibold rounded-lg shadow-sm transition disabled:opacity-45 disabled:cursor-not-allowed"
                   >
-                    {loading ? 'Đang khóa tồn kho & tạo đơn...' : 'Xác Nhận Đặt Hàng'}
+                    {loading
+                      ? 'Đang khóa tồn kho & tạo đơn...'
+                      : checkingAvailability
+                      ? 'Đang kiểm tra tồn kho...'
+                      : !anyStoreAvailable
+                      ? 'Không Thể Thanh Toán (Hết Hàng)'
+                      : 'Xác Nhận Đặt Hàng'}
                   </button>
                 </div>
               </div>

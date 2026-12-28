@@ -1,11 +1,19 @@
 from typing import List, Optional, Dict, Any
-from pydantic import BaseModel, Field, EmailStr
+from pydantic import BaseModel, Field, EmailStr, field_validator
+from core.validators import validate_vietnamese_address, validate_vietnamese_phone
 
 class RegisterRequest(BaseModel):
     email: EmailStr
     password: str = Field(..., min_length=8)
     full_name: str = Field(..., min_length=2, max_length=150)
     phone: Optional[str] = None
+
+    @field_validator("phone")
+    @classmethod
+    def check_optional_phone(cls, v: Optional[str]) -> Optional[str]:
+        if v is None or not v.strip():
+            return None
+        return validate_vietnamese_phone(v)
 
 class LoginRequest(BaseModel):
     email: EmailStr
@@ -29,6 +37,13 @@ class ResetPasswordRequest(BaseModel):
 class UpdateProfileRequest(BaseModel):
     full_name: str = Field(..., min_length=2, max_length=150)
     phone: Optional[str] = Field(default=None, max_length=30)
+
+    @field_validator("phone")
+    @classmethod
+    def check_optional_phone(cls, v: Optional[str]) -> Optional[str]:
+        if v is None or not v.strip():
+            return None
+        return validate_vietnamese_phone(v)
 
 class ChangePasswordRequest(BaseModel):
     current_password: str = Field(..., min_length=1)
@@ -141,14 +156,24 @@ class CartItemInput(BaseModel):
 class CheckoutInput(BaseModel):
     customer_name: str = Field(..., min_length=2)
     customer_email: EmailStr
-    customer_phone: str = Field(..., min_length=9)
-    shipping_address: str = Field(..., min_length=5)
+    customer_phone: str
+    shipping_address: str
     payment_method: str = Field(default="COD") # COD, BANKING_QR, INSTALLMENT_0
     shipping_priority: str = Field(default="NORMAL", pattern="^(NORMAL|EXPRESS)$")
     voucher_code: Optional[str] = None
     notes: Optional[str] = None
     items: List[CartItemInput] = Field(..., min_items=1)
     store_id: Optional[str] = None
+
+    @field_validator("customer_phone")
+    @classmethod
+    def check_customer_phone(cls, v: str) -> str:
+        return validate_vietnamese_phone(v)
+
+    @field_validator("shipping_address")
+    @classmethod
+    def check_shipping_address(cls, v: str) -> str:
+        return validate_vietnamese_address(v)
 
 class OrderItemDTO(BaseModel):
     id: str
