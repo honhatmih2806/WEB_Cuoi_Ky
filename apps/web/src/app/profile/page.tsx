@@ -35,6 +35,16 @@ export default function UserProfilePage() {
   const [cancelReason, setCancelReason] = useState('');
   const [busy, setBusy] = useState(false);
 
+  // Review modal state
+  const [reviewTarget, setReviewTarget] = useState<{
+    orderCode: string;
+    productId: string;
+    productTitle: string;
+  } | null>(null);
+  const [reviewRating, setReviewRating] = useState<number>(5);
+  const [reviewComment, setReviewComment] = useState<string>('');
+  const [reviewedMap, setReviewedMap] = useState<Record<string, boolean>>({});
+
   const [toast, setToast] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -96,6 +106,45 @@ export default function UserProfilePage() {
       notify('Đã cập nhật thông tin tài khoản thành công!');
     } catch (err: any) {
       notify(err.message || 'Không thể cập nhật thông tin', true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSubmitReview = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!reviewTarget) return;
+    const stored = getStoredAuth();
+    if (!stored?.access_token) {
+      notify('Vui lòng đăng nhập lại để gửi đánh giá', true);
+      return;
+    }
+    if (reviewComment.trim().length < 3) {
+      notify('Vui lòng nhập bình luận ít nhất 3 ký tự', true);
+      return;
+    }
+    setBusy(true);
+    try {
+      const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
+      const res = await fetch(`${apiBase}/products/${reviewTarget.productId}/reviews`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${stored.access_token}`,
+        },
+        body: JSON.stringify({ rating: reviewRating, comment: reviewComment.trim() }),
+      });
+      const json = await res.json();
+      if (!res.ok || json?.success === false) {
+        throw new Error(json?.error?.message || 'Không thể gửi đánh giá');
+      }
+      setReviewedMap((prev) => ({ ...prev, [`${reviewTarget.orderCode}:${reviewTarget.productId}`]: true }));
+      notify('Cảm ơn bạn đã đánh giá sản phẩm! Đánh giá đã được ghi nhận.');
+      setReviewTarget(null);
+      setReviewRating(5);
+      setReviewComment('');
+    } catch (err: any) {
+      notify(err?.message || 'Lỗi gửi đánh giá sản phẩm', true);
     } finally {
       setBusy(false);
     }
@@ -327,17 +376,46 @@ export default function UserProfilePage() {
 
                     {/* Items (SKU hidden on customer view) */}
                     <div className="divide-y divide-brand-slate/10 text-xs">
-                      {ord.items.map((it) => (
-                        <div key={it.id} className="py-2 flex justify-between items-center gap-4">
-                          <div>
-                            <div className="font-semibold text-brand-dark">{it.product_title}</div>
-                            <div className="text-[11px] text-brand-slate">
-                              Đơn giá: {formatCurrency(it.unit_price)} × {it.quantity}
+                      {ord.items.map((it) => {
+                        const reviewKey = `${ord.order_code}:${it.product_id || ''}`;
+                        const isReviewed = Boolean(reviewedMap[reviewKey]);
+                        return (
+                          <div key={it.id} className="py-2.5 flex flex-wrap justify-between items-center gap-3">
+                            <div className="min-w-0 flex-1">
+                              <div className="font-semibold text-brand-dark">{it.product_title}</div>
+                              <div className="text-[11px] text-brand-slate">
+                                Đơn giá: {formatCurrency(it.unit_price)} × {it.quantity}
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-3 shrink-0">
+                              {ord.order_status !== 'CANCELLED' && it.product_id && (
+                                isReviewed ? (
+                                  <span className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-semibold">
+                                    ✓ Đã đánh giá
+                                  </span>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setReviewTarget({
+                                        orderCode: ord.order_code,
+                                        productId: it.product_id!,
+                                        productTitle: it.product_title,
+                                      });
+                                      setReviewRating(5);
+                                      setReviewComment('');
+                                    }}
+                                    className="px-3 py-1 rounded-lg bg-brand-accent/15 hover:bg-brand-accent border border-brand-accent/40 text-brand-dark text-[11px] font-bold transition"
+                                  >
+                                    ★ Đánh giá
+                                  </button>
+                                )
+                              )}
+                              <div className="font-bold text-brand-dark whitespace-nowrap">{formatCurrency(it.subtotal)}</div>
                             </div>
                           </div>
-                          <div className="font-bold text-brand-dark whitespace-nowrap">{formatCurrency(it.subtotal)}</div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
 
                     {/* Shipping & Totals */}
@@ -484,6 +562,82 @@ export default function UserProfilePage() {
           </div>
         )}
       </div>
+
+      {/* Product Review & Satisfaction Modal */}
+      {reviewTarget && (
+        <div
+          className="fixed inset-0 z-50 bg-brand-dark/60 backdrop-blur-sm flex items-center justify-center p-4"
+          onMouseDown={() => setReviewTarget(null)}
+        >
+          <div
+            className="bg-white rounded-2xl border border-brand-slate/20 w-full max-w-md overflow-hidden shadow-2xl"
+            onMouseDown={(e) => e.stopPropagation()}
+          >
+            <div className="px-6 py-4 bg-brand-dark text-white">
+              <p className="text-[10px] uppercase tracking-wider text-brand-accent font-bold">Đơn {reviewTarget.orderCode}</p>
+              <h3 className="text-sm font-bold mt-0.5">Đánh Giá Mức Độ Hài Lòng</h3>
+            </div>
+            <form onSubmit={handleSubmitReview} className="p-6 space-y-4 text-xs">
+              <div className="p-3 rounded-lg bg-brand-light border border-brand-slate/15 font-semibold text-brand-dark">
+                {reviewTarget.productTitle}
+              </div>
+
+              <div>
+                <label className="block font-semibold text-brand-slate mb-2">Mức độ hài lòng của bạn:</label>
+                <div className="flex items-center gap-2">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => setReviewRating(star)}
+                      className={`w-10 h-10 rounded-lg border text-lg font-bold transition ${
+                        star <= reviewRating
+                          ? 'bg-amber-400 border-amber-500 text-white shadow-sm'
+                          : 'bg-brand-light border-brand-slate/20 text-brand-slate hover:border-amber-400'
+                      }`}
+                    >
+                      ★
+                    </button>
+                  ))}
+                  <span className="ml-2 font-bold text-brand-dark">
+                    {['', 'Rất không hài lòng', 'Không hài lòng', 'Bình thường', 'Hài lòng', 'Rất hài lòng'][reviewRating]}
+                  </span>
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-brand-slate mb-1">Bình luận chi tiết</label>
+                <textarea
+                  required
+                  minLength={3}
+                  rows={3}
+                  value={reviewComment}
+                  onChange={(e) => setReviewComment(e.target.value)}
+                  placeholder="Chia sẻ trải nghiệm thực tế về sản phẩm, đóng gói, tốc độ giao hàng..."
+                  className="w-full px-3 py-2 bg-brand-light border border-brand-slate/25 rounded-lg text-brand-dark focus:bg-white focus:outline-none focus:border-brand-accent"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setReviewTarget(null)}
+                  className="px-4 py-2 border border-brand-slate/30 rounded-lg hover:bg-brand-light"
+                >
+                  Đóng
+                </button>
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="px-5 py-2 bg-brand-accent hover:bg-brand-accentHover text-brand-dark font-bold rounded-lg disabled:opacity-50"
+                >
+                  {busy ? 'Đang gửi...' : 'Gửi Đánh Giá'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Cancel Order Confirmation Modal */}
       {cancelTarget && (

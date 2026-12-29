@@ -9,7 +9,7 @@ from core.config import settings
 from core.database import Base, engine
 from core.envelope import ApiResponse
 from core.exceptions import AppException
-from routers import products, categories, bundles, orders, advisor, admin, auth, manager, chain_admin, stores, locations
+from routers import products, categories, bundles, orders, advisor, admin, auth, manager, chain_admin, stores, locations, analytics
 
 # Create Database tables automatically on startup
 Base.metadata.create_all(bind=engine)
@@ -191,6 +191,7 @@ app.include_router(manager.router, prefix=settings.API_V1_STR)
 app.include_router(chain_admin.router, prefix=settings.API_V1_STR)
 app.include_router(stores.router, prefix=settings.API_V1_STR)
 app.include_router(locations.router, prefix=settings.API_V1_STR)
+app.include_router(analytics.router, prefix=settings.API_V1_STR)
 
 @app.get("/health", tags=["System"])
 def health_check():

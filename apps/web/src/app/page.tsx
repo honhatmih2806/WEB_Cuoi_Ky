@@ -131,8 +131,7 @@ export default function StoreHomePage() {
   const handleSelectStore = (storeId: string) => {
     setSelectedStoreId(storeId);
     if (typeof window !== 'undefined') {
-      if (storeId) window.localStorage.setItem('utetech_store_id', storeId);
-      else window.localStorage.removeItem('utetech_store_id');
+      window.localStorage.setItem('utetech_store_id', storeId || 'ALL');
     }
   };
 
@@ -166,11 +165,12 @@ export default function StoreHomePage() {
       if (!active) return;
       setStores(list);
       const savedStore = window.localStorage.getItem('utetech_store_id') || '';
-      if (savedStore && list.some((s) => s.id === savedStore)) {
+      if (savedStore === 'ALL') {
+        setSelectedStoreId('');
+      } else if (savedStore && list.some((s) => s.id === savedStore)) {
         setSelectedStoreId(savedStore);
-      } else if (list.length > 0) {
-        setSelectedStoreId(list[0].id);
-        window.localStorage.setItem('utetech_store_id', list[0].id);
+      } else {
+        setSelectedStoreId('');
       }
     });
     return () => {
@@ -378,6 +378,17 @@ export default function StoreHomePage() {
               <span className="text-[11px] font-bold text-brand-dark uppercase tracking-wider whitespace-nowrap mr-1">
                 CHI NHÁNH MUA HÀNG:
               </span>
+              <button
+                onClick={() => handleSelectStore('')}
+                className={`whitespace-nowrap px-3 py-1.5 rounded-lg text-xs transition border ${
+                  selectedStoreId === ''
+                    ? 'bg-brand-dark text-brand-accent border-brand-dark font-semibold shadow-sm'
+                    : 'bg-brand-light text-brand-slate border-brand-slate/20 hover:border-brand-accent hover:text-brand-dark'
+                }`}
+                title="Xem tất cả sản phẩm của toàn chuỗi hệ thống"
+              >
+                Toàn chuỗi hệ thống
+              </button>
               {stores.map((st) => {
                 const isSelected = selectedStoreId === st.id;
                 return (
