@@ -20,7 +20,13 @@ DEFAULT_OUTPUT = ROOT_DIR / "data" / "processed" / "products_processed.json"
 
 
 def repair_text(value: object) -> str:
-    text = html.unescape(str(value or ""))
+    text = str(value or "")
+    for _ in range(3):
+        unescaped = html.unescape(text)
+        if unescaped == text:
+            break
+        text = unescaped
+    text = text.replace("\xa0", " ")
     text = re.sub(r"\s+", " ", text).strip()
     # Repair the common UTF-8-as-Latin-1 corruption found in scraped titles.
     for _ in range(2):
