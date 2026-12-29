@@ -1,11 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import { X, Trash2, ShoppingBag } from 'lucide-react';
 import { CartItem } from '../types';
 import { formatCurrency } from './ProductCard';
 import { ProductImage } from './ProductImage';
-import { calculateVoucherDiscount } from '../services/api';
 
 interface CartDrawerProps {
   isOpen: boolean;
@@ -16,12 +15,6 @@ interface CartDrawerProps {
   onOpenCheckout: (voucher: string) => void;
 }
 
-const VOUCHER_PRESETS = [
-  { code: 'UTEVIP', label: 'UTEVIP (-5%)' },
-  { code: 'LUXURY', label: 'LUXURY (-10%)' },
-  { code: 'UTETECHSTORE', label: 'UTETECHSTORE (-1Tr đơn ≥20Tr)' },
-];
-
 export const CartDrawer: React.FC<CartDrawerProps> = ({
   isOpen,
   onClose,
@@ -30,35 +23,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   onRemoveItem,
   onOpenCheckout,
 }) => {
-  const [voucherCode, setVoucherCode] = useState<string>('');
-  const [appliedVoucher, setAppliedVoucher] = useState<string>('');
-  const [voucherError, setVoucherError] = useState<string>('');
-
   if (!isOpen) return null;
 
   const subtotal = items.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
-
-  // Unified voucher discount calculation (synced 1:1 with Backend orders.py)
-  const voucherCalc = calculateVoucherDiscount(appliedVoucher, subtotal);
-  const discount = voucherCalc.valid ? voucherCalc.discount : 0;
-  const finalTotal = Math.max(0, subtotal - discount);
-
-  const applyCode = (rawCode: string) => {
-    setVoucherError('');
-    const code = rawCode.trim().toUpperCase();
-    setVoucherCode(code);
-    if (!code) {
-      setAppliedVoucher('');
-      return;
-    }
-    const res = calculateVoucherDiscount(code, subtotal);
-    if (res.valid) {
-      setAppliedVoucher(res.code);
-    } else {
-      setAppliedVoucher('');
-      setVoucherError(res.error || 'Mã không hợp lệ.');
-    }
-  };
 
   return (
     <div className="fixed inset-0 z-50 overflow-hidden">
@@ -169,84 +136,28 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
           {/* Footer & Checkout Action */}
           {items.length > 0 && (
             <div className="p-5 border-t border-brand-slate/15 bg-brand-light space-y-4">
-              {/* Voucher Code Box */}
-              <div className="space-y-2">
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={voucherCode}
-                    onChange={(e) => setVoucherCode(e.target.value)}
-                    placeholder="Nhập mã ưu đãi (UTEVIP, LUXURY, UTETECHSTORE)"
-                    className="flex-1 px-3 py-1.5 bg-white border border-brand-slate/25 rounded-lg text-xs uppercase placeholder-brand-slate/50 text-brand-dark focus:outline-none focus:border-brand-accent"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => applyCode(voucherCode)}
-                    className="px-3.5 py-1.5 bg-brand-dark hover:bg-brand-navy text-white text-xs font-semibold rounded-lg transition"
-                  >
-                    Áp dụng
-                  </button>
-                </div>
-
-                {/* Quick Voucher Chips */}
-                <div className="flex flex-wrap gap-1.5">
-                  {VOUCHER_PRESETS.map((v) => {
-                    const active = appliedVoucher === v.code;
-                    return (
-                      <button
-                        key={v.code}
-                        type="button"
-                        onClick={() => applyCode(active ? '' : v.code)}
-                        className={`px-2 py-0.5 rounded text-[10px] font-semibold border transition ${
-                          active
-                            ? 'bg-brand-dark text-brand-accent border-brand-dark'
-                            : 'bg-white text-brand-slate border-brand-slate/20 hover:border-brand-accent hover:text-brand-dark'
-                        }`}
-                      >
-                        {v.label}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {appliedVoucher && voucherCalc.valid && (
-                  <p className="text-[11px] text-emerald-700 font-semibold">
-                    Đã kích hoạt mã {appliedVoucher} (-{formatCurrency(discount)})
-                  </p>
-                )}
-                {voucherError && (
-                  <p className="text-[11px] text-rose-600 font-medium">{voucherError}</p>
-                )}
-              </div>
-
               {/* Price Breakdown */}
-              <div className="space-y-1.5 text-xs border-t border-brand-slate/15 pt-3">
+              <div className="space-y-1.5 text-xs">
                 <div className="flex justify-between text-brand-slate">
                   <span>Tạm tính ({items.reduce((s, i) => s + i.quantity, 0)} sản phẩm):</span>
                   <span className="font-semibold text-brand-dark">{formatCurrency(subtotal)}</span>
                 </div>
-                {discount > 0 && (
-                  <div className="flex justify-between text-emerald-700 font-semibold">
-                    <span>Ưu đãi voucher ({appliedVoucher}):</span>
-                    <span>-{formatCurrency(discount)}</span>
-                  </div>
-                )}
                 <div className="flex justify-between text-brand-slate">
-                  <span>Vận chuyển bảo hiểm:</span>
-                  <span className="font-semibold text-brand-dark">Miễn phí toàn quốc</span>
+                  <span>Mã giảm giá &amp; phí vận chuyển:</span>
+                  <span className="font-medium text-brand-slate">Áp dụng ở bước đặt hàng</span>
                 </div>
                 <div className="flex justify-between text-sm font-bold text-brand-dark pt-2 border-t border-brand-slate/15">
-                  <span>Tổng thanh toán:</span>
-                  <span className="text-base text-brand-dark">{formatCurrency(finalTotal)}</span>
+                  <span>Tổng tạm tính:</span>
+                  <span className="text-base text-brand-dark">{formatCurrency(subtotal)}</span>
                 </div>
               </div>
 
               {/* Checkout Button */}
               <button
-                onClick={() => onOpenCheckout(voucherCalc.valid ? appliedVoucher : '')}
+                onClick={() => onOpenCheckout('')}
                 className="w-full py-3 bg-brand-accent hover:bg-brand-accentHover text-brand-dark text-xs font-bold rounded-lg shadow-sm transition"
               >
-                Tiến hành đặt hàng • {formatCurrency(finalTotal)}
+                Tiến hành đặt hàng • {formatCurrency(subtotal)}
               </button>
             </div>
           )}

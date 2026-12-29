@@ -35,10 +35,61 @@ def _get_rating_stats_map(
     }
 
 
+def _get_branch_inventory_summary_map(
+    db: Session,
+    product_ids: List[str],
+    store_id: Optional[str] = None,
+) -> Dict[str, Tuple[int, Optional[str]]]:
+    """
+    Compute effective (stock, effective_status) per product strictly from active branch inventories:
+    - Unassigned from ALL active branches (or unassigned from the selected branch) -> (0, "PAUSED")
+    - Assigned & ACTIVE at >=1 branch, but ALL selling branches have stock == 0 -> (0, "ACTIVE") ("Hết hàng")
+    - Assigned & ACTIVE with total stock > 0 -> (stock, "ACTIVE")
+    - Assigned only as PAUSED / DISCONTINUED -> (0, "PAUSED" | "DISCONTINUED")
+    """
+    if not product_ids:
+        return {}
+
+    q = (
+        db.query(StoreInventory.product_id, StoreInventory.stock, StoreInventory.business_status)
+        .join(Store, Store.id == StoreInventory.store_id)
+        .filter(
+            StoreInventory.product_id.in_(product_ids),
+            Store.is_active == True,  # noqa: E712
+        )
+    )
+    if store_id:
+        q = q.filter(StoreInventory.store_id == store_id)
+
+    grouped: Dict[str, List[Tuple[int, str]]] = {pid: [] for pid in product_ids}
+    for pid, stk, bstat in q.all():
+        grouped.setdefault(pid, []).append((max(0, int(stk or 0)), (bstat or "ACTIVE").upper()))
+
+    result: Dict[str, Tuple[int, Optional[str]]] = {}
+    for pid in product_ids:
+        rows = grouped.get(pid, [])
+        if not rows:
+            # Removed/unassigned from all active branches (or selected branch) -> Tạm ngưng bán
+            result[pid] = (0, "PAUSED")
+            continue
+
+        active_rows = [r for r in rows if r[1] == "ACTIVE"]
+        if active_rows:
+            total_stock = sum(r[0] for r in active_rows)
+            # Note: if total_stock == 0, status stays ACTIVE so UI displays "Hết hàng" (NOT "Tạm ngưng bán")
+            result[pid] = (total_stock, "ACTIVE")
+        elif all(r[1] == "DISCONTINUED" for r in rows):
+            result[pid] = (0, "DISCONTINUED")
+        else:
+            result[pid] = (0, "PAUSED")
+    return result
+
+
 def format_product_list_item(
     p: Product,
     store_inv: Optional[StoreInventory] = None,
     rating_override: Optional[Tuple[float, int]] = None,
+    inventory_override: Optional[Tuple[int, Optional[str]]] = None,
 ) -> ProductListItemDTO:
     # Extract 2-3 key specs for fast badge display
     key_specs = {}
@@ -46,12 +97,20 @@ def format_product_list_item(
         for spec in p.specifications[:4]:
             key_specs[spec.spec_key] = spec.spec_value
 
-    effective_stock = store_inv.stock if store_inv is not None else p.stock
-    effective_status = (
-        "DISCONTINUED"
-        if p.business_status == "DISCONTINUED"
-        else (store_inv.business_status if store_inv is not None else p.business_status)
-    )
+    if inventory_override is not None:
+        effective_stock = inventory_override[0]
+        effective_status = (
+            "DISCONTINUED"
+            if p.business_status == "DISCONTINUED"
+            else (inventory_override[1] or p.business_status)
+        )
+    else:
+        effective_stock = store_inv.stock if store_inv is not None else p.stock
+        effective_status = (
+            "DISCONTINUED"
+            if p.business_status == "DISCONTINUED"
+            else (store_inv.business_status if store_inv is not None else p.business_status)
+        )
     eff_rating, eff_review_count = rating_override if rating_override is not None else (0.0, 0)
 
     return ProductListItemDTO(
@@ -173,17 +232,13 @@ def get_products(
         total = q.order_by(None).count()
         items = q.offset((page - 1) * page_size).limit(page_size).all()
 
-    inv_map = {}
-    if store_id and items:
-        invs = (
-            db.query(StoreInventory)
-            .filter(StoreInventory.store_id == store_id, StoreInventory.product_id.in_([p.id for p in items]))
-            .all()
-        )
-        inv_map = {inv.product_id: inv for inv in invs}
-
-    rating_map = _get_rating_stats_map(db, [p.id for p in items], store_id=store_id)
-    dto_list = [format_product_list_item(p, inv_map.get(p.id), rating_map.get(p.id, (0.0, 0))) for p in items]
+    item_ids = [p.id for p in items]
+    inv_summary_map = _get_branch_inventory_summary_map(db, item_ids, store_id=store_id)
+    rating_map = _get_rating_stats_map(db, item_ids, store_id=store_id)
+    dto_list = [
+        format_product_list_item(p, None, rating_map.get(p.id, (0.0, 0)), inv_summary_map.get(p.id))
+        for p in items
+    ]
     return ApiResponse.ok(
         data=dto_list,
         meta=MetaPagination(total=total, page=page, page_size=page_size)
@@ -192,8 +247,13 @@ def get_products(
 @router.get("/featured", response_model=ApiResponse[List[ProductListItemDTO]])
 def get_featured_products(limit: int = 8, db: Session = Depends(get_db)):
     products = db.query(Product).filter(Product.is_featured == True).order_by(Product.rating.desc()).limit(limit).all()
-    rating_map = _get_rating_stats_map(db, [p.id for p in products])
-    dto_list = [format_product_list_item(p, None, rating_map.get(p.id, (0.0, 0))) for p in products]
+    pids = [p.id for p in products]
+    inv_summary_map = _get_branch_inventory_summary_map(db, pids)
+    rating_map = _get_rating_stats_map(db, pids)
+    dto_list = [
+        format_product_list_item(p, None, rating_map.get(p.id, (0.0, 0)), inv_summary_map.get(p.id))
+        for p in products
+    ]
     return ApiResponse.ok(data=dto_list)
 
 @router.get("/{slug}", response_model=ApiResponse[ProductDetailDTO])
@@ -206,15 +266,12 @@ def get_product_by_slug(
     if not p:
         raise AppException(code="ERR_PROD_001", message="Không tìm thấy sản phẩm yêu cầu", status_code=404, details={"slug": slug})
 
-    store_inv = None
-    if store_id:
-        store_inv = db.query(StoreInventory).filter(StoreInventory.store_id == store_id, StoreInventory.product_id == p.id).first()
-
-    effective_stock = store_inv.stock if store_inv is not None else p.stock
+    inv_summary = _get_branch_inventory_summary_map(db, [p.id], store_id=store_id).get(p.id, (0, "PAUSED"))
+    effective_stock = inv_summary[0]
     effective_status = (
         "DISCONTINUED"
         if p.business_status == "DISCONTINUED"
-        else (store_inv.business_status if store_inv is not None else p.business_status)
+        else (inv_summary[1] or p.business_status)
     )
 
     specs_dto = [

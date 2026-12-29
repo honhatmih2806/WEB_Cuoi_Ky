@@ -154,9 +154,15 @@ def checkout(payload: CheckoutInput, db: Session = Depends(get_db), user: User =
                 .all()
             )
             db.rollback()
+            if product.business_status == "DISCONTINUED" or (inv and inv.business_status == "DISCONTINUED"):
+                err_msg = f"'{product.title}' đã ngừng kinh doanh tại {store.name}"
+            elif not inv or inv.business_status == "PAUSED":
+                err_msg = f"'{product.title}' hiện đang tạm ngưng bán tại {store.name}"
+            else:
+                err_msg = f"'{product.title}' hiện không đủ hàng tại {store.name} (còn {inv.stock}, cần {qty})"
             raise AppException(
                 code="ERR_STOCK_ROUTING",
-                message=f"'{product.title}' hiện không đủ hàng tại {store.name} (còn {inv.stock if inv else 0}, cần {qty})",
+                message=err_msg,
                 status_code=409,
                 details={
                     "suggested_stores": [

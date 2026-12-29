@@ -927,53 +927,75 @@ export async function deleteUserAddress(addressId: string) {
 }
 
 export async function fetchDbCart(): Promise<{ id: string; product: Product; quantity: number }[]> {
-  const res = await fetch(`${API_BASE_URL}/user/cart`, { headers: getAuthHeader(), cache: 'no-store' });
-  if (!res.ok) return [];
-  const json = await res.json();
-  return json?.success ? (json.data || []) : [];
+  try {
+    const res = await fetch(`${API_BASE_URL}/user/cart`, { headers: getAuthHeader(), cache: 'no-store' });
+    if (!res.ok) return [];
+    const json = await res.json();
+    return json?.success ? (json.data || []) : [];
+  } catch {
+    return [];
+  }
 }
 
 export async function syncDbCart(items: { product_id: string; quantity: number }[]) {
-  const res = await fetch(`${API_BASE_URL}/user/cart/sync`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
-    body: JSON.stringify({ items }),
-  });
-  if (!res.ok) return [];
-  const json = await res.json();
-  return json?.success ? (json.data || []) : [];
+  try {
+    const res = await fetch(`${API_BASE_URL}/user/cart/sync`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      body: JSON.stringify({ items }),
+    });
+    if (!res.ok) return [];
+    const json = await res.json();
+    return json?.success ? (json.data || []) : [];
+  } catch {
+    return [];
+  }
 }
 
 export async function upsertDbCartItem(product_id: string, quantity: number) {
-  const res = await fetch(`${API_BASE_URL}/user/cart/items`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
-    body: JSON.stringify({ product_id, quantity }),
-  });
-  if (!res.ok) return null;
-  const json = await res.json();
-  return json?.success ? json.data : null;
+  try {
+    const res = await fetch(`${API_BASE_URL}/user/cart/items`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      body: JSON.stringify({ product_id, quantity }),
+    });
+    if (!res.ok) return null;
+    const json = await res.json();
+    return json?.success ? json.data : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function removeDbCartItem(product_id: string) {
-  const res = await fetch(`${API_BASE_URL}/user/cart/items/${product_id}`, {
-    method: 'DELETE',
-    headers: getAuthHeader(),
-  });
-  if (!res.ok) return null;
-  const json = await res.json();
-  return json?.success ? json.data : null;
+  try {
+    const res = await fetch(`${API_BASE_URL}/user/cart/items/${product_id}`, {
+      method: 'DELETE',
+      headers: getAuthHeader(),
+    });
+    if (!res.ok) return null;
+    const json = await res.json();
+    return json?.success ? json.data : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function clearDbCart() {
-  await fetch(`${API_BASE_URL}/user/cart`, { method: 'DELETE', headers: getAuthHeader() });
+  try {
+    await fetch(`${API_BASE_URL}/user/cart`, { method: 'DELETE', headers: getAuthHeader() });
+  } catch {}
 }
 
 export async function fetchWishlist(): Promise<{ ids: string[]; products: Product[] }> {
-  const res = await fetch(`${API_BASE_URL}/user/wishlist`, { headers: getAuthHeader(), cache: 'no-store' });
-  if (!res.ok) return { ids: [], products: [] };
-  const json = await res.json();
-  return json?.success ? json.data : { ids: [], products: [] };
+  try {
+    const res = await fetch(`${API_BASE_URL}/user/wishlist`, { headers: getAuthHeader(), cache: 'no-store' });
+    if (!res.ok) return { ids: [], products: [] };
+    const json = await res.json();
+    return json?.success ? json.data : { ids: [], products: [] };
+  } catch {
+    return { ids: [], products: [] };
+  }
 }
 
 export async function toggleWishlistProduct(productId: string): Promise<{ product_id: string; liked: boolean }> {
@@ -987,10 +1009,14 @@ export async function toggleWishlistProduct(productId: string): Promise<{ produc
 }
 
 export async function fetchRecentlyViewed(): Promise<Product[]> {
-  const res = await fetch(`${API_BASE_URL}/user/recently-viewed`, { headers: getAuthHeader(), cache: 'no-store' });
-  if (!res.ok) return [];
-  const json = await res.json();
-  return json?.success ? (json.data || []) : [];
+  try {
+    const res = await fetch(`${API_BASE_URL}/user/recently-viewed`, { headers: getAuthHeader(), cache: 'no-store' });
+    if (!res.ok) return [];
+    const json = await res.json();
+    return json?.success ? (json.data || []) : [];
+  } catch {
+    return [];
+  }
 }
 
 export async function recordRecentlyViewed(productId: string) {

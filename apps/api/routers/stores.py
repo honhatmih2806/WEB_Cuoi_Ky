@@ -158,9 +158,12 @@ def check_stores_availability(payload: StoreAvailabilityRequest, db: Session = D
     )
     inv_lookup = {(inv.store_id, inv.product_id): inv for inv in inventories}
 
-    # Track max fulfillable stock per product across all active stores
+    # Track max fulfillable stock and assignment/business status counts across all active stores
     max_stock_by_product: dict[str, int] = {pid: 0 for pid in product_ids}
     product_has_any_store_ok: dict[str, bool] = {pid: False for pid in product_ids}
+    assigned_count_by_product: dict[str, int] = {pid: 0 for pid in product_ids}
+    active_selling_count_by_product: dict[str, int] = {pid: 0 for pid in product_ids}
+    discontinued_count_by_product: dict[str, int] = {pid: 0 for pid in product_ids}
 
     store_results = []
     for s in stores:
@@ -195,15 +198,31 @@ def check_stores_availability(payload: StoreAvailabilityRequest, db: Session = D
                 )
                 continue
 
-            if not inv or inv.business_status == "DISCONTINUED":
+            if not inv:
                 shortages.append(
                     {
                         "product_id": pid,
                         "product_title": product.title,
                         "required_qty": req_qty,
                         "available_stock": 0,
-                        "business_status": "DISCONTINUED" if inv else "OUT_OF_STOCK",
-                        "reason": "Ngừng kinh doanh" if inv else "Hết hàng",
+                        "business_status": "PAUSED",
+                        "reason": "Tạm ngưng bán",
+                    }
+                )
+                continue
+
+            assigned_count_by_product[pid] += 1
+
+            if inv.business_status == "DISCONTINUED":
+                discontinued_count_by_product[pid] += 1
+                shortages.append(
+                    {
+                        "product_id": pid,
+                        "product_title": product.title,
+                        "required_qty": req_qty,
+                        "available_stock": 0,
+                        "business_status": "DISCONTINUED",
+                        "reason": "Ngừng kinh doanh",
                     }
                 )
                 continue
@@ -221,6 +240,7 @@ def check_stores_availability(payload: StoreAvailabilityRequest, db: Session = D
                 )
                 continue
 
+            active_selling_count_by_product[pid] += 1
             avail = max(0, int(inv.stock or 0))
             if avail > max_stock_by_product[pid]:
                 max_stock_by_product[pid] = avail
@@ -266,8 +286,14 @@ def check_stores_availability(payload: StoreAvailabilityRequest, db: Session = D
             product = product_map.get(pid)
             req_qty = qty_by_product[pid]
             max_avail = max_stock_by_product[pid]
-            if not product or product.business_status == "DISCONTINUED":
+            assigned_cnt = assigned_count_by_product[pid]
+            active_selling_cnt = active_selling_count_by_product[pid]
+            disc_cnt = discontinued_count_by_product[pid]
+
+            if not product or product.business_status == "DISCONTINUED" or (assigned_cnt > 0 and disc_cnt == assigned_cnt):
                 reason = "Sản phẩm đã ngừng kinh doanh trên toàn hệ thống"
+            elif assigned_cnt == 0 or active_selling_cnt == 0:
+                reason = "Sản phẩm hiện đang tạm ngưng bán trên toàn hệ thống"
             elif max_avail == 0:
                 reason = "Đã hết hàng tại tất cả các chi nhánh"
             else:
