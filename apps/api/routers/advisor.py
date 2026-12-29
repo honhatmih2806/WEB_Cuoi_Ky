@@ -154,14 +154,16 @@ def _pick_product_in_budget(
     if picked:
         return picked
 
-    # 2) Fallback: search by title keywords across all active categories (e.g. RAM/Monitors stored under pc-components)
-    if rules:
-        picked = _select_best_price(_query_candidates(db, None, rules, exclude_id), min_price, max_price)
-        if picked:
-            return picked
+    # 2) Strict category slug only (without cross-category pollution)
+    picked = _select_best_price(_query_candidates(db, category_slug, None, exclude_id), min_price, max_price)
+    if picked:
+        return picked
 
-    # 3) Final fallback: any other active product in budget so combos always have a companion device
-    return _select_best_price(_query_candidates(db, None, None, exclude_id), min_price, max_price)
+    # 3) Fallback: search by strict title keywords across active categories (never cross-pollute phones into PC builds)
+    if rules:
+        return _select_best_price(_query_candidates(db, None, rules, exclude_id), min_price, max_price)
+
+    return None
 
 
 @router.post("/recommend", response_model=ApiResponse[AdvisorRecommendationDTO])
