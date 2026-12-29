@@ -3,13 +3,15 @@ import { NextRequest, NextResponse } from 'next/server';
 const ENV_SHOP_URL = (process.env.NEXT_PUBLIC_SHOP_URL || '').replace(/\/+$/, '');
 const ENV_MANAGER_URL = (process.env.NEXT_PUBLIC_MANAGER_URL || '').replace(/\/+$/, '');
 const ENV_ADMIN_URL = (process.env.NEXT_PUBLIC_ADMIN_URL || '').replace(/\/+$/, '');
+const ENV_SHIPPER_URL = (process.env.NEXT_PUBLIC_SHIPPER_URL || '').replace(/\/+$/, '');
 
 function resolvePortalOrigins(request: NextRequest): {
   enabled: boolean;
   shopOrigin: string;
   managerOrigin: string;
   adminOrigin: string;
-  roleHost: 'shop' | 'manager' | 'admin';
+  shipperOrigin: string;
+  roleHost: 'shop' | 'manager' | 'admin' | 'shipper';
 } {
   const rawHost = (request.headers.get('host') || request.nextUrl.host || '').toLowerCase();
   const [hostname, portPart] = rawHost.split(':');
@@ -18,19 +20,23 @@ function resolvePortalOrigins(request: NextRequest): {
 
   const isAdminHost = hostname.startsWith('admin.');
   const isManagerHost = hostname.startsWith('manager.');
-  const roleHost: 'shop' | 'manager' | 'admin' = isAdminHost
+  const isShipperHost = hostname.startsWith('shipper.');
+  const roleHost: 'shop' | 'manager' | 'admin' | 'shipper' = isAdminHost
     ? 'admin'
     : isManagerHost
     ? 'manager'
+    : isShipperHost
+    ? 'shipper'
     : 'shop';
 
-  // Local multi-subdomain mode: localhost:3000 / manager.localhost:3000 / admin.localhost:3000
+  // Local multi-subdomain mode: localhost:3000 / manager.localhost:3000 / admin.localhost:3000 / shipper.localhost:3000
   if (hostname === 'localhost' || hostname.endsWith('.localhost')) {
     return {
       enabled: true,
       shopOrigin: `${proto}//localhost${port}`,
       managerOrigin: `${proto}//manager.localhost${port}`,
       adminOrigin: `${proto}//admin.localhost${port}`,
+      shipperOrigin: `${proto}//shipper.localhost${port}`,
       roleHost,
     };
   }
@@ -42,6 +48,7 @@ function resolvePortalOrigins(request: NextRequest): {
       shopOrigin: ENV_SHOP_URL,
       managerOrigin: ENV_MANAGER_URL,
       adminOrigin: ENV_ADMIN_URL,
+      shipperOrigin: ENV_SHIPPER_URL || ENV_SHOP_URL,
       roleHost,
     };
   }
@@ -51,6 +58,7 @@ function resolvePortalOrigins(request: NextRequest): {
     shopOrigin: `${proto}//${rawHost}`,
     managerOrigin: `${proto}//${rawHost}`,
     adminOrigin: `${proto}//${rawHost}`,
+    shipperOrigin: `${proto}//${rawHost}`,
     roleHost: 'shop',
   };
 }
@@ -83,7 +91,7 @@ export function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  const { enabled, shopOrigin, managerOrigin, adminOrigin, roleHost } = resolvePortalOrigins(request);
+  const { enabled, shopOrigin, managerOrigin, adminOrigin, shipperOrigin, roleHost } = resolvePortalOrigins(request);
   if (!enabled) {
     return NextResponse.next();
   }
@@ -93,6 +101,9 @@ export function middleware(request: NextRequest) {
   if (roleHost === 'admin') {
     if (pathname === '/') {
       return redirectTo(`${adminOrigin}/admin${search}`);
+    }
+    if (pathname.startsWith('/shipper')) {
+      return redirectTo(`${shipperOrigin}${pathname}${search}`);
     }
     if (pathname.startsWith('/profile')) {
       return redirectTo(`${shopOrigin}${pathname}${search}`, true);
@@ -109,20 +120,44 @@ export function middleware(request: NextRequest) {
     if (pathname.startsWith('/admin')) {
       return redirectTo(`${adminOrigin}${pathname}${search}`);
     }
+    if (pathname.startsWith('/shipper')) {
+      return redirectTo(`${shipperOrigin}${pathname}${search}`);
+    }
     if (pathname.startsWith('/profile')) {
       return redirectTo(`${shopOrigin}${pathname}${search}`, true);
     }
     return NextResponse.next();
   }
 
-  // 3. Shop / Customer host (localhost:3000 or shop.domain.com)
-  //    Redirects /admin -> admin subdomain and /manager -> manager subdomain
-  //    so each role keeps an isolated browser Origin & localStorage session!
+  // 3. Shipper subdomain (shipper.localhost:3000 or shipper.domain.com)
+  //    Dedicated isolated origin for delivery shippers.
+  if (roleHost === 'shipper') {
+    if (pathname === '/') {
+      return redirectTo(`${shipperOrigin}/shipper${search}`);
+    }
+    if (pathname.startsWith('/admin')) {
+      return redirectTo(`${adminOrigin}${pathname}${search}`);
+    }
+    if (pathname.startsWith('/manager')) {
+      return redirectTo(`${managerOrigin}${pathname}${search}`);
+    }
+    if (pathname.startsWith('/profile')) {
+      return redirectTo(`${shopOrigin}${pathname}${search}`, true);
+    }
+    return NextResponse.next();
+  }
+
+  // 4. Shop / Customer host (localhost:3000 or shop.domain.com)
+  //    Redirects /admin, /manager, /shipper to their dedicated subdomains
+  //    so every role keeps an isolated browser Origin & localStorage session!
   if (pathname.startsWith('/admin')) {
     return redirectTo(`${adminOrigin}${pathname}${search}`);
   }
   if (pathname.startsWith('/manager')) {
     return redirectTo(`${managerOrigin}${pathname}${search}`);
+  }
+  if (pathname.startsWith('/shipper')) {
+    return redirectTo(`${shipperOrigin}${pathname}${search}`);
   }
 
   return NextResponse.next();

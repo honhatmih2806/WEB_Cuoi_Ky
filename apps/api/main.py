@@ -11,7 +11,11 @@ from core.config import settings
 from core.database import Base, engine
 from core.envelope import ApiResponse
 from core.exceptions import AppException
-from routers import products, categories, bundles, orders, advisor, admin, auth, manager, chain_admin, stores, locations, analytics, reviews
+from routers import (
+    products, categories, bundles, orders, advisor, admin, auth,
+    manager, chain_admin, stores, locations, analytics, reviews,
+    user_features, operations, shipper,
+)
 
 # Create Database tables automatically on startup
 Base.metadata.create_all(bind=engine)
@@ -22,19 +26,26 @@ def migrate_legacy_schema():
     additions = {
         "users": {"username": "VARCHAR(100)", "phone": "VARCHAR(30)", "avatar_url": "VARCHAR(500)", "store_id": "VARCHAR(36)", "is_verified": "BOOLEAN DEFAULT 0", "otp_code": "VARCHAR(6)", "otp_expires_at": "DATETIME"},
         "stores": {"latitude": "FLOAT", "longitude": "FLOAT"},
-        "products": {"business_status": "VARCHAR(20) DEFAULT 'ACTIVE'"},
+        "products": {"business_status": "VARCHAR(20) DEFAULT 'ACTIVE'", "sold_count": "INTEGER DEFAULT 0"},
         "orders": {
             "user_id": "VARCHAR(36)",
             "store_id": "VARCHAR(36)",
             "order_otp": "VARCHAR(6)",
             "shipping_priority": "VARCHAR(20) DEFAULT 'NORMAL'",
+            "shipping_fee": "BIGINT DEFAULT 0",
+            "app_commission_amount": "BIGINT DEFAULT 0",
+            "carrier_id": "VARCHAR(36)",
+            "carrier_name": "VARCHAR(120)",
+            "shipper_id": "VARCHAR(36)",
             "cancelled_at": "DATETIME",
             "cancel_reason": "TEXT",
+            "return_reason": "TEXT",
         },
         "reviews": {
             "store_id": "VARCHAR(36)",
             "user_id": "VARCHAR(36)",
             "review_type": "VARCHAR(20) DEFAULT 'REVIEW'",
+            "media_urls": "JSON",
             "is_comment_deleted": "BOOLEAN DEFAULT 0",
             "comment_deleted_by": "VARCHAR(120)",
             "comment_deleted_at": "DATETIME",
@@ -88,6 +99,40 @@ def migrate_legacy_schema():
                 updated = True
         if updated:
             db.commit()
+
+        # Seed default ShippingCarriers, Promotions, Shipper account, and realistic sold_count
+        from models.entities import Product, Promotion, ShippingCarrier, User
+        from core.security import get_password_hash, ROLE_SHIPPER
+        if db.query(ShippingCarrier).count() == 0:
+            db.add_all([
+                ShippingCarrier(code="GHN", name="Giao Hàng Nhanh (GHN)", base_fee=30000, express_fee=65000, estimated_days="1-2 ngày"),
+                ShippingCarrier(code="GHTK", name="Giao Hàng Tiết Kiệm (GHTK)", base_fee=25000, express_fee=55000, estimated_days="2-3 ngày"),
+                ShippingCarrier(code="VTP", name="Viettel Post", base_fee=28000, express_fee=60000, estimated_days="2-3 ngày"),
+                ShippingCarrier(code="JT", name="J&T Express", base_fee=22000, express_fee=50000, estimated_days="2-4 ngày"),
+            ])
+        if db.query(Promotion).count() == 0:
+            db.add_all([
+                Promotion(code="UTEVIP", name="Ưu đãi thành viên VIP (-5%)", discount_type="PRODUCT_PERCENT", discount_value=5.0, app_commission_rate=5.0, min_order_amount=0, max_discount=2000000),
+                Promotion(code="FREESHIP50", name="Giảm 50% phí vận chuyển", discount_type="SHIPPING_PERCENT", discount_value=50.0, app_commission_rate=4.0, min_order_amount=0, max_discount=50000),
+                Promotion(code="TECH10", name="Khuyến mãi công nghệ (-10% đơn từ 10Tr)", discount_type="PRODUCT_PERCENT", discount_value=10.0, app_commission_rate=6.0, min_order_amount=10000000, max_discount=5000000),
+            ])
+        if not db.query(User).filter((User.email == "shipper@utetechstore.com") | (User.phone == "0909888777")).first():
+            db.add(User(
+                email="shipper@utetechstore.com",
+                username="shipper",
+                hashed_password=get_password_hash("Shipper@123"),
+                full_name="Nguyễn Văn Giao (Shipper)",
+                phone="0909888777",
+                role=ROLE_SHIPPER,
+                is_verified=True,
+                is_active=True,
+            ))
+        # Seed baseline sold_count on top products if all are 0 so Guest/User Bestseller (>10) works immediately
+        if db.query(Product).filter(Product.sold_count > 10).count() == 0:
+            top_prods = db.query(Product).order_by(Product.rating.desc(), Product.price.desc()).limit(40).all()
+            for idx, p in enumerate(top_prods):
+                p.sold_count = max(12, 85 - idx * 2)
+        db.commit()
     finally:
         db.close()
 migrate_legacy_schema()
@@ -248,10 +293,17 @@ app.include_router(stores.router, prefix=settings.API_V1_STR)
 app.include_router(locations.router, prefix=settings.API_V1_STR)
 app.include_router(analytics.router, prefix=settings.API_V1_STR)
 app.include_router(reviews.router, prefix=settings.API_V1_STR)
+app.include_router(user_features.router, prefix=settings.API_V1_STR)
+app.include_router(operations.router, prefix=settings.API_V1_STR)
+app.include_router(shipper.router, prefix=settings.API_V1_STR)
 
 UPLOADS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "uploads")
 os.makedirs(os.path.join(UPLOADS_DIR, "avatars"), exist_ok=True)
 app.mount("/uploads", StaticFiles(directory=UPLOADS_DIR), name="uploads")
+
+static_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
+os.makedirs(os.path.join(static_dir, "review_media"), exist_ok=True)
+app.mount("/static", StaticFiles(directory=static_dir), name="static")
 
 @app.get("/health", tags=["System"])
 def health_check():

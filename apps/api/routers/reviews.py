@@ -119,6 +119,7 @@ def _serialize_review(r: Review, store_map: dict[str, Store], product_map: Optio
         "review_type": "REVIEW" if is_star else "QA",
         "rating": int(r.rating) if r.rating is not None else None,
         "comment": None if r.is_comment_deleted else r.comment,
+        "media_urls": [] if r.is_comment_deleted else list(r.media_urls or []),
         "is_comment_deleted": bool(r.is_comment_deleted),
         "comment_deleted_by": r.comment_deleted_by,
         "comment_deleted_at": r.comment_deleted_at.strftime("%d/%m/%Y %H:%M") if r.comment_deleted_at else None,
@@ -140,7 +141,8 @@ def _serialize_review(r: Review, store_map: dict[str, Store], product_map: Optio
 class CreateReviewOrQAInput(BaseModel):
     store_id: str = Field(..., min_length=1)
     rating: Optional[int] = Field(default=None, ge=1, le=5)
-    comment: str = Field(..., min_length=3, max_length=1000)
+    comment: str = Field(..., min_length=3, max_length=2000)
+    media_urls: list[str] = Field(default_factory=list)
 
 
 class ReplyReviewInput(BaseModel):
@@ -285,6 +287,7 @@ def create_review_or_qa(
         review_type=review_type,
         rating=final_rating,
         comment=comment_text,
+        media_urls=[u for u in payload.media_urls if u][:5],
         is_comment_deleted=False,
         verified_purchase=has_delivered,
     )

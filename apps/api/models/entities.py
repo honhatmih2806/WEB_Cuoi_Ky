@@ -89,6 +89,7 @@ class Product(Base):
     full_desc = Column(Text, nullable=True)
     
     stock = Column(Integer, default=10)
+    sold_count = Column(Integer, default=0)
     rating = Column(Float, default=5.0)
     review_count = Column(Integer, default=0)
     
@@ -155,17 +156,24 @@ class Order(Base):
     
     total_amount = Column(BigInteger, nullable=False)
     discount_amount = Column(BigInteger, default=0)
+    shipping_fee = Column(BigInteger, default=0)
     final_amount = Column(BigInteger, nullable=False)
+    app_commission_amount = Column(BigInteger, default=0)
     voucher_code = Column(String(50), nullable=True)
+    carrier_id = Column(String(36), nullable=True)
+    carrier_name = Column(String(120), nullable=True)
+    shipper_id = Column(String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
     notes = Column(Text, nullable=True)
     order_otp = Column(String(6), nullable=True)
     cancelled_at = Column(DateTime, nullable=True)
     cancel_reason = Column(Text, nullable=True)
+    return_reason = Column(Text, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 
     items = relationship("OrderItem", back_populates="order", cascade="all, delete-orphan")
     user = relationship("User", foreign_keys=[user_id])
     store = relationship("Store", foreign_keys=[store_id])
+    shipper = relationship("User", foreign_keys=[shipper_id])
 
 class StoreInventory(Base):
     __tablename__ = "store_inventories"
@@ -245,6 +253,7 @@ class Review(Base):
     review_type = Column(String(20), nullable=False, default="REVIEW", index=True)  # REVIEW | QA
     rating = Column(Integer, nullable=True, default=None)  # 1..5 for verified purchase REVIEW; NULL for QA
     comment = Column(Text, nullable=True)
+    media_urls = Column(JSON, default=list)
     is_comment_deleted = Column(Boolean, nullable=False, default=False)
     comment_deleted_by = Column(String(120), nullable=True)
     comment_deleted_at = Column(DateTime, nullable=True)
@@ -258,3 +267,83 @@ class Review(Base):
 
     product = relationship("Product", back_populates="reviews")
     store = relationship("Store")
+
+
+class UserAddress(Base):
+    __tablename__ = "user_addresses"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    user_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    recipient_name = Column(String(150), nullable=False)
+    phone = Column(String(30), nullable=False)
+    province_name = Column(String(120), nullable=True)
+    district_name = Column(String(120), nullable=True)
+    ward_name = Column(String(120), nullable=True)
+    street_detail = Column(String(255), nullable=True)
+    full_address = Column(Text, nullable=False)
+    is_default = Column(Boolean, nullable=False, default=False)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+
+class CartItem(Base):
+    __tablename__ = "cart_items"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    user_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    product_id = Column(String(36), ForeignKey("products.id", ondelete="CASCADE"), nullable=False)
+    quantity = Column(Integer, nullable=False, default=1)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+    product = relationship("Product")
+    __table_args__ = (UniqueConstraint("user_id", "product_id", name="uq_user_cart_product"),)
+
+
+class Wishlist(Base):
+    __tablename__ = "wishlists"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    user_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    product_id = Column(String(36), ForeignKey("products.id", ondelete="CASCADE"), nullable=False)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    product = relationship("Product")
+    __table_args__ = (UniqueConstraint("user_id", "product_id", name="uq_user_wishlist_product"),)
+
+
+class RecentlyViewed(Base):
+    __tablename__ = "recently_viewed"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    user_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    product_id = Column(String(36), ForeignKey("products.id", ondelete="CASCADE"), nullable=False)
+    viewed_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    product = relationship("Product")
+    __table_args__ = (UniqueConstraint("user_id", "product_id", name="uq_user_viewed_product"),)
+
+
+class Promotion(Base):
+    __tablename__ = "promotions"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    code = Column(String(50), unique=True, nullable=False, index=True)
+    name = Column(String(200), nullable=False)
+    discount_type = Column(String(30), nullable=False, default="PRODUCT_PERCENT")  # PRODUCT_PERCENT, SHIPPING_PERCENT, FIXED_AMOUNT
+    discount_value = Column(Float, nullable=False, default=5.0)
+    app_commission_rate = Column(Float, nullable=False, default=5.0)  # % chiết khấu app cho shop
+    min_order_amount = Column(BigInteger, nullable=False, default=0)
+    max_discount = Column(BigInteger, nullable=False, default=2000000)
+    store_id = Column(String(36), ForeignKey("stores.id", ondelete="SET NULL"), nullable=True)
+    is_active = Column(Boolean, nullable=False, default=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+
+class ShippingCarrier(Base):
+    __tablename__ = "shipping_carriers"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    code = Column(String(40), unique=True, nullable=False, index=True)
+    name = Column(String(150), nullable=False)
+    base_fee = Column(BigInteger, nullable=False, default=30000)
+    express_fee = Column(BigInteger, nullable=False, default=60000)
+    estimated_days = Column(String(60), nullable=False, default="2-3 ngày")
+    is_active = Column(Boolean, nullable=False, default=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)

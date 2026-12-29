@@ -8,13 +8,19 @@ import {
   AuthUser,
   calculateVoucherDiscount,
   checkStoreAvailability,
+  fetchActiveCarriers,
+  fetchActivePromotions,
   fetchDistricts,
   fetchProfile,
   fetchProvinces,
+  fetchUserAddresses,
   fetchWards,
   LocationOption,
+  PromotionDTO,
+  ShippingCarrierDTO,
   StoreAvailabilityResponse,
   submitCheckout,
+  UserAddressDTO,
 } from '../services/api';
 import {
   sanitizePhoneInput,
@@ -77,6 +83,14 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const storeDropdownRef = useRef<HTMLDivElement | null>(null);
   const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
+
+  // Saved addresses, carriers & dynamic promotions
+  const [savedAddresses, setSavedAddresses] = useState<UserAddressDTO[]>([]);
+  const [selectedSavedAddrId, setSelectedSavedAddrId] = useState<string>('');
+  const [carriers, setCarriers] = useState<ShippingCarrierDTO[]>([]);
+  const [selectedCarrierId, setSelectedCarrierId] = useState<string>('');
+  const [promotions, setPromotions] = useState<PromotionDTO[]>([]);
+  const [activeVoucherCode, setActiveVoucherCode] = useState<string>(voucherCode || '');
 
   const itemsSignature = useMemo(
     () => items.map((i) => `${i.product.id}:${i.quantity}`).sort().join('|'),
@@ -159,6 +173,12 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     if (provinces.length === 0) {
       fetchProvinces().then((list) => setProvinces(list));
     }
+    setActiveVoucherCode(voucherCode || '');
+    fetchActiveCarriers().then((list) => {
+      setCarriers(list);
+      if (list.length > 0 && !selectedCarrierId) setSelectedCarrierId(list[0].id);
+    });
+    fetchActivePromotions().then((list) => setPromotions(list));
 
     if (authUser) {
       setFormData((prev) => ({
@@ -166,6 +186,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         name: authUser.full_name || prev.name,
         email: authUser.email || prev.email,
       }));
+      fetchUserAddresses().then((addrs) => setSavedAddresses(addrs));
       fetchProfile()
         .then((profile) => {
           setFormData((prev) => ({
@@ -308,18 +329,45 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     !loading && !checkingAvailability && items.length > 0 && anyStoreAvailable && selectedStoreCanFulfill;
 
   const subtotal = items.reduce((s, i) => s + i.product.price * i.quantity, 0);
-  const voucherCalc = calculateVoucherDiscount(voucherCode, subtotal);
-  const discount = voucherCalc.valid ? voucherCalc.discount : 0;
-  const finalTotal = Math.max(0, subtotal - discount);
+  const selectedCarrier = carriers.find((c) => c.id === selectedCarrierId) || carriers[0];
+  const shippingFee = selectedCarrier
+    ? formData.shippingPriority === 'EXPRESS'
+      ? selectedCarrier.express_fee
+      : selectedCarrier.base_fee
+    : 0;
 
-  const fullShippingAddress = [
-    formData.streetDetail.trim(),
-    selectedWardName,
-    selectedDistrictName,
-    selectedProvinceName,
-  ]
-    .filter(Boolean)
-    .join(', ');
+  const matchedPromo = promotions.find(
+    (p) => p.code.toUpperCase() === (activeVoucherCode || '').trim().toUpperCase()
+  );
+  let discount = 0;
+  let appliedVoucherCode = '';
+  if (matchedPromo && subtotal >= (matchedPromo.min_order_amount || 0)) {
+    appliedVoucherCode = matchedPromo.code;
+    if (matchedPromo.discount_type === 'SHIPPING_PERCENT') {
+      discount = Math.min(Math.round(shippingFee * (matchedPromo.discount_value / 100)), matchedPromo.max_discount || shippingFee, shippingFee);
+    } else if (matchedPromo.discount_type === 'FIXED_AMOUNT') {
+      discount = Math.min(Math.round(matchedPromo.discount_value), matchedPromo.max_discount || subtotal, subtotal);
+    } else {
+      discount = Math.min(Math.round(subtotal * (matchedPromo.discount_value / 100)), matchedPromo.max_discount || subtotal);
+    }
+  } else {
+    const voucherCalc = calculateVoucherDiscount(activeVoucherCode, subtotal);
+    discount = voucherCalc.valid ? voucherCalc.discount : 0;
+    appliedVoucherCode = voucherCalc.valid ? voucherCalc.code : '';
+  }
+  const finalTotal = Math.max(0, subtotal + shippingFee - discount);
+
+  const selectedSavedAddr = savedAddresses.find((a) => a.id === selectedSavedAddrId);
+  const fullShippingAddress = selectedSavedAddr
+    ? selectedSavedAddr.full_address
+    : [
+        formData.streetDetail.trim(),
+        selectedWardName,
+        selectedDistrictName,
+        selectedProvinceName,
+      ]
+        .filter(Boolean)
+        .join(', ');
 
   const phoneCheck = validateVietnamesePhone(formData.phone);
   const streetCheck = validateStreetAddress(formData.streetDetail);
@@ -332,10 +380,12 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     if (!phoneCheck.valid) {
       nextFieldErrors.phone = phoneCheck.error;
     }
-    if (!selectedProvinceCode || !selectedDistrictCode || !selectedWardCode) {
-      nextFieldErrors.address = 'Vui lòng chọn đầy đủ Tỉnh/Thành phố, Quận/Huyện và Phường/Xã có thật.';
-    } else if (!streetCheck.valid) {
-      nextFieldErrors.address = streetCheck.error;
+    if (!selectedSavedAddr) {
+      if (!selectedProvinceCode || !selectedDistrictCode || !selectedWardCode) {
+        nextFieldErrors.address = 'Vui lòng chọn đầy đủ Tỉnh/Thành phố, Quận/Huyện và Phường/Xã có thật.';
+      } else if (!streetCheck.valid) {
+        nextFieldErrors.address = streetCheck.error;
+      }
     }
 
     if (nextFieldErrors.phone || nextFieldErrors.address) {
@@ -348,14 +398,15 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     setErrorMsg('');
     setLoading(true);
 
-    const payload = {
+    const payload: any = {
       customer_name: formData.name.trim(),
       customer_email: formData.email.trim(),
       customer_phone: formData.phone.trim(),
       shipping_address: fullShippingAddress,
       payment_method: formData.paymentMethod,
       shipping_priority: formData.shippingPriority,
-      voucher_code: voucherCalc.valid && voucherCalc.code ? voucherCalc.code : undefined,
+      voucher_code: appliedVoucherCode || undefined,
+      carrier_id: selectedCarrier?.id || undefined,
       notes: formData.notes.trim() || undefined,
       items: items.map((i) => ({ product_id: i.product.id, quantity: i.quantity })),
       store_id: selectedStoreId || undefined,
@@ -961,6 +1012,138 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 </div>
               </div>
 
+              {/* Saved Address Quick Picker */}
+              {savedAddresses.length > 0 && (
+                <div className="space-y-2 pt-2 border-t border-gray-100">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-xs font-bold text-brand-dark uppercase tracking-wider">
+                      Chọn nhanh từ Sổ Địa Chỉ ({savedAddresses.length})
+                    </h3>
+                    {selectedSavedAddrId && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedSavedAddrId('')}
+                        className="text-[11px] text-teal-700 underline font-semibold"
+                      >
+                        Nhập địa chỉ mới
+                      </button>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 gap-2">
+                    {savedAddresses.map((addr) => {
+                      const active = selectedSavedAddrId === addr.id;
+                      return (
+                        <button
+                          key={addr.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedSavedAddrId(addr.id);
+                            setFormData((prev) => ({
+                              ...prev,
+                              name: addr.recipient_name,
+                              phone: sanitizePhoneInput(addr.phone),
+                            }));
+                            setFieldErrors({});
+                          }}
+                          className={`text-left p-2.5 rounded-lg border text-xs transition ${
+                            active
+                              ? 'border-brand-accent bg-teal-50/60'
+                              : 'border-brand-slate/15 bg-white hover:border-brand-slate/40'
+                          }`}
+                        >
+                          <div className="font-bold text-brand-dark">
+                            {addr.recipient_name} · {addr.phone}{' '}
+                            {addr.is_default && (
+                              <span className="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-brand-dark text-brand-accent">
+                                Mặc định
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[11px] text-brand-slate mt-0.5">{addr.full_address}</div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Shipping Carrier Picker */}
+              {carriers.length > 0 && (
+                <div className="space-y-2 pt-2 border-t border-gray-100">
+                  <h3 className="text-xs font-bold text-brand-dark uppercase tracking-wider">
+                    Đơn Vị Vận Chuyển
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {carriers.map((c) => {
+                      const fee = formData.shippingPriority === 'EXPRESS' ? c.express_fee : c.base_fee;
+                      const active = (selectedCarrier?.id || '') === c.id;
+                      return (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => setSelectedCarrierId(c.id)}
+                          className={`text-left p-2.5 rounded-xl border transition ${
+                            active
+                              ? 'border-brand-accent bg-brand-light'
+                              : 'border-brand-slate/15 bg-white hover:border-gray-400'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between text-xs">
+                            <strong className="text-brand-dark">{c.name}</strong>
+                            <span className="font-bold text-teal-700">{formatCurrency(fee)}</span>
+                          </div>
+                          <div className="text-[10px] text-brand-slate mt-0.5">Dự kiến: {c.estimated_days}</div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Promotion / Voucher Picker */}
+              {promotions.length > 0 && (
+                <div className="space-y-2 pt-2 border-t border-gray-100">
+                  <h3 className="text-xs font-bold text-brand-dark uppercase tracking-wider">
+                    Chọn Mã Giảm Giá / Khuyến Mãi
+                  </h3>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setActiveVoucherCode('')}
+                      className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold ${
+                        !activeVoucherCode
+                          ? 'bg-brand-dark text-white border-brand-dark'
+                          : 'bg-white text-brand-slate border-brand-slate/20'
+                      }`}
+                    >
+                      Không dùng mã
+                    </button>
+                    {promotions.map((p) => {
+                      const eligible = subtotal >= (p.min_order_amount || 0);
+                      const active = activeVoucherCode.toUpperCase() === p.code.toUpperCase();
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          disabled={!eligible}
+                          onClick={() => setActiveVoucherCode(p.code)}
+                          className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold transition ${
+                            active
+                              ? 'bg-teal-600 text-white border-teal-700'
+                              : eligible
+                              ? 'bg-teal-50/70 text-teal-900 border-teal-200 hover:border-teal-500'
+                              : 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
+                          }`}
+                          title={p.name}
+                        >
+                          {p.code} · {p.discount_type === 'SHIPPING_PERCENT' ? `Giảm ${p.discount_value}% ship` : p.discount_type === 'FIXED_AMOUNT' ? `-${formatCurrency(p.discount_value)}` : `-${p.discount_value}%`}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               {/* Payment Methods */}
               <div className="space-y-2.5 pt-2 border-t border-gray-100">
                 <h3 className="text-xs font-bold text-brand-dark uppercase tracking-wider">
@@ -1007,9 +1190,15 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   <span>Tạm tính ({items.reduce((s, i) => s + i.quantity, 0)} sản phẩm):</span>
                   <span className="font-semibold text-brand-dark">{formatCurrency(subtotal)}</span>
                 </div>
+                {shippingFee > 0 && (
+                  <div className="flex justify-between text-xs text-brand-slate">
+                    <span>Phí vận chuyển ({selectedCarrier?.name}):</span>
+                    <span className="font-semibold text-brand-dark">+{formatCurrency(shippingFee)}</span>
+                  </div>
+                )}
                 {discount > 0 && (
                   <div className="flex justify-between text-xs text-emerald-700 font-semibold">
-                    <span>Giảm giá voucher ({voucherCalc.code}):</span>
+                    <span>Giảm giá voucher ({appliedVoucherCode}):</span>
                     <span>-{formatCurrency(discount)}</span>
                   </div>
                 )}

@@ -509,31 +509,74 @@ export default function RevenueProfitAnalyticsPage() {
                     </>
                   )}
 
-                  {/* Data points + hover targets */}
-                  {chartGeom.coords.map((c, idx) => (
-                    <g
-                      key={c.date}
-                      onMouseEnter={() => setHoverIdx(idx)}
-                      onMouseLeave={() => setHoverIdx(null)}
-                      className="cursor-pointer"
-                    >
-                      {hoverIdx === idx && (
-                        <line
-                          x1={c.x}
-                          y1={chartGeom.padT}
-                          x2={c.x}
-                          y2={chartGeom.padT + chartGeom.plotH}
-                          stroke="#94A3B8"
-                          strokeDasharray="2 2"
-                        />
-                      )}
-                      <circle cx={c.x} cy={c.yRev} r={hoverIdx === idx ? 5.5 : 4} fill="#0B132B" stroke="#fff" strokeWidth="1.5" />
-                      <circle cx={c.x} cy={c.yProf} r={hoverIdx === idx ? 5.5 : 4} fill="#5BC0BE" stroke="#fff" strokeWidth="1.5" />
-                      <text x={c.x} y={chartGeom.H - 10} textAnchor="middle" fontSize="10" fill="#475569">
-                        {c.date.slice(5)}
-                      </text>
-                    </g>
-                  ))}
+                  {/* Data points + hover targets (smart X-axis tick thinning to avoid overlap) */}
+                  {(() => {
+                    const totalPts = chartGeom.coords.length;
+                    const xStep = Math.max(1, Math.ceil(totalPts / 7));
+                    const hitW = totalPts > 1 ? Math.max(10, chartGeom.plotW / totalPts) : 40;
+                    return chartGeom.coords.map((c, idx) => {
+                      const isFirst = idx === 0;
+                      const isLast = idx === totalPts - 1;
+                      const showTick =
+                        isFirst ||
+                        isLast ||
+                        (idx % xStep === 0 && totalPts - 1 - idx >= Math.ceil(xStep * 0.6));
+                      return (
+                        <g
+                          key={c.date}
+                          onMouseEnter={() => setHoverIdx(idx)}
+                          onMouseLeave={() => setHoverIdx(null)}
+                          className="cursor-pointer"
+                        >
+                          <rect
+                            x={c.x - hitW / 2}
+                            y={chartGeom.padT}
+                            width={hitW}
+                            height={chartGeom.plotH + 24}
+                            fill="transparent"
+                          />
+                          {hoverIdx === idx && (
+                            <line
+                              x1={c.x}
+                              y1={chartGeom.padT}
+                              x2={c.x}
+                              y2={chartGeom.padT + chartGeom.plotH}
+                              stroke="#94A3B8"
+                              strokeDasharray="2 2"
+                            />
+                          )}
+                          <circle
+                            cx={c.x}
+                            cy={c.yRev}
+                            r={hoverIdx === idx ? 5.5 : totalPts > 20 ? 3 : 4}
+                            fill="#0B132B"
+                            stroke="#fff"
+                            strokeWidth="1.5"
+                          />
+                          <circle
+                            cx={c.x}
+                            cy={c.yProf}
+                            r={hoverIdx === idx ? 5.5 : totalPts > 20 ? 3 : 4}
+                            fill="#5BC0BE"
+                            stroke="#fff"
+                            strokeWidth="1.5"
+                          />
+                          {(showTick || hoverIdx === idx) && (
+                            <text
+                              x={c.x}
+                              y={chartGeom.H - 10}
+                              textAnchor={isFirst ? 'start' : isLast ? 'end' : 'middle'}
+                              fontSize="10"
+                              fontWeight={hoverIdx === idx ? 'bold' : 'normal'}
+                              fill={hoverIdx === idx ? '#0B132B' : '#475569'}
+                            >
+                              {c.date.slice(5)}
+                            </text>
+                          )}
+                        </g>
+                      );
+                    });
+                  })()}
                 </svg>
 
                 {/* Unified Hover Info Bar */}

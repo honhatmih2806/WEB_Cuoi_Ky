@@ -5,7 +5,7 @@ import { Check, ChevronDown, MessageSquare, ShieldCheck, Star, Store as StoreIco
 import { Product, Review, StoreInfo, StoreRatingSummary } from '../types';
 import { formatCurrency } from './ProductCard';
 import { ProductImage } from './ProductImage';
-import { AuthUser, fetchProductBySlug } from '../services/api';
+import { API_ORIGIN, AuthUser, fetchProductBySlug } from '../services/api';
 import { LayerShell } from './LayerShell';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
@@ -1126,9 +1126,35 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                                     Nội dung bình luận đã được quản trị viên gỡ bỏ (số sao đánh giá của khách hàng vẫn được giữ nguyên).
                                   </p>
                                 ) : (
-                                  <p className="text-brand-dark/90 leading-relaxed whitespace-pre-line">
-                                    {rev.comment}
-                                  </p>
+                                  <>
+                                    <p className="text-brand-dark/90 leading-relaxed whitespace-pre-line">
+                                      {rev.comment}
+                                    </p>
+                                    {rev.media_urls && rev.media_urls.length > 0 && (
+                                      <div className="flex flex-wrap gap-2 pt-1.5">
+                                        {rev.media_urls.map((url, idx) => {
+                                          const fullUrl = url.startsWith('http') ? url : `${API_ORIGIN}${url}`;
+                                          const isVideo = /\.(mp4|webm|mov|ogg)$/i.test(url);
+                                          return isVideo ? (
+                                            <video
+                                              key={idx}
+                                              src={fullUrl}
+                                              controls
+                                              className="w-36 h-24 rounded-lg border border-brand-slate/20 object-cover bg-black"
+                                            />
+                                          ) : (
+                                            <a key={idx} href={fullUrl} target="_blank" rel="noreferrer">
+                                              <img
+                                                src={fullUrl}
+                                                alt={`Ảnh đánh giá ${idx + 1}`}
+                                                className="w-20 h-20 rounded-lg border border-brand-slate/20 object-cover hover:opacity-90"
+                                              />
+                                            </a>
+                                          );
+                                        })}
+                                      </div>
+                                    )}
+                                  </>
                                 )}
 
                                 {/* Official Reply from Manager or Admin */}

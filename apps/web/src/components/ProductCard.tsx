@@ -8,6 +8,8 @@ interface ProductCardProps {
   product: Product;
   onSelectProduct: (product: Product) => void;
   onAddToCart: (product: Product) => void;
+  isLiked?: boolean;
+  onToggleWishlist?: (product: Product) => void;
 }
 
 export const formatCurrency = (amount: number): string => {
@@ -22,6 +24,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   product,
   onSelectProduct,
   onAddToCart,
+  isLiked = false,
+  onToggleWishlist,
 }) => {
   const isAvailableToBuy =
     product.stock > 0 &&
@@ -49,12 +53,32 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               </span>
             )
           )}
-          {product.discount_percent > 0 && (
+          {product.discount_percent > 0 &&
+            !(product.badge && product.badge.toUpperCase().includes('GIẢM')) && (
             <span className="px-2 py-0.5 bg-brand-accent text-brand-dark text-[9px] font-bold rounded">
               -{product.discount_percent}%
             </span>
           )}
         </div>
+
+        {/* Wishlist Heart Button */}
+        {onToggleWishlist && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleWishlist(product);
+            }}
+            title={isLiked ? 'Bỏ yêu thích' : 'Thêm vào yêu thích'}
+            className={`absolute top-3 right-3 z-20 w-8 h-8 rounded-full flex items-center justify-center border shadow-sm transition ${
+              isLiked
+                ? 'bg-rose-500 text-white border-rose-500'
+                : 'bg-white/90 text-brand-slate border-brand-slate/20 hover:text-rose-500 hover:border-rose-300'
+            }`}
+          >
+            <span className="text-sm leading-none">{isLiked ? '♥' : '♡'}</span>
+          </button>
+        )}
 
         {/* Quick View Overlay on Hover */}
         <button
@@ -118,7 +142,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               {Object.entries(product.key_specs).slice(0, 3).map(([key, val]) => (
                 <span
                   key={key}
-                  className="px-2 py-0.5 rounded bg-brand-light text-brand-slate text-[10px] font-medium border border-brand-slate/10"
+                  title={`${key}: ${val}`}
+                  className="max-w-full truncate px-2 py-0.5 rounded bg-brand-light text-brand-slate text-[10px] font-medium border border-brand-slate/10"
                 >
                   {val}
                 </span>
@@ -142,6 +167,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             </div>
 
             <div className="text-right">
+              {(product.sold_count ?? 0) > 0 && (
+                <div className="text-[10px] text-brand-slate font-medium">
+                  Đã bán {product.sold_count}
+                </div>
+              )}
               {product.business_status === 'DISCONTINUED' ? (
                 <span className="text-[11px] font-bold text-rose-700">Ngừng kinh doanh</span>
               ) : product.business_status === 'PAUSED' ? (

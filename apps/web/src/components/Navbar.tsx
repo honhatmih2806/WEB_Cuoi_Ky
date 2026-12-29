@@ -89,6 +89,19 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <span className="text-brand-slate">•</span>
               </>
             )}
+            {authUser?.role === 'SHIPPER' && (
+              <>
+                <a
+                  href={portalUrls.shipper}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-brand-accent hover:text-white transition font-semibold"
+                >
+                  Cổng Giao Hàng (Shipper)
+                </a>
+                <span className="text-brand-slate">•</span>
+              </>
+            )}
             {authUser && (
               <>
                 <a

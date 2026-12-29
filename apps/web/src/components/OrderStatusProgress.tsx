@@ -28,6 +28,16 @@ export const ORDER_STATUS_META: Record<string, { label: string; step: number; ba
     step: 0,
     badgeClass: 'bg-rose-50 text-rose-700 border-rose-200',
   },
+  RETURN_REQUESTED: {
+    label: 'Yêu cầu trả hàng - Hoàn tiền',
+    step: 4,
+    badgeClass: 'bg-orange-50 text-orange-800 border-orange-200',
+  },
+  RETURNED: {
+    label: 'Đã trả hàng - Hoàn tiền',
+    step: 0,
+    badgeClass: 'bg-purple-50 text-purple-800 border-purple-200',
+  },
 };
 
 export function getOrderStatusMeta(status: string) {
@@ -61,6 +71,19 @@ export const OrderStatusProgress: React.FC<Props> = ({ status, cancelledAt, canc
         <div className="font-bold">Đơn hàng đã bị hủy — Tồn kho đã được hoàn trả về chi nhánh</div>
         {cancelledAt && <div className="text-[11px] text-rose-700">Thời gian hủy: {cancelledAt}</div>}
         {cancelReason && <div className="text-[11px] text-rose-700">Lý do: {cancelReason}</div>}
+      </div>
+    );
+  }
+
+  if (normalized === 'RETURNED' || normalized === 'RETURN_REQUESTED') {
+    return (
+      <div className="p-3 rounded-lg bg-orange-50 border border-orange-200 text-xs text-orange-900 space-y-0.5">
+        <div className="font-bold">
+          {normalized === 'RETURNED'
+            ? 'Đơn hàng đã được Trả hàng & Hoàn tiền thành công'
+            : 'Đang chờ cửa hàng xử lý yêu cầu Trả hàng - Hoàn tiền'}
+        </div>
+        {cancelReason && <div className="text-[11px] text-orange-800">Lý do: {cancelReason}</div>}
       </div>
     );
   }

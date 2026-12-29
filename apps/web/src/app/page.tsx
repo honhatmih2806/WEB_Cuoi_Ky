@@ -3,7 +3,25 @@
 import React, { useState, useEffect, useMemo } from 'react';
 
 import { Product, Category, CartItem, Order, StoreInfo } from '../types';
-import { AuthUser, clearStoredAuth, fetchProducts, fetchCategories, fetchProductBySlug, fetchStores, getStoredAuth, verifyStoredAuth } from '../services/api';
+import {
+  AuthUser,
+  clearDbCart,
+  clearStoredAuth,
+  fetchCategories,
+  fetchDbCart,
+  fetchProductBySlug,
+  fetchProducts,
+  fetchRecentlyViewed,
+  fetchStores,
+  fetchWishlist,
+  getStoredAuth,
+  recordRecentlyViewed,
+  removeDbCartItem,
+  syncDbCart,
+  toggleWishlistProduct,
+  upsertDbCartItem,
+  verifyStoredAuth,
+} from '../services/api';
 
 import { Navbar } from '../components/Navbar';
 import { HeroBanner } from '../components/HeroBanner';
@@ -17,8 +35,10 @@ import { Footer } from '../components/Footer';
 import { AuthModal } from '../components/AuthModal';
 
 export default function StoreHomePage() {
-  const PAGE_SIZE = 24;
+  const PAGE_SIZE = 20;
   const [products, setProducts] = useState<Product[]>([]);
+  const [wishlistIds, setWishlistIds] = useState<string[]>([]);
+  const [recentlyViewed, setRecentlyViewed] = useState<Product[]>([]);
   const [totalProducts, setTotalProducts] = useState<number>(0);
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [, setCategories] = useState<Category[]>([]);
@@ -146,11 +166,28 @@ export default function StoreHomePage() {
         if (!active) return;
         if (verified) {
           setAuthUser(verified);
-          setCart(loadUserCart(verified.user_id));
+          const localCart = loadUserCart(verified.user_id);
+          setCart(localCart);
           setActiveCartOwnerId(verified.user_id);
+          // Sync cart from persistent Database + load Wishlist & Recently Viewed
+          fetchDbCart().then((dbItems) => {
+            if (!active) return;
+            if (dbItems.length > 0) {
+              setCart(dbItems.map((i) => ({ product: i.product, quantity: i.quantity })));
+            } else if (localCart.length > 0) {
+              syncDbCart(localCart.map((i) => ({ product_id: i.product.id, quantity: i.quantity })));
+            }
+          });
+          fetchWishlist().then((w) => {
+            if (active) setWishlistIds(w.ids || []);
+          });
+          fetchRecentlyViewed().then((rv) => {
+            if (active) setRecentlyViewed(rv || []);
+          });
         } else {
           setAuthUser(null);
           setCart([]);
+          setWishlistIds([]);
           setActiveCartOwnerId(null);
         }
       });
@@ -221,7 +258,12 @@ export default function StoreHomePage() {
       showToast('Vui lòng đăng nhập để thêm sản phẩm vào giỏ hàng');
       return;
     }
-    setCart((prev) => mergeProductIntoCart(prev, product, quantity));
+    setCart((prev) => {
+      const next = mergeProductIntoCart(prev, product, quantity);
+      const updated = next.find((i) => i.product.id === product.id);
+      if (updated) upsertDbCartItem(product.id, updated.quantity);
+      return next;
+    });
     showToast(`Đã thêm "${product.title}" vào giỏ hàng`);
   };
 
@@ -236,11 +278,38 @@ export default function StoreHomePage() {
         item.product.id === productId ? { ...item, quantity } : item
       )
     );
+    upsertDbCartItem(productId, quantity);
   };
 
   const handleRemoveFromCart = (productId: string) => {
     if (!authUser) return;
     setCart((prev) => prev.filter((item) => item.product.id !== productId));
+    removeDbCartItem(productId);
+  };
+
+  const handleToggleWishlist = async (product: Product) => {
+    if (!authUser) {
+      setIsLoginOpen(true);
+      showToast('Vui lòng đăng nhập để lưu sản phẩm yêu thích');
+      return;
+    }
+    try {
+      const res = await toggleWishlistProduct(product.id);
+      setWishlistIds((prev) =>
+        res.liked ? Array.from(new Set([...prev, product.id])) : prev.filter((id) => id !== product.id)
+      );
+      showToast(res.liked ? `Đã thích "${product.title}"` : `Đã bỏ thích "${product.title}"`);
+    } catch (err: any) {
+      showToast(err.message || 'Không thể cập nhật yêu thích');
+    }
+  };
+
+  const handleSelectProduct = (product: Product) => {
+    setSelectedProduct(product);
+    setRecentlyViewed((prev) => [product, ...prev.filter((p) => p.id !== product.id)].slice(0, 8));
+    if (authUser) {
+      recordRecentlyViewed(product.id);
+    }
   };
 
   // Guest → AuthModal → Auto-redirect to CheckoutModal upon authentication
@@ -259,6 +328,7 @@ export default function StoreHomePage() {
     setCart([]);
     if (typeof window !== 'undefined' && authUser) {
       window.localStorage.removeItem(getCartStorageKey(authUser.user_id));
+      clearDbCart();
     }
     loadData();
   };
@@ -268,6 +338,8 @@ export default function StoreHomePage() {
     setAuthUser(null);
     setActiveCartOwnerId(null);
     setCart([]);
+    setWishlistIds([]);
+    setRecentlyViewed([]);
     setPendingCartAdd(null);
     setIsCartOpen(false);
     setIsCheckoutOpen(false);
@@ -289,6 +361,14 @@ export default function StoreHomePage() {
     setActiveCartOwnerId(user.user_id);
     setAuthUser(user);
     setIsLoginOpen(false);
+    // Sync persistent DB cart, wishlist & recently viewed
+    syncDbCart(nextCart.map((i) => ({ product_id: i.product.id, quantity: i.quantity }))).then((synced) => {
+      if (Array.isArray(synced) && synced.length > 0) {
+        setCart(synced.map((i: any) => ({ product: i.product, quantity: i.quantity })));
+      }
+    });
+    fetchWishlist().then((w) => setWishlistIds(w.ids || []));
+    fetchRecentlyViewed().then((rv) => setRecentlyViewed(rv || []));
   };
 
   const totalCartCount = useMemo(() => {
@@ -454,6 +534,32 @@ export default function StoreHomePage() {
               </button>
             ))}
           </div>
+          {/* Quick Showcase Tabs (20 sản phẩm/trang: Bán chạy >10, Mới nhất, Đánh giá cao, Yêu thích) */}
+          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-brand-slate/10">
+            <span className="text-[11px] font-bold text-brand-dark uppercase tracking-wider whitespace-nowrap mr-1">
+              BỘ SƯU TẬP (20 SP/TRANG):
+            </span>
+            {[
+              { id: 'bestseller', label: '🔥 Bán chạy (>10 lượt)' },
+              { id: 'newest', label: '✨ Mới nhất' },
+              { id: 'rating', label: '⭐ Đánh giá cao nhất' },
+              { id: 'most_liked', label: '♥ Yêu thích nhất' },
+              { id: 'price_desc', label: '💎 Cao cấp nhất' },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setSortBy(tab.id)}
+                className={`whitespace-nowrap px-3 py-1.5 rounded-lg text-xs transition border ${
+                  sortBy === tab.id
+                    ? 'bg-brand-dark text-brand-accent border-brand-dark font-bold shadow-sm'
+                    : 'bg-brand-light text-brand-slate border-brand-slate/20 hover:border-brand-accent hover:text-brand-dark'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
         </section>
 
         {/* Product Catalog Controls Header */}
@@ -475,10 +581,12 @@ export default function StoreHomePage() {
               onChange={(e) => setSortBy(e.target.value)}
               className="bg-white border border-brand-slate/25 text-xs font-medium text-brand-dark rounded-lg px-3 py-1.5 focus:outline-none focus:border-brand-accent cursor-pointer"
             >
+              <option value="bestseller">Bán chạy nhất (&gt;10 sản phẩm)</option>
               <option value="newest">Mới nhất 2026</option>
+              <option value="rating">Đánh giá cao nhất</option>
+              <option value="most_liked">Yêu thích nhất</option>
               <option value="price_asc">Giá: Thấp đến Cao</option>
               <option value="price_desc">Giá: Cao đến Thấp</option>
-              <option value="rating">Đánh giá cao nhất</option>
             </select>
           </div>
         </div>
@@ -515,11 +623,39 @@ export default function StoreHomePage() {
                 <ProductCard
                   key={product.id}
                   product={product}
-                  onSelectProduct={setSelectedProduct}
+                  onSelectProduct={handleSelectProduct}
                   onAddToCart={(p) => handleAddToCart(p, 1)}
+                  isLiked={wishlistIds.includes(product.id)}
+                  onToggleWishlist={handleToggleWishlist}
                 />
               ))}
             </div>
+
+            {/* Recently Viewed Products Strip */}
+            {recentlyViewed.length > 0 && (
+              <section className="mt-10 bg-white border border-brand-slate/15 rounded-xl p-5 shadow-sm">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-sm font-bold text-brand-dark">Sản phẩm bạn vừa xem gần đây</h3>
+                  <span className="text-[11px] text-brand-slate">{recentlyViewed.length} sản phẩm</span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
+                  {recentlyViewed.slice(0, 6).map((rp) => (
+                    <button
+                      key={rp.id}
+                      type="button"
+                      onClick={() => handleSelectProduct(rp)}
+                      className="text-left p-2.5 rounded-lg border border-brand-slate/15 hover:border-brand-accent bg-brand-light/40 transition"
+                    >
+                      <img src={rp.thumbnail} alt={rp.title} className="w-full h-20 object-contain mb-2" />
+                      <div className="text-[11px] font-semibold text-brand-dark line-clamp-2">{rp.title}</div>
+                      <div className="text-xs font-bold text-teal-700 mt-1">
+                        {new Intl.NumberFormat('vi-VN').format(rp.price)} ₫
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
 
             {/* Storefront Pagination Bar */}
             {totalProducts > PAGE_SIZE && (() => {

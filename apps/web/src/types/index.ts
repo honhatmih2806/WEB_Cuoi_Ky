@@ -16,6 +16,7 @@ export interface Review {
   review_type?: 'REVIEW' | 'QA' | string;
   rating: number | null;
   comment: string | null;
+  media_urls?: string[];
   is_comment_deleted?: boolean;
   comment_deleted_by?: string | null;
   comment_deleted_at?: string | null;
@@ -66,6 +67,7 @@ export interface Product {
   brief_desc?: string;
   full_desc?: string;
   stock: number;
+  sold_count?: number;
   rating: number;
   review_count: number;
   is_featured: boolean;
@@ -130,7 +132,7 @@ export interface UserProfile {
   full_name: string;
   phone?: string | null;
   avatar_url?: string | null;
-  role: 'SUPERADMIN' | 'ADMIN' | 'MANAGER' | 'USER';
+  role: 'SUPERADMIN' | 'ADMIN' | 'MANAGER' | 'SHIPPER' | 'USER';
   store_id?: string | null;
   is_verified: boolean;
   created_at?: string | null;
@@ -150,11 +152,18 @@ export interface Order {
   shipping_priority?: 'NORMAL' | 'EXPRESS' | string;
   total_amount: number;
   discount_amount: number;
+  shipping_fee?: number;
   final_amount: number;
+  app_commission_amount?: number;
   voucher_code?: string;
+  carrier_id?: string | null;
+  carrier_name?: string | null;
+  shipper_id?: string | null;
+  shipper_name?: string | null;
   notes?: string;
   cancelled_at?: string | null;
   cancel_reason?: string | null;
+  return_reason?: string | null;
   created_at: string;
   items: OrderItem[];
 }

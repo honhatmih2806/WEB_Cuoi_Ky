@@ -105,6 +105,7 @@ class ReviewDTO(BaseModel):
     review_type: str = "REVIEW"
     rating: Optional[int] = None
     comment: Optional[str] = None
+    media_urls: List[str] = []
     is_comment_deleted: bool = False
     comment_deleted_by: Optional[str] = None
     comment_deleted_at: Optional[str] = None
@@ -130,6 +131,7 @@ class ProductListItemDTO(BaseModel):
     thumbnail: str
     brief_desc: Optional[str] = None
     stock: int
+    sold_count: int = 0
     rating: float
     review_count: int
     is_featured: bool
@@ -172,6 +174,7 @@ class CheckoutInput(BaseModel):
     payment_method: str = Field(default="COD") # COD, BANKING_QR, INSTALLMENT_0
     shipping_priority: str = Field(default="NORMAL", pattern="^(NORMAL|EXPRESS)$")
     voucher_code: Optional[str] = None
+    carrier_id: Optional[str] = None
     notes: Optional[str] = None
     items: List[CartItemInput] = Field(..., min_items=1)
     store_id: Optional[str] = None
@@ -214,11 +217,18 @@ class OrderDTO(BaseModel):
     shipping_priority: str = "NORMAL"
     total_amount: int
     discount_amount: int
+    shipping_fee: int = 0
     final_amount: int
+    app_commission_amount: int = 0
     voucher_code: Optional[str] = None
+    carrier_id: Optional[str] = None
+    carrier_name: Optional[str] = None
+    shipper_id: Optional[str] = None
+    shipper_name: Optional[str] = None
     notes: Optional[str] = None
     cancelled_at: Optional[str] = None
     cancel_reason: Optional[str] = None
+    return_reason: Optional[str] = None
     created_at: str
     items: List[OrderItemDTO] = []
 

@@ -49,7 +49,7 @@ class RestockInput(BaseModel):
     requested_qty: int = Field(..., gt=0)
     note: Optional[str] = None
 class ManagerOrderStatusUpdate(BaseModel):
-    order_status: str = Field(..., pattern="^(PENDING|PROCESSING|SHIPPED|DELIVERED|CANCELLED)$")
+    order_status: str = Field(..., pattern="^(PENDING|PROCESSING|SHIPPED|DELIVERED|CANCELLED|RETURN_REQUESTED|RETURNED)$")
     cancel_reason: Optional[str] = Field(default=None, max_length=300)
 
 @router.get("/inventory")
@@ -247,7 +247,7 @@ def list_branch_orders(
 
     q = (
         db.query(Order)
-        .options(joinedload(Order.items))
+        .options(joinedload(Order.items), joinedload(Order.shipper))
         .filter(Order.store_id == target_store_id)
     )
     if status and status != "ALL":
@@ -284,11 +284,16 @@ def list_branch_orders(
             "shipping_priority": o.shipping_priority or "NORMAL",
             "total_amount": o.total_amount,
             "discount_amount": o.discount_amount,
+            "shipping_fee": int(o.shipping_fee or 0),
             "final_amount": o.final_amount,
             "voucher_code": o.voucher_code,
+            "carrier_name": o.carrier_name,
+            "shipper_id": o.shipper_id,
+            "shipper_name": o.shipper.full_name if o.shipper else None,
             "notes": o.notes,
             "cancelled_at": o.cancelled_at.strftime("%d/%m/%Y %H:%M") if o.cancelled_at else None,
             "cancel_reason": o.cancel_reason,
+            "return_reason": o.return_reason,
             "created_at": o.created_at.strftime("%d/%m/%Y %H:%M"),
             "items": [
                 {

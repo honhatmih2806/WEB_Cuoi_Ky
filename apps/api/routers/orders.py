@@ -7,8 +7,8 @@ from sqlalchemy.orm import Session, joinedload
 from core.database import get_db
 from core.envelope import ApiResponse
 from core.exceptions import AppException
-from core.security import ADMIN_ROLES, ROLE_MANAGER, require_admin, require_user
-from models.entities import Order, OrderItem, Product, Store, StoreInventory, User
+from core.security import ADMIN_ROLES, ROLE_MANAGER, ROLE_SHIPPER, require_admin, require_user
+from models.entities import CartItem, Order, OrderItem, Product, Promotion, ShippingCarrier, Store, StoreInventory, User
 from schemas.dtos import CancelOrderRequest, CheckoutInput, OrderDTO, OrderItemDTO
 from services.email_service import send_order_confirmation
 
@@ -30,11 +30,18 @@ def format_order_dto(order: Order) -> OrderDTO:
         shipping_priority=order.shipping_priority or "NORMAL",
         total_amount=order.total_amount,
         discount_amount=order.discount_amount,
+        shipping_fee=int(order.shipping_fee or 0),
         final_amount=order.final_amount,
+        app_commission_amount=int(order.app_commission_amount or 0),
         voucher_code=order.voucher_code,
+        carrier_id=order.carrier_id,
+        carrier_name=order.carrier_name,
+        shipper_id=order.shipper_id,
+        shipper_name=order.shipper.full_name if getattr(order, "shipper", None) else None,
         notes=order.notes,
         cancelled_at=order.cancelled_at.strftime("%d/%m/%Y %H:%M") if order.cancelled_at else None,
         cancel_reason=order.cancel_reason,
+        return_reason=order.return_reason,
         created_at=order.created_at.strftime("%d/%m/%Y %H:%M"),
         items=[
             OrderItemDTO(
@@ -53,14 +60,33 @@ def format_order_dto(order: Order) -> OrderDTO:
     )
 
 
-def _compute_voucher_discount(code: str, total_amount: int) -> tuple[int, Optional[str]]:
+def _compute_voucher_discount(
+    db: Session, code: str, total_amount: int, shipping_fee: int
+) -> tuple[int, Optional[str], float]:
     clean = (code or "").strip().upper()
     if not clean:
-        return 0, None
+        return 0, None, 5.0
+    promo = db.query(Promotion).filter(Promotion.code == clean, Promotion.is_active == True).first()
+    if promo:
+        if total_amount < int(promo.min_order_amount or 0):
+            raise AppException(
+                code="ERR_VOC_002",
+                message=f"Mã {clean} áp dụng cho đơn hàng từ {int(promo.min_order_amount):,}đ trở lên",
+                status_code=400,
+            )
+        if promo.discount_type == "SHIPPING_PERCENT":
+            raw = int(round(shipping_fee * (promo.discount_value / 100.0)))
+            disc = min(raw, int(promo.max_discount or shipping_fee), shipping_fee)
+        elif promo.discount_type == "FIXED_AMOUNT":
+            disc = min(int(promo.discount_value), int(promo.max_discount or total_amount), total_amount)
+        else:
+            raw = int(round(total_amount * (promo.discount_value / 100.0)))
+            disc = min(raw, int(promo.max_discount or total_amount))
+        return disc, clean, float(promo.app_commission_rate or 5.0)
     if clean in ("UTEVIP", "TITANVIP"):
-        return min(int(round(total_amount * 0.05)), 2_000_000), clean
+        return min(int(round(total_amount * 0.05)), 2_000_000), clean, 5.0
     if clean in ("LUXURY", "SYNERGY"):
-        return min(int(round(total_amount * 0.10)), 5_000_000), clean
+        return min(int(round(total_amount * 0.10)), 5_000_000), clean, 5.0
     if clean == "UTETECHSTORE":
         if total_amount < 20_000_000:
             raise AppException(
@@ -68,8 +94,8 @@ def _compute_voucher_discount(code: str, total_amount: int) -> tuple[int, Option
                 message="Mã UTETECHSTORE áp dụng cho đơn hàng từ 20.000.000đ trở lên",
                 status_code=400,
             )
-        return 1_000_000, clean
-    raise AppException(code="ERR_VOC_001", message="Mã voucher không hợp lệ", status_code=400)
+        return 1_000_000, clean, 5.0
+    raise AppException(code="ERR_VOC_001", message="Mã voucher không hợp lệ hoặc đã hết hạn", status_code=400)
 
 
 @router.post("/checkout", response_model=ApiResponse[OrderDTO], status_code=201)
@@ -144,13 +170,23 @@ def checkout(payload: CheckoutInput, db: Session = Depends(get_db), user: User =
         total_amount += subtotal
         inv.stock -= qty
         inv.updated_at = datetime.utcnow()
+        product.sold_count = int(product.sold_count or 0) + qty
         order_items.append((product, qty, subtotal))
 
-    discount, voucher = _compute_voucher_discount(payload.voucher_code or "", total_amount)
     otp = f"{random.randint(0, 999999):06d}"
     priority = (payload.shipping_priority or "NORMAL").upper()
     if priority not in {"NORMAL", "EXPRESS"}:
         priority = "NORMAL"
+
+    carrier = (
+        db.query(ShippingCarrier).filter(ShippingCarrier.id == payload.carrier_id, ShippingCarrier.is_active == True).first()
+        if payload.carrier_id
+        else db.query(ShippingCarrier).filter(ShippingCarrier.is_active == True).order_by(ShippingCarrier.base_fee.asc()).first()
+    )
+    shipping_fee = (int(carrier.express_fee) if priority == "EXPRESS" else int(carrier.base_fee)) if carrier else 0
+    discount, voucher, commission_rate = _compute_voucher_discount(db, payload.voucher_code or "", total_amount, shipping_fee)
+    final_amount = max(0, total_amount + shipping_fee - discount)
+    app_commission = int(round(total_amount * (commission_rate / 100.0)))
 
     order = Order(
         order_code=f"ORD-2026-{random.randint(10000, 99999)}",
@@ -165,8 +201,12 @@ def checkout(payload: CheckoutInput, db: Session = Depends(get_db), user: User =
         shipping_priority=priority,
         total_amount=total_amount,
         discount_amount=discount,
-        final_amount=max(0, total_amount - discount),
+        shipping_fee=shipping_fee,
+        final_amount=final_amount,
+        app_commission_amount=app_commission,
         voucher_code=voucher,
+        carrier_id=carrier.id if carrier else None,
+        carrier_name=carrier.name if carrier else None,
         notes=payload.notes,
         order_otp=otp,
         created_at=datetime.utcnow(),
@@ -186,11 +226,14 @@ def checkout(payload: CheckoutInput, db: Session = Depends(get_db), user: User =
             )
         )
 
+    # Clear user's persistent DB cart after successful order
+    db.query(CartItem).filter(CartItem.user_id == user.id).delete()
+
     # Commit transaction BEFORE sending SMTP email so row locks are released immediately.
     db.commit()
     order = (
         db.query(Order)
-        .options(joinedload(Order.items), joinedload(Order.store))
+        .options(joinedload(Order.items).joinedload(OrderItem.product), joinedload(Order.store), joinedload(Order.shipper))
         .filter(Order.id == order.id)
         .first()
     )
@@ -207,7 +250,7 @@ def cancel_order(
 ):
     order = (
         db.query(Order)
-        .options(joinedload(Order.items), joinedload(Order.store))
+        .options(joinedload(Order.items).joinedload(OrderItem.product), joinedload(Order.store), joinedload(Order.shipper))
         .filter(Order.id == order_id)
         .with_for_update()
         .first()
@@ -253,11 +296,37 @@ def cancel_order(
     return ApiResponse.ok(data=format_order_dto(order))
 
 
+@router.post("/{order_id}/return-request", response_model=ApiResponse[OrderDTO])
+def request_return_order(
+    order_id: str,
+    payload: Optional[CancelOrderRequest] = None,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_user),
+):
+    order = (
+        db.query(Order)
+        .options(joinedload(Order.items).joinedload(OrderItem.product), joinedload(Order.store), joinedload(Order.shipper))
+        .filter(Order.id == order_id)
+        .first()
+    )
+    if not order:
+        raise AppException(code="ERR_ORD_001", message="Không tìm thấy đơn hàng", status_code=404)
+    if order.user_id != user.id and user.role not in ADMIN_ROLES:
+        raise AppException(code="ERR_AUTH_003", message="Bạn không có quyền gửi yêu cầu hoàn trả đơn này", status_code=403)
+    if order.order_status != "DELIVERED":
+        raise AppException(code="ERR_ORD_RET", message="Chỉ có thể yêu cầu Trả hàng - Hoàn tiền với đơn đã giao thành công", status_code=400)
+    order.order_status = "RETURN_REQUESTED"
+    order.return_reason = (payload.reason.strip() if payload and payload.reason else None) or "Khách hàng yêu cầu trả hàng - hoàn tiền"
+    db.commit()
+    db.refresh(order)
+    return ApiResponse.ok(data=format_order_dto(order))
+
+
 @router.get("/my-orders", response_model=ApiResponse[List[OrderDTO]])
 def my_orders(db: Session = Depends(get_db), user: User = Depends(require_user)):
     rows = (
         db.query(Order)
-        .options(joinedload(Order.items).joinedload(OrderItem.product), joinedload(Order.store))
+        .options(joinedload(Order.items).joinedload(OrderItem.product), joinedload(Order.store), joinedload(Order.shipper))
         .filter(Order.user_id == user.id)
         .order_by(Order.created_at.desc())
         .all()
@@ -273,7 +342,7 @@ def track_order(
 ):
     order = (
         db.query(Order)
-        .options(joinedload(Order.items).joinedload(OrderItem.product), joinedload(Order.store))
+        .options(joinedload(Order.items).joinedload(OrderItem.product), joinedload(Order.store), joinedload(Order.shipper))
         .filter(Order.order_code == order_code.strip().upper())
         .first()
     )
@@ -289,6 +358,8 @@ def track_order(
         allowed = True
     elif user.role == ROLE_MANAGER:
         allowed = is_owner or (bool(user.store_id) and order.store_id == user.store_id)
+    elif user.role == ROLE_SHIPPER:
+        allowed = is_owner or order.shipper_id == user.id
     else:
         allowed = is_owner
 
@@ -310,7 +381,7 @@ def track_order(
 def list_orders(limit: int = 10, db: Session = Depends(get_db), _: User = Depends(require_admin)):
     rows = (
         db.query(Order)
-        .options(joinedload(Order.items).joinedload(OrderItem.product), joinedload(Order.store))
+        .options(joinedload(Order.items).joinedload(OrderItem.product), joinedload(Order.store), joinedload(Order.shipper))
         .order_by(Order.created_at.desc())
         .limit(limit)
         .all()
