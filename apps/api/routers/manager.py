@@ -7,10 +7,39 @@ from sqlalchemy.orm import Session, joinedload
 from core.database import get_db
 from core.envelope import ApiResponse
 from core.exceptions import AppException
-from core.security import require_manager
+from core.security import ADMIN_ROLES, require_manager
 from models.entities import Product, RestockRequest, Store, StoreInventory, User, Order
 
 router = APIRouter(prefix="/manager", tags=["Manager"])
+
+
+def _resolve_target_store_id(db: Session, user: User, requested_store_id: Optional[str]) -> str:
+    """Resolve the active branch for Manager APIs.
+    - ADMIN / SUPERADMIN can manage any branch by passing ?store_id=<id>.
+    - MANAGER is strictly isolated to their own assigned user.store_id (403 on mismatch).
+    """
+    if user.role in ADMIN_ROLES:
+        target_id = (requested_store_id or "").strip() or user.store_id
+        if not target_id:
+            raise AppException(
+                code="ERR_STORE_002",
+                message="Admin vui lòng chọn cửa hàng/chi nhánh cần quản lý",
+                status_code=400,
+            )
+        store = db.query(Store).filter(Store.id == target_id).first()
+        if not store:
+            raise AppException(code="ERR_STORE_001", message="Không tìm thấy chi nhánh/cửa hàng", status_code=404)
+        return store.id
+
+    if not user.store_id:
+        raise AppException(code="ERR_STORE_002", message="Manager chưa được gán chi nhánh", status_code=400)
+    if requested_store_id and requested_store_id.strip() != user.store_id:
+        raise AppException(
+            code="ERR_AUTH_003",
+            message="Manager chỉ được phép thao tác trên chi nhánh được phân công",
+            status_code=403,
+        )
+    return user.store_id
 
 class InventoryUpdate(BaseModel):
     stock: Optional[int] = Field(None, ge=0)
@@ -27,14 +56,14 @@ class ManagerOrderStatusUpdate(BaseModel):
 def inventory(
     status: Optional[str] = None,
     query: Optional[str] = None,
+    store_id: Optional[str] = None,
     page: int = Query(1, ge=1),
     page_size: int = Query(50, ge=1, le=200),
     db: Session = Depends(get_db),
     user: User = Depends(require_manager),
 ):
-    if not user.store_id and user.role == "MANAGER":
-        raise AppException(code="ERR_STORE_002", message="Manager chưa được gán chi nhánh", status_code=400)
-    store = db.query(Store).filter(Store.id == user.store_id).first() if user.store_id else None
+    target_store_id = _resolve_target_store_id(db, user, store_id)
+    store = db.query(Store).filter(Store.id == target_store_id).first()
     q = (
         db.query(
             StoreInventory.product_id,
@@ -45,7 +74,7 @@ def inventory(
             Product.price,
         )
         .join(Product, StoreInventory.product_id == Product.id)
-        .filter(StoreInventory.store_id == user.store_id)
+        .filter(StoreInventory.store_id == target_store_id)
     )
     if status:
         q = q.filter(StoreInventory.business_status == status)
@@ -72,14 +101,22 @@ def inventory(
             "total": total,
             "page": page,
             "page_size": page_size,
+            "store_id": store.id if store else target_store_id,
             "store_code": store.code if store else None,
             "store_name": store.name if store else None,
         },
     )
 
 @router.patch("/inventory/{product_id}")
-def update_inventory(product_id: str, payload: InventoryUpdate, db: Session = Depends(get_db), user: User = Depends(require_manager)):
-    inv = db.query(StoreInventory).filter(StoreInventory.store_id == user.store_id, StoreInventory.product_id == product_id).first()
+def update_inventory(
+    product_id: str,
+    payload: InventoryUpdate,
+    store_id: Optional[str] = None,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_manager),
+):
+    target_store_id = _resolve_target_store_id(db, user, store_id)
+    inv = db.query(StoreInventory).filter(StoreInventory.store_id == target_store_id, StoreInventory.product_id == product_id).first()
     if not inv: raise AppException(code="ERR_STOCK_001", message="Sản phẩm chưa có tại chi nhánh", status_code=404)
     if payload.stock is not None: inv.stock = payload.stock
     if payload.business_status is not None:
@@ -90,11 +127,16 @@ def update_inventory(product_id: str, payload: InventoryUpdate, db: Session = De
     return ApiResponse.ok(data={"product_id": product_id, "stock": inv.stock, "business_status": inv.business_status})
 
 @router.get("/restock-requests")
-def list_restock(db: Session = Depends(get_db), user: User = Depends(require_manager)):
+def list_restock(
+    store_id: Optional[str] = None,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_manager),
+):
+    target_store_id = _resolve_target_store_id(db, user, store_id)
     rows = (
         db.query(RestockRequest, Product.sku, Product.title)
         .outerjoin(Product, RestockRequest.product_id == Product.id)
-        .filter(RestockRequest.store_id == user.store_id)
+        .filter(RestockRequest.store_id == target_store_id)
         .order_by(RestockRequest.created_at.desc())
         .all()
     )
@@ -115,11 +157,14 @@ def list_restock(db: Session = Depends(get_db), user: User = Depends(require_man
     )
 
 @router.get("/customers")
-def customers(db: Session = Depends(get_db), user: User = Depends(require_manager)):
-    """Temporary customer workspace for the Manager's assigned branch."""
-    if not user.store_id:
-        raise AppException(code="ERR_STORE_002", message="Manager chưa được gán chi nhánh", status_code=400)
-    orders = db.query(Order).filter(Order.store_id == user.store_id).order_by(Order.created_at.desc()).all()
+def customers(
+    store_id: Optional[str] = None,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_manager),
+):
+    """Temporary customer workspace for the selected branch."""
+    target_store_id = _resolve_target_store_id(db, user, store_id)
+    orders = db.query(Order).filter(Order.store_id == target_store_id).order_by(Order.created_at.desc()).all()
     by_user = {}
     for order in orders:
         key = order.user_id or order.customer_email.lower()
@@ -137,7 +182,7 @@ def customers(db: Session = Depends(get_db), user: User = Depends(require_manage
         row["order_count"] += 1
         if order.order_status != "CANCELLED":
             row["total_spent"] += order.final_amount
-    registered = db.query(User).filter(User.store_id == user.store_id, User.role == "USER").all()
+    registered = db.query(User).filter(User.store_id == target_store_id, User.role == "USER").all()
     for customer in registered:
         row = by_user.setdefault(customer.id, {
             "user_id": customer.id,
@@ -154,9 +199,15 @@ def customers(db: Session = Depends(get_db), user: User = Depends(require_manage
     return ApiResponse.ok(data=list(by_user.values()))
 
 @router.post("/restock-requests", status_code=201)
-def create_restock(payload: RestockInput, db: Session = Depends(get_db), user: User = Depends(require_manager)):
+def create_restock(
+    payload: RestockInput,
+    store_id: Optional[str] = None,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_manager),
+):
+    target_store_id = _resolve_target_store_id(db, user, store_id)
     if not db.query(Product).filter(Product.id == payload.product_id).first(): raise AppException(code="ERR_PROD_001", message="Không tìm thấy sản phẩm", status_code=404)
-    row = RestockRequest(store_id=user.store_id, manager_id=user.id, product_id=payload.product_id, requested_qty=payload.requested_qty, note=payload.note)
+    row = RestockRequest(store_id=target_store_id, manager_id=user.id, product_id=payload.product_id, requested_qty=payload.requested_qty, note=payload.note)
     db.add(row); db.commit(); db.refresh(row)
     return ApiResponse.ok(data={"id": row.id, "status": row.status})
 
@@ -166,14 +217,14 @@ def list_branch_orders(
     status: Optional[str] = None,
     priority: Optional[str] = None,
     query: Optional[str] = None,
+    store_id: Optional[str] = None,
     db: Session = Depends(get_db),
     user: User = Depends(require_manager),
 ):
-    if not user.store_id:
-        raise AppException(code="ERR_STORE_002", message="Manager chưa được gán chi nhánh", status_code=400)
+    target_store_id = _resolve_target_store_id(db, user, store_id)
 
     # Summary stats across all orders belonging strictly to this branch
-    all_branch_orders = db.query(Order).filter(Order.store_id == user.store_id).all()
+    all_branch_orders = db.query(Order).filter(Order.store_id == target_store_id).all()
     pending_count = sum(1 for o in all_branch_orders if o.order_status == "PENDING")
     express_pending_count = sum(
         1 for o in all_branch_orders if o.order_status == "PENDING" and (o.shipping_priority or "NORMAL") == "EXPRESS"
@@ -187,7 +238,7 @@ def list_branch_orders(
     q = (
         db.query(Order)
         .options(joinedload(Order.items))
-        .filter(Order.store_id == user.store_id)
+        .filter(Order.store_id == target_store_id)
     )
     if status and status != "ALL":
         q = q.filter(Order.order_status == status)
@@ -264,17 +315,17 @@ def list_branch_orders(
 def update_branch_order_status(
     order_id: str,
     payload: ManagerOrderStatusUpdate,
+    store_id: Optional[str] = None,
     db: Session = Depends(get_db),
     user: User = Depends(require_manager),
 ):
-    if not user.store_id:
-        raise AppException(code="ERR_STORE_002", message="Manager chưa được gán chi nhánh", status_code=400)
+    target_store_id = _resolve_target_store_id(db, user, store_id)
 
     # Enforce strict store isolation + row-level lock to avoid double restock
     order = (
         db.query(Order)
         .options(joinedload(Order.items))
-        .filter(Order.id == order_id, Order.store_id == user.store_id)
+        .filter(Order.id == order_id, Order.store_id == target_store_id)
         .with_for_update()
         .first()
     )

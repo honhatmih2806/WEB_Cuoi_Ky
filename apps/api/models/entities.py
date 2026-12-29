@@ -36,6 +36,8 @@ class Store(Base):
     name = Column(String(150), nullable=False)
     address = Column(Text, nullable=False, default="")
     phone = Column(String(30), nullable=True)
+    latitude = Column(Float, nullable=True)
+    longitude = Column(Float, nullable=True)
     is_active = Column(Boolean, nullable=False, default=True)
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
     users = relationship("User", back_populates="store", foreign_keys="User.store_id")

@@ -2,13 +2,15 @@ import random
 from datetime import datetime
 from typing import List, Optional
 from fastapi import APIRouter, Depends, BackgroundTasks
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session, joinedload
 from core.database import get_db
 from core.envelope import ApiResponse
 from core.exceptions import AppException
 from core.security import ADMIN_ROLES, get_password_hash, require_admin
+from core.geo import generate_unique_store_code, infer_store_coords, resolve_location_coords
+from core.validators import validate_vietnamese_address, validate_vietnamese_phone
 from models.entities import Store, Order, ImportBatch, ImportItem, RestockRequest, StoreInventory, User, Product
 from services.import_service import run_import
 
@@ -16,12 +18,26 @@ router = APIRouter(prefix="/admin", tags=["Admin Chain"])
 
 
 class StoreInput(BaseModel):
-    code: str = Field(..., min_length=2)
+    code: Optional[str] = None
     name: str = Field(..., min_length=2)
-    address: str = ""
+    address: str
+    province_name: Optional[str] = None
+    district_name: Optional[str] = None
     phone: Optional[str] = None
     is_active: bool = True
     manager_id: Optional[str] = None
+
+    @field_validator("address")
+    @classmethod
+    def check_store_address(cls, v: str) -> str:
+        return validate_vietnamese_address(v)
+
+    @field_validator("phone")
+    @classmethod
+    def check_store_phone(cls, v: Optional[str]) -> Optional[str]:
+        if v is None or not v.strip():
+            return None
+        return validate_vietnamese_phone(v)
 
 
 class StoreUpdateInput(BaseModel):
@@ -263,14 +279,25 @@ def stores(db: Session = Depends(get_db), _: User = Depends(require_admin)):
 
 @router.post("/stores", status_code=201)
 def create_store(payload: StoreInput, db: Session = Depends(get_db), _: User = Depends(require_admin)):
-    code = payload.code.strip().upper()
-    if db.query(Store).filter(Store.code == code).first():
-        raise AppException(code="ERR_STORE_DUP", message=f"Mã chi nhánh '{code}' đã tồn tại", status_code=409)
+    existing_codes = {row[0] for row in db.query(Store.code).all() if row[0]}
+    raw_code = (payload.code or "").strip().upper()
+    if raw_code:
+        if raw_code in {c.upper() for c in existing_codes}:
+            raise AppException(code="ERR_STORE_DUP", message=f"Mã chi nhánh '{raw_code}' đã tồn tại", status_code=409)
+        code = raw_code
+    else:
+        code = generate_unique_store_code(existing_codes, payload.province_name, payload.district_name)
+
+    coords = resolve_location_coords(payload.province_name, payload.district_name) or infer_store_coords(
+        code, payload.name, payload.address
+    )
     row = Store(
         code=code,
         name=payload.name.strip(),
         address=payload.address.strip(),
         phone=payload.phone.strip() if payload.phone else None,
+        latitude=coords[0] if coords else None,
+        longitude=coords[1] if coords else None,
         is_active=payload.is_active,
     )
     db.add(row)
@@ -284,7 +311,16 @@ def create_store(payload: StoreInput, db: Session = Depends(get_db), _: User = D
 
     db.commit()
     db.refresh(row)
-    return ApiResponse.ok(data={"id": row.id, "code": row.code, "name": row.name})
+    return ApiResponse.ok(
+        data={
+            "id": row.id,
+            "code": row.code,
+            "name": row.name,
+            "address": row.address,
+            "latitude": row.latitude,
+            "longitude": row.longitude,
+        }
+    )
 
 
 @router.patch("/stores/{store_id}")

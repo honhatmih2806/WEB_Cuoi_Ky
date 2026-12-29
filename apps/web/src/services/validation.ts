@@ -96,3 +96,123 @@ export function validateStreetAddress(raw: string): { valid: boolean; error?: st
 
   return { valid: true };
 }
+
+const PROVINCE_SHORT_CODES: Record<string, string> = {
+  'ho chi minh': 'HCM',
+  'ha noi': 'HN',
+  'da nang': 'DN',
+  'hai phong': 'HP',
+  'can tho': 'CT',
+  'an giang': 'AG',
+  'ba ria vung tau': 'VT',
+  'bac giang': 'BG',
+  'bac kan': 'BK',
+  'bac lieu': 'BL',
+  'bac ninh': 'BN',
+  'ben tre': 'BT',
+  'binh dinh': 'BDI',
+  'binh duong': 'BD',
+  'binh phuoc': 'BP',
+  'binh thuan': 'BTH',
+  'ca mau': 'CM',
+  'cao bang': 'CB',
+  'dak lak': 'DLK',
+  'dak nong': 'DNO',
+  'dien bien': 'DB',
+  'dong nai': 'DNI',
+  'dong thap': 'DT',
+  'gia lai': 'GL',
+  'ha giang': 'HG',
+  'ha nam': 'HNA',
+  'ha tinh': 'HT',
+  'hai duong': 'HD',
+  'hau giang': 'HGI',
+  'hoa binh': 'HB',
+  'hung yen': 'HY',
+  'khanh hoa': 'KH',
+  'kien giang': 'KG',
+  'kon tum': 'KT',
+  'lai chau': 'LC',
+  'lam dong': 'LD',
+  'lang son': 'LS',
+  'lao cai': 'LCA',
+  'long an': 'LA',
+  'nam dinh': 'ND',
+  'nghe an': 'NA',
+  'ninh binh': 'NB',
+  'ninh thuan': 'NT',
+  'phu tho': 'PT',
+  'phu yen': 'PY',
+  'quang binh': 'QB',
+  'quang nam': 'QNA',
+  'quang ngai': 'QNG',
+  'quang ninh': 'QNI',
+  'quang tri': 'QT',
+  'soc trang': 'ST',
+  'son la': 'SL',
+  'tay ninh': 'TN',
+  'thai binh': 'TB',
+  'thai nguyen': 'TNG',
+  'thanh hoa': 'TH',
+  'thua thien hue': 'HUE',
+  'tien giang': 'TG',
+  'tra vinh': 'TV',
+  'tuyen quang': 'TQ',
+  'vinh long': 'VL',
+  'vinh phuc': 'VP',
+  'yen bai': 'YB',
+};
+
+function cleanAdminUnitName(raw?: string): string {
+  if (!raw) return '';
+  let s = stripVietnameseAccents(raw)
+    .replace(/[^a-z0-9\s]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const prefixes = ['thanh pho ', 'tp ', 'tinh ', 'quan ', 'huyen ', 'thi xa ', 'tx '];
+  for (const pref of prefixes) {
+    if (s.startsWith(pref)) {
+      s = s.slice(pref.length).trim();
+    }
+  }
+  return s;
+}
+
+export function generatePreviewStoreCode(
+  provinceName: string,
+  districtName: string,
+  existingCodes: string[]
+): string {
+  const provClean = cleanAdminUnitName(provinceName);
+  if (!provClean) return '';
+
+  let provCode = PROVINCE_SHORT_CODES[provClean];
+  if (!provCode) {
+    const parts = provClean.split(/\s+/).filter(Boolean);
+    provCode = parts.slice(0, 3).map((w) => w[0]).join('').toUpperCase() || 'VN';
+  }
+
+  const distClean = cleanAdminUnitName(districtName);
+  let distCode = '';
+  if (distClean) {
+    if (/^\d+$/.test(distClean)) {
+      distCode = `Q${distClean}`;
+    } else {
+      const dParts = distClean.split(/\s+/).filter(Boolean);
+      distCode =
+        dParts.length === 1
+          ? dParts[0].slice(0, 3).toUpperCase()
+          : dParts.slice(0, 4).map((w) => w[0]).join('').toUpperCase();
+    }
+  }
+
+  const prefix = distCode ? `CN-${provCode}-${distCode}` : `CN-${provCode}`;
+  const existingSet = new Set(existingCodes.map((c) => (c || '').trim().toUpperCase()));
+  let seq = 1;
+  while (seq < 100) {
+    const candidate = `${prefix}-${String(seq).padStart(2, '0')}`;
+    if (!existingSet.has(candidate)) return candidate;
+    seq += 1;
+  }
+  return `${prefix}-${seq}`;
+}

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, Check, CheckCircle2, ChevronDown, MapPin, X } from 'lucide-react';
+import { AlertTriangle, Check, CheckCircle2, ChevronDown, MapPin, Navigation, X } from 'lucide-react';
 import { CartItem, Order, StoreInfo } from '../types';
 import { formatCurrency } from './ProductCard';
 import {
@@ -73,6 +73,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const [availability, setAvailability] = useState<StoreAvailabilityResponse | null>(null);
   const [checkingAvailability, setCheckingAvailability] = useState(false);
   const [isStoreDropdownOpen, setIsStoreDropdownOpen] = useState(false);
+  const [userManualStoreOverride, setUserManualStoreOverride] = useState(false);
   const storeDropdownRef = useRef<HTMLDivElement | null>(null);
   const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
@@ -82,29 +83,58 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     [items]
   );
 
-  const refreshAvailability = useCallback(async () => {
-    if (items.length === 0) {
-      setAvailability(null);
-      return null;
-    }
-    setCheckingAvailability(true);
-    const res = await checkStoreAvailability(
-      items.map((i) => ({ product_id: i.product.id, quantity: i.quantity }))
-    );
-    setCheckingAvailability(false);
-    setAvailability(res);
-    if (res && res.stores.length > 0) {
-      const currentOk = res.stores.find((s) => s.id === selectedStoreId && s.can_fulfill);
-      if (!currentOk) {
-        const firstAvailable = res.stores.find((s) => s.can_fulfill);
-        if (firstAvailable) {
-          onSelectStore(firstAvailable.id);
+  const selectedProvinceName = useMemo(
+    () => provinces.find((p) => String(p.code) === selectedProvinceCode)?.name || '',
+    [provinces, selectedProvinceCode]
+  );
+  const selectedDistrictName = useMemo(
+    () => districts.find((d) => String(d.code) === selectedDistrictCode)?.name || '',
+    [districts, selectedDistrictCode]
+  );
+  const selectedWardName = useMemo(
+    () => wards.find((w) => String(w.code) === selectedWardCode)?.name || '',
+    [wards, selectedWardCode]
+  );
+
+  const formatDistanceKm = (km?: number | null) => {
+    if (km === null || km === undefined) return '';
+    if (km < 1) return '< 1 km';
+    if (km >= 100) return `~${Math.round(km).toLocaleString('vi-VN')} km`;
+    return `~${km.toFixed(1)} km`;
+  };
+
+  const refreshAvailability = useCallback(
+    async (forceRecommended = false) => {
+      if (items.length === 0) {
+        setAvailability(null);
+        return null;
+      }
+      setCheckingAvailability(true);
+      const res = await checkStoreAvailability(
+        items.map((i) => ({ product_id: i.product.id, quantity: i.quantity })),
+        selectedProvinceName
+          ? { province_name: selectedProvinceName, district_name: selectedDistrictName || undefined }
+          : undefined
+      );
+      setCheckingAvailability(false);
+      setAvailability(res);
+      if (res && res.stores.length > 0) {
+        const currentOk = res.stores.find((s) => s.id === selectedStoreId && s.can_fulfill);
+        const recId = res.recommended_store_id;
+        if (forceRecommended && recId) {
+          onSelectStore(recId);
+        } else if (!currentOk) {
+          const fallback = (recId && res.stores.find((s) => s.id === recId)) || res.stores.find((s) => s.can_fulfill);
+          if (fallback) {
+            onSelectStore(fallback.id);
+          }
         }
       }
-    }
-    return res;
+      return res;
+    },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [itemsSignature, selectedStoreId]);
+    [itemsSignature, selectedStoreId, selectedProvinceName, selectedDistrictName]
+  );
 
   // Reset receipt & errors on open/close and auto-fill from the signed-in account (no hardcoded dummy info).
   useEffect(() => {
@@ -114,6 +144,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
       setAvailability(null);
       setCheckingAvailability(false);
       setIsStoreDropdownOpen(false);
+      setUserManualStoreOverride(false);
       setCopiedCode(false);
       setLoading(false);
       return;
@@ -123,6 +154,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     setErrorMsg('');
     setFieldErrors({});
     setIsStoreDropdownOpen(false);
+    setUserManualStoreOverride(false);
 
     if (provinces.length === 0) {
       fetchProvinces().then((list) => setProvinces(list));
@@ -193,21 +225,32 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     };
   }, [selectedDistrictCode]);
 
-  // Check per-branch real-time inventory availability whenever modal opens or cart items change
+  // Check per-branch real-time inventory availability & nearest store routing whenever modal opens, cart changes, or customer picks Province/District
   useEffect(() => {
     if (!isOpen || confirmedOrder) return;
     let active = true;
     setCheckingAvailability(true);
-    checkStoreAvailability(items.map((i) => ({ product_id: i.product.id, quantity: i.quantity }))).then((res) => {
+    checkStoreAvailability(
+      items.map((i) => ({ product_id: i.product.id, quantity: i.quantity })),
+      selectedProvinceName
+        ? { province_name: selectedProvinceName, district_name: selectedDistrictName || undefined }
+        : undefined
+    ).then((res) => {
       if (!active) return;
       setCheckingAvailability(false);
       setAvailability(res);
       if (res && res.stores.length > 0) {
         const currentOk = res.stores.find((s) => s.id === selectedStoreId && s.can_fulfill);
-        if (!currentOk) {
-          const firstAvailable = res.stores.find((s) => s.can_fulfill);
-          if (firstAvailable) {
-            onSelectStore(firstAvailable.id);
+        const recId = res.recommended_store_id;
+        // Auto-select nearest eligible store when location is matched (unless user manually picked another eligible branch)
+        if (res.location_matched && recId && !userManualStoreOverride) {
+          if (selectedStoreId !== recId) {
+            onSelectStore(recId);
+          }
+        } else if (!currentOk) {
+          const fallback = (recId && res.stores.find((s) => s.id === recId)) || res.stores.find((s) => s.can_fulfill);
+          if (fallback) {
+            onSelectStore(fallback.id);
           }
         }
       }
@@ -216,7 +259,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, itemsSignature]);
+  }, [isOpen, itemsSignature, selectedProvinceName, selectedDistrictName]);
 
   // Close branch dropdown on outside click or Escape key
   useEffect(() => {
@@ -249,11 +292,16 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         phone: st.phone,
         can_fulfill: true,
         status_label: checkingAvailability ? 'Đang kiểm tra...' : 'Còn đủ hàng',
+        distance_km: null as number | null,
+        is_recommended: false,
         shortages: [],
       }));
 
   const anyStoreAvailable = availability ? availability.any_store_available : storeOptions.length > 0;
   const globallyUnavailable = availability?.globally_unavailable_products || [];
+  const recommendedStoreObj = availability?.recommended_store_id
+    ? storeOptions.find((s) => s.id === availability.recommended_store_id)
+    : undefined;
   const selectedStoreObj = storeOptions.find((s) => s.id === selectedStoreId);
   const selectedStoreCanFulfill = Boolean(selectedStoreObj && selectedStoreObj.can_fulfill);
   const canCheckout =
@@ -264,9 +312,6 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const discount = voucherCalc.valid ? voucherCalc.discount : 0;
   const finalTotal = Math.max(0, subtotal - discount);
 
-  const selectedProvinceName = provinces.find((p) => String(p.code) === selectedProvinceCode)?.name || '';
-  const selectedDistrictName = districts.find((d) => String(d.code) === selectedDistrictCode)?.name || '';
-  const selectedWardName = wards.find((w) => String(w.code) === selectedWardCode)?.name || '';
   const fullShippingAddress = [
     formData.streetDetail.trim(),
     selectedWardName,
@@ -503,145 +548,10 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 </div>
               )}
 
-              {/* Branch Dropdown — compact dropdown where only eligible stores can be picked and depleted stores are dimmed & disabled */}
-              {storeOptions.length > 0 && (
-                <div className="space-y-1.5" ref={storeDropdownRef}>
-                  <div className="flex items-center justify-between gap-2">
-                    <label className="text-[11px] font-bold text-brand-dark uppercase tracking-wider flex items-center gap-1.5">
-                      <MapPin className="w-3.5 h-3.5 text-brand-navy" />
-                      Chi Nhánh Xuất Kho &amp; Giao Hàng *
-                    </label>
-                    <span className="text-[11px] text-brand-slate">
-                      {checkingAvailability
-                        ? 'Đang kiểm tra tồn kho...'
-                        : `${storeOptions.filter((s) => s.can_fulfill).length}/${storeOptions.length} chi nhánh đủ hàng`}
-                    </span>
-                  </div>
-
-                  <div className="relative">
-                    <button
-                      type="button"
-                      aria-haspopup="listbox"
-                      aria-expanded={isStoreDropdownOpen}
-                      aria-label="Chọn chi nhánh xuất kho"
-                      onClick={() => setIsStoreDropdownOpen((prev) => !prev)}
-                      className={`w-full px-3.5 py-2.5 rounded-lg border text-left transition flex items-center justify-between gap-3 ${
-                        !anyStoreAvailable
-                          ? 'bg-gray-100 border-brand-slate/25 text-brand-slate'
-                          : isStoreDropdownOpen
-                          ? 'bg-white border-brand-accent ring-1 ring-gray-950 text-brand-dark'
-                          : 'bg-brand-light border-brand-slate/25 hover:border-gray-500 text-brand-dark'
-                      }`}
-                    >
-                      <div className="min-w-0 flex-1 flex items-center gap-2">
-                        {selectedStoreCanFulfill && selectedStoreObj ? (
-                          <span className="text-xs font-semibold truncate">
-                            {selectedStoreObj.name}{' '}
-                            <span className="font-mono font-normal text-[11px] text-brand-slate">
-                              ({selectedStoreObj.code})
-                            </span>{' '}
-                            <span className="font-normal text-brand-slate">— {selectedStoreObj.address}</span>
-                          </span>
-                        ) : (
-                          <span className="text-xs font-medium text-brand-slate truncate">
-                            {checkingAvailability
-                              ? 'Đang kiểm tra tồn kho các chi nhánh...'
-                              : 'Không có chi nhánh nào đủ hàng (bấm để xem chi tiết tồn kho)'}
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="flex items-center gap-2 shrink-0">
-                        {selectedStoreCanFulfill && selectedStoreObj ? (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 inline-flex items-center gap-1">
-                            <CheckCircle2 className="w-3 h-3" />
-                            Còn đủ hàng
-                          </span>
-                        ) : !checkingAvailability && availability && !anyStoreAvailable ? (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-gray-200 border border-brand-slate/25 text-brand-slate">
-                            Hết hàng
-                          </span>
-                        ) : null}
-                        <ChevronDown
-                          className={`w-4 h-4 text-brand-slate transition-transform ${
-                            isStoreDropdownOpen ? 'rotate-180' : ''
-                          }`}
-                        />
-                      </div>
-                    </button>
-
-                    {isStoreDropdownOpen && (
-                      <div
-                        role="listbox"
-                        aria-label="Danh sách chi nhánh xuất kho"
-                        className="absolute left-0 right-0 top-full mt-1.5 z-30 bg-white border border-brand-slate/15 rounded-xl shadow-xl max-h-60 overflow-y-auto divide-y divide-brand-slate/10"
-                      >
-                        {storeOptions.map((st) => {
-                          const isDisabled = !st.can_fulfill;
-                          const isSelected = !isDisabled && selectedStoreId === st.id;
-                          return (
-                            <button
-                              key={st.id}
-                              type="button"
-                              role="option"
-                              aria-selected={isSelected}
-                              aria-disabled={isDisabled}
-                              disabled={isDisabled}
-                              onClick={() => {
-                                if (!isDisabled) {
-                                  onSelectStore(st.id);
-                                  setErrorMsg('');
-                                  setIsStoreDropdownOpen(false);
-                                }
-                              }}
-                              className={`w-full text-left px-3.5 py-2.5 transition flex items-center justify-between gap-3 ${
-                                isDisabled
-                                  ? 'bg-brand-light/90 text-gray-400 opacity-50 cursor-not-allowed select-none'
-                                  : isSelected
-                                  ? 'bg-gray-100/90 text-brand-dark cursor-pointer'
-                                  : 'bg-white hover:bg-brand-light text-brand-dark cursor-pointer'
-                              }`}
-                            >
-                              <div className="flex items-center gap-2.5 min-w-0">
-                                <span className="w-4 h-4 flex items-center justify-center shrink-0">
-                                  {isSelected && <Check className="w-4 h-4 text-brand-dark" />}
-                                </span>
-                                <div className="min-w-0">
-                                  <div
-                                    className={`text-xs font-semibold truncate ${
-                                      isDisabled ? 'line-through decoration-gray-400' : ''
-                                    }`}
-                                  >
-                                    {st.name}{' '}
-                                    <span className="font-mono font-normal text-[11px] opacity-80">({st.code})</span>
-                                  </div>
-                                  <div className="text-[11px] opacity-75 truncate">{st.address}</div>
-                                </div>
-                              </div>
-
-                              <span
-                                className={`shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-md border ${
-                                  isDisabled
-                                    ? 'bg-gray-200/80 border-brand-slate/25 text-brand-slate'
-                                    : 'bg-emerald-50 border-emerald-200 text-emerald-700 inline-flex items-center gap-1'
-                                }`}
-                              >
-                                {!isDisabled && <CheckCircle2 className="w-3 h-3" />}
-                                {st.status_label}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* Customer Info */}
+              {/* Customer Info & Delivery Address (placed BEFORE branch selector so nearest branch auto-recommends as customer picks Province/District) */}
               <div className="space-y-3">
                 <h3 className="text-xs font-bold text-brand-dark uppercase tracking-wider">
-                  Thông Tin Người Nhận Hàng
+                  Thông Tin Người Nhận &amp; Địa Chỉ Giao Hàng
                 </h3>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -711,7 +621,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 {/* Structured Real Vietnam Address */}
                 <div className="space-y-2.5">
                   <label className="text-[11px] font-semibold text-brand-navy block">
-                    Địa Chỉ Giao Hàng Có Thật *
+                    Địa Chỉ Giao Hàng Có Thật *{' '}
+                    <span className="font-normal text-brand-slate">(hệ thống tự gợi ý cửa hàng gần nhất theo khu vực)</span>
                   </label>
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -721,6 +632,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                       value={selectedProvinceCode}
                       onChange={(e) => {
                         setSelectedProvinceCode(e.target.value);
+                        setUserManualStoreOverride(false);
                         if (fieldErrors.address) setFieldErrors((prev) => ({ ...prev, address: undefined }));
                       }}
                       className="w-full px-2.5 py-2 bg-brand-light border border-brand-slate/25 rounded-lg text-xs text-brand-dark focus:bg-white focus:border-brand-dark focus:outline-none"
@@ -740,6 +652,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                       value={selectedDistrictCode}
                       onChange={(e) => {
                         setSelectedDistrictCode(e.target.value);
+                        setUserManualStoreOverride(false);
                         if (fieldErrors.address) setFieldErrors((prev) => ({ ...prev, address: undefined }));
                       }}
                       className="w-full px-2.5 py-2 bg-brand-light border border-brand-slate/25 rounded-lg text-xs text-brand-dark focus:bg-white focus:border-brand-dark focus:outline-none disabled:opacity-50"
@@ -821,6 +734,193 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   />
                 </div>
               </div>
+
+              {/* Branch Dropdown — auto-recommends nearest in-stock branch based on selected Province/District, while letting customer choose any eligible store */}
+              {storeOptions.length > 0 && (
+                <div className="space-y-1.5 pt-2 border-t border-gray-100" ref={storeDropdownRef}>
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-[11px] font-bold text-brand-dark uppercase tracking-wider flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5 text-brand-navy" />
+                      Chi Nhánh Xuất Kho &amp; Giao Hàng *
+                    </label>
+                    <span className="text-[11px] text-brand-slate">
+                      {checkingAvailability
+                        ? 'Đang tìm kho gần nhất & kiểm tra tồn...'
+                        : `${storeOptions.filter((s) => s.can_fulfill).length}/${storeOptions.length} chi nhánh đủ hàng`}
+                    </span>
+                  </div>
+
+                  <div className="relative">
+                    <button
+                      type="button"
+                      aria-haspopup="listbox"
+                      aria-expanded={isStoreDropdownOpen}
+                      aria-label="Chọn chi nhánh xuất kho"
+                      onClick={() => setIsStoreDropdownOpen((prev) => !prev)}
+                      className={`w-full px-3.5 py-2.5 rounded-lg border text-left transition flex items-center justify-between gap-3 ${
+                        !anyStoreAvailable
+                          ? 'bg-gray-100 border-brand-slate/25 text-brand-slate'
+                          : isStoreDropdownOpen
+                          ? 'bg-white border-brand-accent ring-1 ring-brand-accent text-brand-dark'
+                          : 'bg-brand-light border-brand-slate/25 hover:border-brand-accent text-brand-dark'
+                      }`}
+                    >
+                      <div className="min-w-0 flex-1 flex items-center gap-2">
+                        {selectedStoreCanFulfill && selectedStoreObj ? (
+                          <span className="text-xs font-semibold truncate">
+                            {selectedStoreObj.name}{' '}
+                            <span className="font-mono font-normal text-[11px] text-brand-slate">
+                              ({selectedStoreObj.code})
+                            </span>
+                            {selectedStoreObj.distance_km !== null && selectedStoreObj.distance_km !== undefined ? (
+                              <span className="font-semibold text-[11px] text-brand-accent ml-1.5">
+                                · {formatDistanceKm(selectedStoreObj.distance_km)}
+                              </span>
+                            ) : (
+                              <span className="font-normal text-brand-slate"> — {selectedStoreObj.address}</span>
+                            )}
+                          </span>
+                        ) : (
+                          <span className="text-xs font-medium text-brand-slate truncate">
+                            {checkingAvailability
+                              ? 'Đang kiểm tra tồn kho các chi nhánh...'
+                              : 'Không có chi nhánh nào đủ hàng (bấm để xem chi tiết tồn kho)'}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {selectedStoreCanFulfill && selectedStoreObj?.is_recommended && (
+                          <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-teal-50 border border-teal-200 text-teal-800">
+                            ★ Gần nhất
+                          </span>
+                        )}
+                        {selectedStoreCanFulfill && selectedStoreObj ? (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 inline-flex items-center gap-1">
+                            <CheckCircle2 className="w-3 h-3" />
+                            Còn đủ hàng
+                          </span>
+                        ) : !checkingAvailability && availability && !anyStoreAvailable ? (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-gray-200 border border-brand-slate/25 text-brand-slate">
+                            Hết hàng
+                          </span>
+                        ) : null}
+                        <ChevronDown
+                          className={`w-4 h-4 text-brand-slate transition-transform ${
+                            isStoreDropdownOpen ? 'rotate-180' : ''
+                          }`}
+                        />
+                      </div>
+                    </button>
+
+                    {isStoreDropdownOpen && (
+                      <div
+                        role="listbox"
+                        aria-label="Danh sách chi nhánh xuất kho"
+                        className="absolute left-0 right-0 top-full mt-1.5 z-30 bg-white border border-brand-slate/15 rounded-xl shadow-xl max-h-60 overflow-y-auto divide-y divide-brand-slate/10"
+                      >
+                        {storeOptions.map((st) => {
+                          const isDisabled = !st.can_fulfill;
+                          const isSelected = !isDisabled && selectedStoreId === st.id;
+                          return (
+                            <button
+                              key={st.id}
+                              type="button"
+                              role="option"
+                              aria-selected={isSelected}
+                              aria-disabled={isDisabled}
+                              disabled={isDisabled}
+                              onClick={() => {
+                                if (!isDisabled) {
+                                  onSelectStore(st.id);
+                                  setUserManualStoreOverride(st.id !== availability?.recommended_store_id);
+                                  setErrorMsg('');
+                                  setIsStoreDropdownOpen(false);
+                                }
+                              }}
+                              className={`w-full text-left px-3.5 py-2.5 transition flex items-center justify-between gap-3 ${
+                                isDisabled
+                                  ? 'bg-brand-light/90 text-gray-400 opacity-50 cursor-not-allowed select-none'
+                                  : isSelected
+                                  ? 'bg-gray-100/90 text-brand-dark cursor-pointer'
+                                  : 'bg-white hover:bg-brand-light text-brand-dark cursor-pointer'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <span className="w-4 h-4 flex items-center justify-center shrink-0">
+                                  {isSelected && <Check className="w-4 h-4 text-brand-dark" />}
+                                </span>
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <span
+                                      className={`text-xs font-semibold truncate ${
+                                        isDisabled ? 'line-through decoration-gray-400' : ''
+                                      }`}
+                                    >
+                                      {st.name}{' '}
+                                      <span className="font-mono font-normal text-[11px] opacity-80">({st.code})</span>
+                                    </span>
+                                    {st.is_recommended && !isDisabled && (
+                                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-teal-50 border border-teal-200 text-teal-800">
+                                        ★ Đề xuất gần nhất
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="text-[11px] opacity-75 truncate">
+                                    {st.address}
+                                    {st.distance_km !== null && st.distance_km !== undefined
+                                      ? ` · Cách vị trí nhận ${formatDistanceKm(st.distance_km)}`
+                                      : ''}
+                                  </div>
+                                </div>
+                              </div>
+
+                              <span
+                                className={`shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-md border ${
+                                  isDisabled
+                                    ? 'bg-gray-200/80 border-brand-slate/25 text-brand-slate'
+                                    : 'bg-emerald-50 border-emerald-200 text-emerald-700 inline-flex items-center gap-1'
+                                }`}
+                              >
+                                {!isDisabled && <CheckCircle2 className="w-3 h-3" />}
+                                {st.status_label}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Geo-routing explanation / fallback notice */}
+                  {availability?.location_matched && availability.routing_note && anyStoreAvailable && (
+                    <div
+                      className={`px-3 py-2 rounded-lg border text-[11px] flex flex-wrap items-center justify-between gap-2 ${
+                        availability.routing_note.includes('→')
+                          ? 'bg-amber-50 border-amber-200 text-amber-900'
+                          : 'bg-teal-50/70 border-teal-200 text-teal-900'
+                      }`}
+                    >
+                      <span className="flex items-start gap-1.5 flex-1">
+                        <Navigation className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                        <span>{availability.routing_note}</span>
+                      </span>
+                      {userManualStoreOverride && recommendedStoreObj && recommendedStoreObj.id !== selectedStoreId && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onSelectStore(recommendedStoreObj.id);
+                            setUserManualStoreOverride(false);
+                          }}
+                          className="px-2 py-0.5 rounded bg-white border border-teal-300 text-teal-900 font-semibold hover:bg-teal-100 shrink-0"
+                        >
+                          Chọn lại kho gần nhất
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Shipping Priority */}
               <div className="space-y-2.5 pt-2 border-t border-gray-100">

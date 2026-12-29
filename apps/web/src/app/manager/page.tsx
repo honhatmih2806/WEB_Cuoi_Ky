@@ -88,6 +88,8 @@ export default function ManagerPage() {
   const [token, setToken] = useState<string>('');
   const [authUser, setAuthUser] = useState<any>(null);
   const [forbiddenRole, setForbiddenRole] = useState<string>('');
+  const [managedStoreId, setManagedStoreId] = useState<string>('');
+  const [adminStores, setAdminStores] = useState<{ id: string; code: string; name: string; address: string; manager_name?: string | null }[]>([]);
   const [activeTab, setActiveTab] = useState<'orders' | 'inventory' | 'restocks' | 'customers'>('orders');
   const [rows, setRows] = useState<ManagerInventoryItem[]>([]);
   const [invPage, setInvPage] = useState<number>(1);
@@ -140,8 +142,17 @@ export default function ManagerPage() {
     }
   };
 
+  const isAdminMode = authUser?.role === 'ADMIN' || authUser?.role === 'SUPERADMIN';
+  const effectiveStoreId = isAdminMode ? managedStoreId : (authUser?.store_id || '');
+
   useEffect(() => {
     let active = true;
+    const urlStoreId =
+      typeof window !== 'undefined'
+        ? new URLSearchParams(window.location.search).get('store_id') || ''
+        : '';
+    if (urlStoreId) setManagedStoreId(urlStoreId);
+
     const stored = getStoredAuth();
     if (!stored) return;
     verifyStoredAuth().then((verified) => {
@@ -159,6 +170,52 @@ export default function ManagerPage() {
     };
   }, []);
 
+  // When Admin visits /manager, load all branches so Admin can inspect & manage any store (defaulting to ?store_id=... or first branch)
+  useEffect(() => {
+    if (!token || !isAdminMode) return;
+    let active = true;
+    fetch(`${API_BASE_URL}/admin/stores`, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: 'no-store',
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (!active) return;
+        const list = Array.isArray(json?.data) ? json.data : [];
+        setAdminStores(list);
+        if (list.length > 0) {
+          setManagedStoreId((prev) => {
+            if (prev && list.some((s: any) => s.id === prev)) return prev;
+            return list[0].id;
+          });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [token, isAdminMode]);
+
+  const handleAdminSwitchStore = (nextStoreId: string) => {
+    setManagedStoreId(nextStoreId);
+    setInvPage(1);
+    setStatusFilter('ALL');
+    setOrderStatusFilter('ALL');
+    setOrderPriorityFilter('ALL');
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      url.searchParams.set('store_id', nextStoreId);
+      window.history.replaceState({}, '', url.toString());
+    }
+  };
+
+  const appendStoreParam = (url: URL) => {
+    if (isAdminMode && managedStoreId) {
+      url.searchParams.set('store_id', managedStoreId);
+    }
+    return url.toString();
+  };
+
   const INV_PAGE_SIZE = 50;
 
   const loadOrders = async (
@@ -167,12 +224,13 @@ export default function ManagerPage() {
     ordPriority = orderPriorityFilter,
     ordQuery = appliedOrderSearch
   ) => {
+    if (isAdminMode && !managedStoreId) return;
     try {
       const ordUrl = new URL(`${API_BASE_URL}/manager/orders`);
       if (ordStatus !== 'ALL') ordUrl.searchParams.set('status', ordStatus);
       if (ordPriority !== 'ALL') ordUrl.searchParams.set('priority', ordPriority);
       if (ordQuery.trim()) ordUrl.searchParams.set('query', ordQuery.trim());
-      const res = await fetch(ordUrl.toString(), {
+      const res = await fetch(appendStoreParam(ordUrl), {
         headers: { Authorization: `Bearer ${authToken}` },
         cache: 'no-store',
       });
@@ -203,6 +261,7 @@ export default function ManagerPage() {
   };
 
   const loadData = async (authToken: string, filterStatus = statusFilter, page = invPage, query = appliedSearch) => {
+    if (isAdminMode && !managedStoreId) return;
     setLoading(true);
     try {
       const invUrl = new URL(`${API_BASE_URL}/manager/inventory`);
@@ -211,10 +270,13 @@ export default function ManagerPage() {
       invUrl.searchParams.set('page', String(page));
       invUrl.searchParams.set('page_size', String(INV_PAGE_SIZE));
 
+      const reqUrl = new URL(`${API_BASE_URL}/manager/restock-requests`);
+      const custUrl = new URL(`${API_BASE_URL}/manager/customers`);
+
       const [invRes, reqRes, customerRes] = await Promise.all([
-        fetch(invUrl.toString(), { headers: { Authorization: `Bearer ${authToken}` }, cache: 'no-store' }),
-        fetch(`${API_BASE_URL}/manager/restock-requests`, { headers: { Authorization: `Bearer ${authToken}` }, cache: 'no-store' }),
-        fetch(`${API_BASE_URL}/manager/customers`, { headers: { Authorization: `Bearer ${authToken}` }, cache: 'no-store' }),
+        fetch(appendStoreParam(invUrl), { headers: { Authorization: `Bearer ${authToken}` }, cache: 'no-store' }),
+        fetch(appendStoreParam(reqUrl), { headers: { Authorization: `Bearer ${authToken}` }, cache: 'no-store' }),
+        fetch(appendStoreParam(custUrl), { headers: { Authorization: `Bearer ${authToken}` }, cache: 'no-store' }),
       ]);
       const invJson = await invRes.json();
       const reqJson = await reqRes.json();
@@ -241,17 +303,24 @@ export default function ManagerPage() {
   };
 
   useEffect(() => {
-    if (token) loadData(token, statusFilter, invPage, appliedSearch);
-  }, [token, statusFilter, invPage, appliedSearch]);
+    if (token && (!isAdminMode || managedStoreId)) {
+      loadData(token, statusFilter, invPage, appliedSearch);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token, statusFilter, invPage, appliedSearch, isAdminMode, managedStoreId]);
 
   useEffect(() => {
-    if (token) loadOrders(token, orderStatusFilter, orderPriorityFilter, appliedOrderSearch);
-  }, [token, orderStatusFilter, orderPriorityFilter, appliedOrderSearch]);
+    if (token && (!isAdminMode || managedStoreId)) {
+      loadOrders(token, orderStatusFilter, orderPriorityFilter, appliedOrderSearch);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token, orderStatusFilter, orderPriorityFilter, appliedOrderSearch, isAdminMode, managedStoreId]);
 
   const handleUpdateOrderStatus = async (order: ManagerOrder, nextStatus: string, reason?: string) => {
     setUpdatingOrderId(order.id);
     try {
-      const res = await fetch(`${API_BASE_URL}/manager/orders/${order.id}/status`, {
+      const patchUrl = new URL(`${API_BASE_URL}/manager/orders/${order.id}/status`);
+      const res = await fetch(appendStoreParam(patchUrl), {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ order_status: nextStatus, cancel_reason: reason || undefined }),
@@ -303,7 +372,8 @@ export default function ManagerPage() {
 
   const handleSaveRow = async (row: ManagerInventoryItem) => {
     try {
-      const res = await fetch(`${API_BASE_URL}/manager/inventory/${row.product_id}`, {
+      const saveUrl = new URL(`${API_BASE_URL}/manager/inventory/${row.product_id}`);
+      const res = await fetch(appendStoreParam(saveUrl), {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ stock: Number(row.stock), business_status: row.business_status }),
@@ -321,7 +391,8 @@ export default function ManagerPage() {
     e.preventDefault();
     if (!restockTarget) return;
     try {
-      const res = await fetch(`${API_BASE_URL}/manager/restock-requests`, {
+      const restockUrl = new URL(`${API_BASE_URL}/manager/restock-requests`);
+      const res = await fetch(appendStoreParam(restockUrl), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({
@@ -446,16 +517,45 @@ export default function ManagerPage() {
           <div className="flex items-center gap-3">
             <a href="/" className="w-8 h-8 rounded bg-brand-dark text-white font-black text-xs flex items-center justify-center">UTE</a>
             <div>
-              <h1 className="text-sm font-bold text-brand-dark">Cổng Quản Lý Cơ Sở (Manager)</h1>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="text-sm font-bold text-brand-dark">Cổng Quản Lý Cơ Sở (Manager)</h1>
+                {isAdminMode && (
+                  <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-teal-50 border border-teal-200 text-teal-800">
+                    Chế độ Admin điều hành cơ sở
+                  </span>
+                )}
+              </div>
               <p className="text-[11px] text-brand-slate">
                 {authUser?.full_name} · Chi nhánh đang quản lý:{' '}
                 <strong>
-                  {storeMeta.name ? `${storeMeta.name} (${storeMeta.code})` : authUser?.store_id || 'Chưa gán chi nhánh'}
+                  {storeMeta.name ? `${storeMeta.name} (${storeMeta.code})` : effectiveStoreId || 'Chưa gán chi nhánh'}
                 </strong>
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {isAdminMode && adminStores.length > 0 && (
+              <select
+                aria-label="Chọn cửa hàng đang quản lý"
+                value={managedStoreId}
+                onChange={(e) => handleAdminSwitchStore(e.target.value)}
+                className="px-3 py-1.5 text-xs font-semibold border border-brand-accent/40 bg-brand-light text-brand-dark rounded-lg focus:outline-none focus:border-brand-accent"
+              >
+                {adminStores.map((st) => (
+                  <option key={st.id} value={st.id}>
+                    {st.name} ({st.code}){st.manager_name ? ` · ${st.manager_name}` : ''}
+                  </option>
+                ))}
+              </select>
+            )}
+            {isAdminMode && (
+              <a
+                href="/admin"
+                className="px-3 py-1.5 text-xs font-semibold bg-brand-dark hover:bg-brand-navy text-white rounded-lg transition"
+              >
+                ← Về Quản Trị Chuỗi
+              </a>
+            )}
             <a href="/analytics" className="px-3 py-1.5 text-xs font-bold bg-brand-accent text-brand-dark rounded-lg hover:bg-brand-accentHover transition">Biểu Đồ Doanh Thu</a>
             <a href="/" className="px-3 py-1.5 text-xs font-medium border border-brand-slate/25 rounded-lg hover:bg-brand-light">Xem Cửa Hàng</a>
             <button

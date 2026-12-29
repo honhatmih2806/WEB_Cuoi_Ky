@@ -9,9 +9,19 @@ import {
   deleteAdminProduct,
   fetchAdminOrders,
   updateAdminOrderStatus,
+  fetchProvinces,
+  fetchDistricts,
+  fetchWards,
+  LocationOption,
   getStoredAuth,
   verifyStoredAuth,
 } from '../../services/api';
+import {
+  generatePreviewStoreCode,
+  sanitizePhoneInput,
+  validateStreetAddress,
+  validateVietnamesePhone,
+} from '../../services/validation';
 import { formatCurrency } from '../../components/ProductCard';
 import { ForgotPasswordModal } from '../../components/ForgotPasswordModal';
 
@@ -95,7 +105,24 @@ export default function AdminWarehousePage() {
     'overview' | 'warehouse' | 'orders' | 'stores' | 'imports' | 'restocks' | 'users'
   >('overview');
   const [stores, setStores] = useState<any[]>([]);
-  const [newStore, setNewStore] = useState({ code: '', name: '', address: '', phone: '', is_active: true, manager_id: '' });
+  const [showCreateStoreModal, setShowCreateStoreModal] = useState<boolean>(false);
+  const [newStore, setNewStore] = useState({
+    code: '',
+    name: '',
+    streetDetail: '',
+    phone: '',
+    is_active: true,
+    manager_id: '',
+  });
+  const [storeProvinces, setStoreProvinces] = useState<LocationOption[]>([]);
+  const [storeDistricts, setStoreDistricts] = useState<LocationOption[]>([]);
+  const [storeWards, setStoreWards] = useState<LocationOption[]>([]);
+  const [storeProvinceCode, setStoreProvinceCode] = useState<string>('');
+  const [storeDistrictCode, setStoreDistrictCode] = useState<string>('');
+  const [storeWardCode, setStoreWardCode] = useState<string>('');
+  const [loadingStoreDistricts, setLoadingStoreDistricts] = useState<boolean>(false);
+  const [loadingStoreWards, setLoadingStoreWards] = useState<boolean>(false);
+  const [createStoreError, setCreateStoreError] = useState<string>('');
   const [storeManagerDraft, setStoreManagerDraft] = useState<Record<string, string>>({});
   const [imports, setImports] = useState<any[]>([]);
   const [selectedBatchId, setSelectedBatchId] = useState<string>('');
@@ -274,14 +301,103 @@ export default function AdminWarehousePage() {
     }
   };
 
+  useEffect(() => {
+    if (showCreateStoreModal && storeProvinces.length === 0) {
+      fetchProvinces().then(setStoreProvinces);
+    }
+  }, [showCreateStoreModal, storeProvinces.length]);
+
+  useEffect(() => {
+    if (!storeProvinceCode) {
+      setStoreDistricts([]);
+      setStoreDistrictCode('');
+      setStoreWards([]);
+      setStoreWardCode('');
+      return;
+    }
+    let active = true;
+    setLoadingStoreDistricts(true);
+    setStoreDistricts([]);
+    setStoreDistrictCode('');
+    setStoreWards([]);
+    setStoreWardCode('');
+    fetchDistricts(Number(storeProvinceCode)).then((list) => {
+      if (!active) return;
+      setStoreDistricts(list);
+      setLoadingStoreDistricts(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [storeProvinceCode]);
+
+  useEffect(() => {
+    if (!storeDistrictCode) {
+      setStoreWards([]);
+      setStoreWardCode('');
+      return;
+    }
+    let active = true;
+    setLoadingStoreWards(true);
+    setStoreWards([]);
+    setStoreWardCode('');
+    fetchWards(Number(storeDistrictCode)).then((list) => {
+      if (!active) return;
+      setStoreWards(list);
+      setLoadingStoreWards(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [storeDistrictCode]);
+
+  const resetCreateStoreModal = () => {
+    setShowCreateStoreModal(false);
+    setCreateStoreError('');
+    setNewStore({ code: '', name: '', streetDetail: '', phone: '', is_active: true, manager_id: '' });
+    setStoreProvinceCode('');
+    setStoreDistrictCode('');
+    setStoreWardCode('');
+  };
+
   const handleCreateStore = async (e: React.FormEvent) => {
     e.preventDefault();
+    setCreateStoreError('');
+
+    const provinceName = storeProvinces.find((p) => String(p.code) === storeProvinceCode)?.name || '';
+    const districtName = storeDistricts.find((d) => String(d.code) === storeDistrictCode)?.name || '';
+    const wardName = storeWards.find((w) => String(w.code) === storeWardCode)?.name || '';
+
+    if (!provinceName || !districtName || !wardName) {
+      setCreateStoreError('Vui lòng chọn đầy đủ Tỉnh/Thành phố, Quận/Huyện và Phường/Xã có thật cho chi nhánh.');
+      return;
+    }
+    const streetCheck = validateStreetAddress(newStore.streetDetail);
+    if (!streetCheck.valid) {
+      setCreateStoreError(streetCheck.error || 'Vui lòng nhập đúng số nhà, tên đường có thật.');
+      return;
+    }
+    if (newStore.phone.trim()) {
+      const phoneCheck = validateVietnamesePhone(newStore.phone);
+      if (!phoneCheck.valid) {
+        setCreateStoreError(phoneCheck.error || 'Số điện thoại phải gồm đúng 10 chữ số Việt Nam.');
+        return;
+      }
+    }
+
+    const composedAddress = [newStore.streetDetail.trim(), wardName, districtName, provinceName].join(', ');
     try {
       const res = await fetch(`${API_BASE}/admin/stores`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({
-          ...newStore,
+          code: null, // Auto-generated authoritatively by Backend using CN-<PROVINCE>-<DISTRICT>-<SEQ>
+          name: newStore.name.trim(),
+          address: composedAddress,
+          province_name: provinceName,
+          district_name: districtName,
+          phone: newStore.phone.trim() || null,
+          is_active: newStore.is_active,
           manager_id: newStore.manager_id || null,
         }),
       });
@@ -289,11 +405,11 @@ export default function AdminWarehousePage() {
       if (!res.ok || raw?.success === false) {
         throw new Error(raw?.error?.message || raw?.detail || 'Không thể tạo chi nhánh');
       }
-      setNewStore({ code: '', name: '', address: '', phone: '', is_active: true, manager_id: '' });
-      notify('Đã thêm chi nhánh mới vào chuỗi');
+      resetCreateStoreModal();
+      notify(`Đã tạo chi nhánh ${raw?.data?.name || ''} (mã tự động: ${raw?.data?.code || ''})!`);
       loadAll(token);
     } catch (err: any) {
-      notify(err.message);
+      setCreateStoreError(err.message || 'Không thể tạo chi nhánh');
     }
   };
 
@@ -1314,6 +1430,25 @@ export default function AdminWarehousePage() {
         {/* TAB 4: STORES CHAIN */}
         {activeTab === 'stores' && (
           <div className="space-y-6">
+            <div className="bg-white border border-brand-slate/15 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+              <div>
+                <h2 className="text-sm font-bold text-brand-dark">Chuỗi Cửa Hàng &amp; Kho Cơ Sở ({stores.length})</h2>
+                <p className="text-xs text-brand-slate mt-0.5">
+                  Quản lý chi nhánh, phân công Manager phụ trách hoặc bấm vào từng cửa hàng để điều hành trực tiếp.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setCreateStoreError('');
+                  setShowCreateStoreModal(true);
+                }}
+                className="px-4 py-2 bg-brand-dark hover:bg-brand-navy text-white text-xs font-semibold rounded-lg transition"
+              >
+                + Thêm Chi Nhánh Mới
+              </button>
+            </div>
+
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {stores.map((st) => {
                 const eligibleUsers = users.filter(
@@ -1343,7 +1478,13 @@ export default function AdminWarehousePage() {
                           </button>
                         </div>
                       </div>
-                      <h3 className="text-sm font-bold text-gray-950">{st.name}</h3>
+                      <a
+                        href={`/manager?store_id=${st.id}`}
+                        className="text-sm font-bold text-gray-950 hover:text-brand-accent hover:underline inline-block"
+                        title={`Mở trang quản lý cửa hàng ${st.name}`}
+                      >
+                        {st.name}
+                      </a>
                       <p className="text-xs text-gray-500 mt-1">{st.address || 'Chưa cập nhật địa chỉ'}</p>
                       {st.phone && <p className="text-xs text-gray-500">{st.phone}</p>}
 
@@ -1387,72 +1528,27 @@ export default function AdminWarehousePage() {
                       </div>
                     </div>
 
-                    <div className="pt-3 border-t border-gray-100 flex justify-between text-xs">
-                      <div>
-                        <span className="text-gray-500 block">Tổng đơn hàng</span>
-                        <span className="font-bold text-gray-950">{st.total_orders} đơn</span>
+                    <div className="pt-3 border-t border-gray-100 space-y-3">
+                      <div className="flex justify-between text-xs">
+                        <div>
+                          <span className="text-gray-500 block">Tổng đơn hàng</span>
+                          <span className="font-bold text-gray-950">{st.total_orders} đơn</span>
+                        </div>
+                        <div className="text-right">
+                          <span className="text-gray-500 block">Doanh thu</span>
+                          <span className="font-bold text-gray-950">{formatCurrency(st.total_revenue)}</span>
+                        </div>
                       </div>
-                      <div className="text-right">
-                        <span className="text-gray-500 block">Doanh thu</span>
-                        <span className="font-bold text-gray-950">{formatCurrency(st.total_revenue)}</span>
-                      </div>
+                      <a
+                        href={`/manager?store_id=${st.id}`}
+                        className="w-full py-2 px-3 bg-brand-dark hover:bg-brand-navy text-white text-xs font-semibold rounded-lg transition flex items-center justify-center gap-1.5"
+                      >
+                        Vào Quản Lý Cửa Hàng (Chức năng Manager) →
+                      </a>
                     </div>
                   </div>
                 );
               })}
-            </div>
-
-            <div className="bg-white border border-gray-200 rounded-xl p-5">
-              <h3 className="text-sm font-bold text-gray-950 mb-4">Thêm Chi Nhánh / Kho Hàng Mới</h3>
-              <form onSubmit={handleCreateStore} className="grid grid-cols-1 md:grid-cols-6 gap-3 text-xs">
-                <input
-                  type="text"
-                  required
-                  placeholder="Mã (VD: CN-DN)"
-                  value={newStore.code}
-                  onChange={(e) => setNewStore({ ...newStore, code: e.target.value })}
-                  className="px-3 py-2 border border-gray-300 rounded-lg"
-                />
-                <input
-                  type="text"
-                  required
-                  placeholder="Tên chi nhánh"
-                  value={newStore.name}
-                  onChange={(e) => setNewStore({ ...newStore, name: e.target.value })}
-                  className="px-3 py-2 border border-gray-300 rounded-lg"
-                />
-                <input
-                  type="text"
-                  placeholder="Địa chỉ"
-                  value={newStore.address}
-                  onChange={(e) => setNewStore({ ...newStore, address: e.target.value })}
-                  className="px-3 py-2 border border-gray-300 rounded-lg"
-                />
-                <input
-                  type="text"
-                  placeholder="Số điện thoại"
-                  value={newStore.phone}
-                  onChange={(e) => setNewStore({ ...newStore, phone: e.target.value })}
-                  className="px-3 py-2 border border-gray-300 rounded-lg"
-                />
-                <select
-                  value={newStore.manager_id}
-                  onChange={(e) => setNewStore({ ...newStore, manager_id: e.target.value })}
-                  className="px-3 py-2 border border-gray-300 rounded-lg bg-white"
-                >
-                  <option value="">Gán Manager (tùy chọn)</option>
-                  {users
-                    .filter((u) => u.is_active && (u.role === 'MANAGER' || u.role === 'USER'))
-                    .map((u) => (
-                      <option key={u.id} value={u.id}>
-                        [{u.role}] {u.full_name} ({u.email})
-                      </option>
-                    ))}
-                </select>
-                <button type="submit" className="px-4 py-2 bg-gray-950 text-white font-semibold rounded-lg">
-                  + Thêm Chi Nhánh
-                </button>
-              </form>
             </div>
           </div>
         )}
@@ -2036,6 +2132,240 @@ export default function AdminWarehousePage() {
                 </button>
                 <button type="submit" className="px-4 py-2 bg-gray-950 hover:bg-black text-white font-semibold rounded-lg">
                   Tạo Tài Khoản
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* CREATE STORE MODAL (with Real Vietnam Geographic Address Picker) */}
+      {showCreateStoreModal && (
+        <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl border border-brand-slate/15 w-full max-w-xl p-6 space-y-4 my-auto shadow-2xl">
+            <div className="flex justify-between items-center border-b border-gray-100 pb-3">
+              <div>
+                <h3 className="text-sm font-bold text-brand-dark">Thêm Chi Nhánh / Kho Hàng Mới</h3>
+                <p className="text-[11px] text-brand-slate mt-0.5">
+                  Chọn đúng vị trí hành chính thực tế để hệ thống tự định vị tọa độ đề xuất kho gần nhất cho khách.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={resetCreateStoreModal}
+                className="text-xs text-brand-slate hover:text-brand-dark"
+              >
+                Đóng
+              </button>
+            </div>
+
+            {createStoreError && (
+              <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+                {createStoreError}
+              </div>
+            )}
+
+            <form onSubmit={handleCreateStore} className="space-y-3.5 text-xs">
+              {(() => {
+                const pName = storeProvinces.find((p) => String(p.code) === storeProvinceCode)?.name || '';
+                const dName = storeDistricts.find((d) => String(d.code) === storeDistrictCode)?.name || '';
+                const autoCode = generatePreviewStoreCode(
+                  pName,
+                  dName,
+                  stores.map((s) => s.code || '')
+                );
+                return (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-semibold text-brand-navy mb-1">
+                        Mã chi nhánh <span className="font-normal text-teal-700">(tự động tạo)</span>
+                      </label>
+                      <input
+                        type="text"
+                        readOnly
+                        value={autoCode}
+                        placeholder="Chọn Tỉnh/Quận để tạo mã (VD: CN-DN-HC-01)"
+                        className="w-full px-3 py-2 border border-brand-slate/20 bg-gray-100 text-brand-dark rounded-lg font-mono font-bold uppercase cursor-default focus:outline-none"
+                      />
+                      <p className="text-[10px] text-brand-slate mt-1">
+                        Quy tắc: <code>CN-[Mã Tỉnh]-[Mã Quận/Huyện]-[STT]</code>
+                      </p>
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-brand-navy mb-1">Tên chi nhánh *</label>
+                      <input
+                        type="text"
+                        required
+                        minLength={2}
+                        placeholder={dName ? `VD: UteTechStore ${dName}` : 'VD: UteTechStore Đà Nẵng'}
+                        value={newStore.name}
+                        onChange={(e) => setNewStore({ ...newStore, name: e.target.value })}
+                        className="w-full px-3 py-2 border border-brand-slate/25 rounded-lg focus:outline-none focus:border-brand-dark"
+                      />
+                    </div>
+                  </div>
+                );
+              })()}
+
+              {/* Real Vietnam Administrative Address Picker */}
+              <div className="space-y-2">
+                <label className="block font-semibold text-brand-navy">
+                  Vị trí thực tế chi nhánh * <span className="font-normal text-brand-slate">(dùng để tính khoảng cách giao hàng)</span>
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <select
+                    required
+                    aria-label="Tỉnh / Thành phố chi nhánh"
+                    value={storeProvinceCode}
+                    onChange={(e) => {
+                      setStoreProvinceCode(e.target.value);
+                      setCreateStoreError('');
+                    }}
+                    className="w-full px-2.5 py-2 border border-brand-slate/25 rounded-lg bg-brand-light focus:bg-white focus:outline-none focus:border-brand-dark"
+                  >
+                    <option value="">— Tỉnh / Thành phố —</option>
+                    {storeProvinces.map((p) => (
+                      <option key={p.code} value={p.code}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
+
+                  <select
+                    required
+                    aria-label="Quận / Huyện chi nhánh"
+                    disabled={!storeProvinceCode || loadingStoreDistricts}
+                    value={storeDistrictCode}
+                    onChange={(e) => {
+                      setStoreDistrictCode(e.target.value);
+                      setCreateStoreError('');
+                    }}
+                    className="w-full px-2.5 py-2 border border-brand-slate/25 rounded-lg bg-brand-light focus:bg-white focus:outline-none focus:border-brand-dark disabled:opacity-50"
+                  >
+                    <option value="">
+                      {loadingStoreDistricts ? 'Đang tải Quận/Huyện...' : '— Quận / Huyện —'}
+                    </option>
+                    {storeDistricts.map((d) => (
+                      <option key={d.code} value={d.code}>
+                        {d.name}
+                      </option>
+                    ))}
+                  </select>
+
+                  <select
+                    required
+                    aria-label="Phường / Xã chi nhánh"
+                    disabled={!storeDistrictCode || loadingStoreWards}
+                    value={storeWardCode}
+                    onChange={(e) => {
+                      setStoreWardCode(e.target.value);
+                      setCreateStoreError('');
+                    }}
+                    className="w-full px-2.5 py-2 border border-brand-slate/25 rounded-lg bg-brand-light focus:bg-white focus:outline-none focus:border-brand-dark disabled:opacity-50"
+                  >
+                    <option value="">
+                      {loadingStoreWards ? 'Đang tải Phường/Xã...' : '— Phường / Xã —'}
+                    </option>
+                    {storeWards.map((w) => (
+                      <option key={w.code} value={w.code}>
+                        {w.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {(() => {
+                  const stStreetCheck = validateStreetAddress(newStore.streetDetail);
+                  const pName = storeProvinces.find((p) => String(p.code) === storeProvinceCode)?.name || '';
+                  const dName = storeDistricts.find((d) => String(d.code) === storeDistrictCode)?.name || '';
+                  const wName = storeWards.find((w) => String(w.code) === storeWardCode)?.name || '';
+                  return (
+                    <div>
+                      <input
+                        type="text"
+                        required
+                        minLength={5}
+                        value={newStore.streetDetail}
+                        onChange={(e) => {
+                          setNewStore({ ...newStore, streetDetail: e.target.value });
+                          setCreateStoreError('');
+                        }}
+                        placeholder="Số nhà, tên đường / tòa nhà (VD: 120 Nguyễn Văn Linh)"
+                        className={`w-full px-3 py-2 border rounded-lg bg-brand-light focus:bg-white focus:outline-none ${
+                          newStore.streetDetail.trim().length > 0 && !stStreetCheck.valid
+                            ? 'border-rose-400 focus:border-rose-600'
+                            : newStore.streetDetail.trim().length > 0 && stStreetCheck.valid
+                            ? 'border-emerald-400 focus:border-emerald-600'
+                            : 'border-brand-slate/25 focus:border-brand-dark'
+                        }`}
+                      />
+                      {newStore.streetDetail.trim().length > 0 && !stStreetCheck.valid && (
+                        <p className="text-[11px] text-rose-600 mt-1">{stStreetCheck.error}</p>
+                      )}
+                      {pName && dName && wName && stStreetCheck.valid && (
+                        <p className="text-[11px] text-emerald-700 mt-1">
+                          ✓ Địa chỉ chi nhánh: <strong>{[newStore.streetDetail.trim(), wName, dName, pName].join(', ')}</strong>
+                        </p>
+                      )}
+                    </div>
+                  );
+                })()}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-brand-navy mb-1">
+                    Số điện thoại chi nhánh <span className="font-normal text-brand-slate">(10 số, tùy chọn)</span>
+                  </label>
+                  <input
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
+                    placeholder="VD: 0912345678"
+                    value={newStore.phone}
+                    onChange={(e) => {
+                      setNewStore({ ...newStore, phone: sanitizePhoneInput(e.target.value) });
+                      setCreateStoreError('');
+                    }}
+                    className="w-full px-3 py-2 border border-brand-slate/25 rounded-lg font-mono focus:outline-none focus:border-brand-dark"
+                  />
+                  {newStore.phone.length > 0 && !validateVietnamesePhone(newStore.phone).valid && (
+                    <p className="text-[11px] text-rose-600 mt-1">{validateVietnamesePhone(newStore.phone).error}</p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-brand-navy mb-1">Gán Manager phụ trách (tùy chọn)</label>
+                  <select
+                    value={newStore.manager_id}
+                    onChange={(e) => setNewStore({ ...newStore, manager_id: e.target.value })}
+                    className="w-full px-3 py-2 border border-brand-slate/25 rounded-lg bg-white focus:outline-none focus:border-brand-dark"
+                  >
+                    <option value="">— Chưa gán Manager (gán sau) —</option>
+                    {users
+                      .filter((u) => u.is_active && (u.role === 'MANAGER' || u.role === 'USER'))
+                      .map((u) => (
+                        <option key={u.id} value={u.id}>
+                          [{u.role}] {u.full_name} ({u.email})
+                        </option>
+                      ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-3 border-t border-gray-100">
+                <button
+                  type="button"
+                  onClick={resetCreateStoreModal}
+                  className="px-4 py-2 border border-brand-slate/25 rounded-lg font-semibold hover:bg-brand-light"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 bg-brand-dark hover:bg-brand-navy text-white font-semibold rounded-lg transition"
+                >
+                  + Tạo Chi Nhánh
                 </button>
               </div>
             </form>

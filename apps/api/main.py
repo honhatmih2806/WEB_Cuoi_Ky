@@ -19,6 +19,7 @@ def migrate_legacy_schema():
     tables = set(inspect(engine).get_table_names())
     additions = {
         "users": {"username": "VARCHAR(100)", "phone": "VARCHAR(30)", "store_id": "VARCHAR(36)", "is_verified": "BOOLEAN DEFAULT 0", "otp_code": "VARCHAR(6)", "otp_expires_at": "DATETIME"},
+        "stores": {"latitude": "FLOAT", "longitude": "FLOAT"},
         "products": {"business_status": "VARCHAR(20) DEFAULT 'ACTIVE'"},
         "orders": {
             "user_id": "VARCHAR(36)",
@@ -38,6 +39,23 @@ def migrate_legacy_schema():
                     conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {definition}"))
         if engine.dialect.name == "mysql" and "order_items" in tables:
             conn.execute(text("ALTER TABLE order_items MODIFY COLUMN product_title VARCHAR(512) NOT NULL"))
+
+    # Backfill store coordinates for existing branches that do not yet have lat/lng
+    from core.database import SessionLocal
+    from core.geo import infer_store_coords
+    from models.entities import Store
+    db = SessionLocal()
+    try:
+        updated = False
+        for s in db.query(Store).filter((Store.latitude == None) | (Store.longitude == None)).all():
+            coords = infer_store_coords(s.code, s.name, s.address)
+            if coords:
+                s.latitude, s.longitude = coords
+                updated = True
+        if updated:
+            db.commit()
+    finally:
+        db.close()
 migrate_legacy_schema()
 # Existing installations already have the products table.
 from sqlalchemy import inspect, text
