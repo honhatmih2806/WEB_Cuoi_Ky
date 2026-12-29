@@ -16,7 +16,7 @@ from core.security import (
     get_password_hash,
     verify_password,
 )
-from models.entities import User
+from models.entities import ShipperApplication, Store, User
 from schemas.dtos import (
     ChangePasswordRequest,
     ForgotPasswordRequest,
@@ -187,6 +187,24 @@ def login(req: LoginRequest, db: Session = Depends(get_db)):
     if not user or not verify_password(req.password, user.hashed_password):
         raise AppException(code="ERR_AUTH_002", message="Email hoặc mật khẩu không chính xác", status_code=401)
     if not user.is_active:
+        if user.role == "SHIPPER":
+            app = db.query(ShipperApplication).filter(ShipperApplication.user_id == user.id).first()
+            if app:
+                st = db.query(Store).filter(Store.id == app.store_id).first() if app.store_id else None
+                st_label = f"{st.name} ({st.code})" if st else "chi nhánh đã đăng ký"
+                if app.status == "PENDING":
+                    raise AppException(
+                        code="ERR_SHIPPER_PENDING",
+                        message=f"Hồ sơ ứng tuyển Shipper của bạn tại {st_label} đang chờ Admin hoặc Quản lý chi nhánh xét duyệt.",
+                        status_code=403,
+                    )
+                if app.status == "REJECTED":
+                    reason = (app.review_note or "").strip() or "Hồ sơ chưa đáp ứng tiêu chí tuyển dụng."
+                    raise AppException(
+                        code="ERR_SHIPPER_REJECTED",
+                        message=f"Hồ sơ ứng tuyển Shipper tại {st_label} đã bị từ chối. Lý do: {reason}",
+                        status_code=403,
+                    )
         raise AppException(code="ERR_AUTH_005", message="Tài khoản đã bị vô hiệu hóa", status_code=403)
     if not user.is_verified:
         raise AppException(
@@ -207,6 +225,24 @@ def forgot_password(req: ForgotPasswordRequest, db: Session = Depends(get_db)):
             status_code=404,
         )
     if not user.is_active:
+        if user.role == "SHIPPER":
+            app = db.query(ShipperApplication).filter(ShipperApplication.user_id == user.id).first()
+            if app:
+                st = db.query(Store).filter(Store.id == app.store_id).first() if app.store_id else None
+                st_label = f"{st.name} ({st.code})" if st else "chi nhánh đã đăng ký"
+                if app.status == "PENDING":
+                    raise AppException(
+                        code="ERR_SHIPPER_PENDING",
+                        message=f"Hồ sơ ứng tuyển Shipper của bạn tại {st_label} đang chờ Admin hoặc Quản lý chi nhánh xét duyệt.",
+                        status_code=403,
+                    )
+                if app.status == "REJECTED":
+                    reason = (app.review_note or "").strip() or "Hồ sơ chưa đáp ứng tiêu chí tuyển dụng."
+                    raise AppException(
+                        code="ERR_SHIPPER_REJECTED",
+                        message=f"Hồ sơ ứng tuyển Shipper tại {st_label} đã bị từ chối. Lý do: {reason}",
+                        status_code=403,
+                    )
         raise AppException(code="ERR_AUTH_005", message="Tài khoản đã bị vô hiệu hóa", status_code=403)
 
     otp = f"{random.randint(0, 999999):06d}"
@@ -236,6 +272,24 @@ def reset_password(req: ResetPasswordRequest, db: Session = Depends(get_db)):
     if not user or user.otp_code != req.otp_code.strip() or not user.otp_expires_at or user.otp_expires_at < datetime.utcnow():
         raise AppException(code="ERR_AUTH_006", message="Mã OTP không hợp lệ hoặc đã hết hạn", status_code=400)
     if not user.is_active:
+        if user.role == "SHIPPER":
+            app = db.query(ShipperApplication).filter(ShipperApplication.user_id == user.id).first()
+            if app:
+                st = db.query(Store).filter(Store.id == app.store_id).first() if app.store_id else None
+                st_label = f"{st.name} ({st.code})" if st else "chi nhánh đã đăng ký"
+                if app.status == "PENDING":
+                    raise AppException(
+                        code="ERR_SHIPPER_PENDING",
+                        message=f"Hồ sơ ứng tuyển Shipper của bạn tại {st_label} đang chờ Admin hoặc Quản lý chi nhánh xét duyệt.",
+                        status_code=403,
+                    )
+                if app.status == "REJECTED":
+                    reason = (app.review_note or "").strip() or "Hồ sơ chưa đáp ứng tiêu chí tuyển dụng."
+                    raise AppException(
+                        code="ERR_SHIPPER_REJECTED",
+                        message=f"Hồ sơ ứng tuyển Shipper tại {st_label} đã bị từ chối. Lý do: {reason}",
+                        status_code=403,
+                    )
         raise AppException(code="ERR_AUTH_005", message="Tài khoản đã bị vô hiệu hóa", status_code=403)
 
     user.hashed_password = get_password_hash(req.new_password)

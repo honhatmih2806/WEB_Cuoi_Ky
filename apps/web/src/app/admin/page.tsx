@@ -16,6 +16,7 @@ import {
   ShoppingBag,
   Sliders,
   Store,
+  Truck,
   Users,
 } from 'lucide-react';
 import {
@@ -45,6 +46,7 @@ import { formatCurrency } from '../../components/ProductCard';
 import { ForgotPasswordModal } from '../../components/ForgotPasswordModal';
 import { AdminRevenueDashboard } from '../../components/AdminRevenueDashboard';
 import { ReviewManagementPanel } from '../../components/ReviewManagementPanel';
+import { ShipperApplicationsPanel } from '../../components/ShipperApplicationsPanel';
 import { AvatarUploadModal, UserAvatar } from '../../components/UserAvatar';
 import { usePortalUrls } from '../../services/portalUrls';
 
@@ -133,10 +135,11 @@ export default function AdminWarehousePage() {
   const [loginSuccess, setLoginSuccess] = useState<string>('');
   const [showForgotModal, setShowForgotModal] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<
-    'revenue' | 'overview' | 'warehouse' | 'orders' | 'stores' | 'imports' | 'restocks' | 'users' | 'reviews' | 'ops'
+    'revenue' | 'overview' | 'warehouse' | 'orders' | 'stores' | 'imports' | 'restocks' | 'users' | 'reviews' | 'ops' | 'shipper_apps'
   >('revenue');
   const [reviewCounts, setReviewCounts] = useState<{ total: number; unreplied: number }>({ total: 0, unreplied: 0 });
-  const [shippers, setShippers] = useState<{ id: string; full_name: string; email: string }[]>([]);
+  const [shipperAppCounts, setShipperAppCounts] = useState<{ total: number; pending: number }>({ total: 0, pending: 0 });
+  const [shippers, setShippers] = useState<{ id: string; full_name: string; email: string; store_id?: string | null; store_code?: string | null; store_name?: string | null }[]>([]);
   const [stores, setStores] = useState<any[]>([]);
   const [showCreateStoreModal, setShowCreateStoreModal] = useState<boolean>(false);
   const [newStore, setNewStore] = useState({
@@ -344,6 +347,21 @@ export default function AdminWarehousePage() {
         }
       })
       .catch(() => {});
+
+    fetch(`${API_BASE}/shipper/applications`, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: 'no-store',
+    })
+      .then((r) => r.json())
+      .then((json) => {
+        if (json?.success && json.data?.summary) {
+          setShipperAppCounts({
+            total: json.data.summary.total || 0,
+            pending: json.data.summary.pending || 0,
+          });
+        }
+      })
+      .catch(() => {});
   }, [token]);
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -537,7 +555,7 @@ export default function AdminWarehousePage() {
           phone: newUser.phone.trim() || null,
           password: newUser.password,
           role: newUser.role,
-          store_id: newUser.role === 'MANAGER' && newUser.store_id ? newUser.store_id : null,
+          store_id: (newUser.role === 'MANAGER' || newUser.role === 'SHIPPER') && newUser.store_id ? newUser.store_id : null,
         }),
       });
       const raw = await res.json();
@@ -563,8 +581,8 @@ export default function AdminWarehousePage() {
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({
           role: nextRole,
-          store_id: nextRole === 'MANAGER' ? (nextStoreId || null) : null,
-          clear_store: nextRole === 'MANAGER' && !nextStoreId,
+          store_id: nextRole === 'MANAGER' || nextRole === 'SHIPPER' ? (nextStoreId || null) : null,
+          clear_store: (nextRole === 'MANAGER' || nextRole === 'SHIPPER') && !nextStoreId,
         }),
       });
       const raw = await res.json();
@@ -1127,7 +1145,7 @@ export default function AdminWarehousePage() {
                     Danh Mục Quản Trị
                   </span>
                   <span className="text-[10px] font-semibold text-teal-700 bg-teal-50 border border-teal-200/70 px-1.5 py-0.5 rounded shrink-0">
-                    10 mục
+                    11 mục
                   </span>
                 </div>
               )}
@@ -1255,6 +1273,15 @@ export default function AdminWarehousePage() {
                   icon: Sliders,
                   badge: 'CRUD',
                   badgeType: 'neutral',
+                },
+                {
+                  id: 'shipper_apps',
+                  index: '11',
+                  label: 'Duyệt Hồ Sơ Shipper',
+                  subtitle: 'Ứng tuyển & phân công chi nhánh',
+                  icon: Truck,
+                  badge: shipperAppCounts.pending > 0 ? `${shipperAppCounts.pending} mới` : String(shipperAppCounts.total),
+                  badgeType: shipperAppCounts.pending > 0 ? 'warn' : 'neutral',
                 },
               ].map((item) => {
                 const Icon = item.icon;
@@ -1785,7 +1812,7 @@ export default function AdminWarehousePage() {
                               <option value="">-- Phân công Shipper --</option>
                               {shippers.map((sp) => (
                                 <option key={sp.id} value={sp.id}>
-                                  🚚 {sp.full_name}
+                                  🚚 {sp.full_name}{sp.store_code ? ` (${sp.store_code})` : ''}
                                 </option>
                               ))}
                             </select>
@@ -1802,6 +1829,21 @@ export default function AdminWarehousePage() {
         {/* TAB 8: CATEGORIES, PROMOTIONS & SHIPPING CARRIERS */}
         {activeTab === 'ops' && (
           <OpsManagementPanel token={token} onNotify={(msg) => notify(msg)} />
+        )}
+
+        {/* TAB 11: SHIPPER APPLICATIONS REVIEW */}
+        {activeTab === 'shipper_apps' && (
+          <ShipperApplicationsPanel
+            token={token}
+            mode="admin"
+            stores={stores}
+            onNotify={(msg) => notify(msg)}
+            onDecisionDone={() => {
+              loadAll(token);
+              opsFetchShippers(token).then(setShippers).catch(() => {});
+            }}
+            onCountsChange={setShipperAppCounts}
+          />
         )}
 
         {/* TAB 4: STORES CHAIN */}
@@ -2212,6 +2254,7 @@ export default function AdminWarehousePage() {
                 {[
                   { id: 'ALL', label: `Tất cả (${users.length})` },
                   { id: 'USER', label: `USER (${users.filter((u) => u.role === 'USER').length})` },
+                  { id: 'SHIPPER', label: `SHIPPER (${users.filter((u) => u.role === 'SHIPPER').length})` },
                   { id: 'MANAGER', label: `MANAGER (${users.filter((u) => u.role === 'MANAGER').length})` },
                   { id: 'ADMIN', label: `ADMIN (${users.filter((u) => u.role === 'ADMIN' || u.role === 'SUPERADMIN').length})` },
                 ].map((f) => (
@@ -2315,7 +2358,10 @@ export default function AdminWarehousePage() {
                                       ...prev,
                                       [u.id]: {
                                         role: nextR,
-                                        store_id: nextR === 'MANAGER' ? prev[u.id]?.store_id || u.store_id || '' : '',
+                                        store_id:
+                                          nextR === 'MANAGER' || nextR === 'SHIPPER'
+                                            ? prev[u.id]?.store_id || u.store_id || ''
+                                            : '',
                                       },
                                     }));
                                   }}
@@ -2339,7 +2385,7 @@ export default function AdminWarehousePage() {
                               </div>
                             </td>
                             <td className="px-4 py-3">
-                              {draft.role === 'MANAGER' ? (
+                              {draft.role === 'MANAGER' || draft.role === 'SHIPPER' ? (
                                 <select
                                   value={draft.store_id}
                                   onChange={(e) =>
@@ -2350,11 +2396,15 @@ export default function AdminWarehousePage() {
                                   }
                                   className="w-56 px-2.5 py-1.5 border border-gray-300 rounded-lg text-xs bg-white"
                                 >
-                                  <option value="">— Chưa gán kho —</option>
+                                  <option value="">
+                                    {draft.role === 'SHIPPER' ? '— Toàn chuỗi / Chưa gán kho —' : '— Chưa gán kho —'}
+                                  </option>
                                   {stores.map((st) => (
                                     <option key={st.id} value={st.id}>
                                       {st.name} ({st.code})
-                                      {st.manager_name && st.manager_id !== u.id ? ` · đang có ${st.manager_name}` : ''}
+                                      {draft.role === 'MANAGER' && st.manager_name && st.manager_id !== u.id
+                                        ? ` · đang có ${st.manager_name}`
+                                        : ''}
                                     </option>
                                   ))}
                                 </select>
@@ -2362,7 +2412,7 @@ export default function AdminWarehousePage() {
                                 <span className="text-gray-400 text-[11px]">
                                   {draft.role === 'ADMIN' || draft.role === 'SUPERADMIN'
                                     ? 'Toàn hệ thống'
-                                    : 'Chỉ áp dụng cho MANAGER'}
+                                    : 'Chỉ áp dụng cho MANAGER / SHIPPER'}
                                 </span>
                               )}
                             </td>
@@ -2499,7 +2549,7 @@ export default function AdminWarehousePage() {
                       setNewUser({
                         ...newUser,
                         role: e.target.value,
-                        store_id: e.target.value === 'MANAGER' ? newUser.store_id : '',
+                        store_id: e.target.value === 'MANAGER' || e.target.value === 'SHIPPER' ? newUser.store_id : '',
                       })
                     }
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white font-semibold"
@@ -2511,9 +2561,11 @@ export default function AdminWarehousePage() {
                   </select>
                 </div>
               </div>
-              {newUser.role === 'MANAGER' && (
+              {(newUser.role === 'MANAGER' || newUser.role === 'SHIPPER') && (
                 <div>
-                  <label className="block font-semibold mb-1">Gán Kho / Chi Nhánh phụ trách</label>
+                  <label className="block font-semibold mb-1">
+                    {newUser.role === 'SHIPPER' ? 'Gán Kho / Chi Nhánh cho Shipper' : 'Gán Kho / Chi Nhánh phụ trách'}
+                  </label>
                   <select
                     value={newUser.store_id}
                     onChange={(e) => setNewUser({ ...newUser, store_id: e.target.value })}
@@ -2522,7 +2574,8 @@ export default function AdminWarehousePage() {
                     <option value="">— Chưa gán kho (gán sau) —</option>
                     {stores.map((st) => (
                       <option key={st.id} value={st.id}>
-                        {st.name} ({st.code}) {st.manager_name ? `· đang có ${st.manager_name}` : '· trống'}
+                        {st.name} ({st.code})
+                        {newUser.role === 'MANAGER' ? (st.manager_name ? ` · đang có ${st.manager_name}` : ' · trống') : ''}
                       </option>
                     ))}
                   </select>

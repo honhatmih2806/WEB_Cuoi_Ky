@@ -8,6 +8,7 @@ import { formatCurrency } from '../../components/ProductCard';
 import { ForgotPasswordModal } from '../../components/ForgotPasswordModal';
 import { getOrderStatusMeta, OrderStatusProgress } from '../../components/OrderStatusProgress';
 import { ReviewManagementPanel } from '../../components/ReviewManagementPanel';
+import { ShipperApplicationsPanel } from '../../components/ShipperApplicationsPanel';
 import { AvatarUploadModal, UserAvatar } from '../../components/UserAvatar';
 import { clearStoredAuth, getStoredAuth, verifyStoredAuth } from '../../services/api';
 import { usePortalUrls } from '../../services/portalUrls';
@@ -98,9 +99,10 @@ export default function ManagerPage() {
   const [forbiddenRole, setForbiddenRole] = useState<string>('');
   const [managedStoreId, setManagedStoreId] = useState<string>('');
   const [adminStores, setAdminStores] = useState<{ id: string; code: string; name: string; address: string; manager_name?: string | null }[]>([]);
-  const [activeTab, setActiveTab] = useState<'orders' | 'inventory' | 'restocks' | 'customers' | 'reviews' | 'ops'>('orders');
+  const [activeTab, setActiveTab] = useState<'orders' | 'inventory' | 'restocks' | 'customers' | 'reviews' | 'ops' | 'shipper_apps'>('orders');
   const [reviewCounts, setReviewCounts] = useState<{ total: number; unreplied: number }>({ total: 0, unreplied: 0 });
-  const [shippers, setShippers] = useState<{ id: string; full_name: string; email: string }[]>([]);
+  const [shipperAppCounts, setShipperAppCounts] = useState<{ total: number; pending: number }>({ total: 0, pending: 0 });
+  const [shippers, setShippers] = useState<{ id: string; full_name: string; email: string; store_id?: string | null; store_code?: string | null; store_name?: string | null }[]>([]);
   const [rows, setRows] = useState<ManagerInventoryItem[]>([]);
   const [invPage, setInvPage] = useState<number>(1);
   const [invTotal, setInvTotal] = useState<number>(0);
@@ -345,9 +347,22 @@ export default function ManagerPage() {
   }, [token, isAdminMode, managedStoreId]);
 
   useEffect(() => {
-    if (!token) return;
-    opsFetchShippers(token).then((list) => setShippers(list)).catch(() => {});
-  }, [token]);
+    if (!token || (isAdminMode && !managedStoreId)) return;
+    opsFetchShippers(token, isAdminMode ? managedStoreId : undefined).then((list) => setShippers(list)).catch(() => {});
+    const appUrl = new URL(`${API_BASE_URL}/shipper/applications`);
+    fetch(appendStoreParam(appUrl), { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' })
+      .then((r) => r.json())
+      .then((json) => {
+        if (json?.success && json.data?.summary) {
+          setShipperAppCounts({
+            total: json.data.summary.total || 0,
+            pending: json.data.summary.pending || 0,
+          });
+        }
+      })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token, isAdminMode, managedStoreId]);
 
   const handleUpdateOrderStatus = async (order: ManagerOrder, nextStatus: string, reason?: string) => {
     setUpdatingOrderId(order.id);
@@ -639,7 +654,7 @@ export default function ManagerPage() {
         </div>
 
         {/* Navigation Tabs */}
-        <div className="max-w-7xl mx-auto px-4 border-t border-gray-100 flex flex-wrap gap-1 text-xs font-semibold">
+        <div className="max-w-7xl mx-auto px-4 border-t border-gray-100 flex flex-nowrap overflow-x-auto no-scrollbar gap-1 text-xs font-semibold">
           {[
             {
               id: 'orders' as const,
@@ -677,12 +692,18 @@ export default function ManagerPage() {
               badge: 'CRUD',
               alert: false,
             },
+            {
+              id: 'shipper_apps' as const,
+              label: '07. Duyệt Shipper Chi Nhánh',
+              badge: shipperAppCounts.pending > 0 ? `${shipperAppCounts.pending} chờ duyệt` : String(shipperAppCounts.total),
+              alert: shipperAppCounts.pending > 0,
+            },
           ].map((tab) => (
             <button
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`px-3.5 py-3 border-b-2 transition inline-flex items-center gap-2 ${
+              className={`px-3.5 py-3 border-b-2 transition inline-flex items-center gap-2 whitespace-nowrap shrink-0 ${
                 activeTab === tab.id
                   ? 'border-brand-accent text-brand-dark'
                   : 'border-transparent text-brand-slate hover:text-brand-dark'
@@ -1357,6 +1378,23 @@ export default function ManagerPage() {
             storeId={effectiveStoreId}
             storeLabel={storeMeta.name ? `${storeMeta.name} (${storeMeta.code})` : undefined}
             onCountsChange={setReviewCounts}
+          />
+        )}
+
+        {/* TAB 07: BRANCH SHIPPER APPLICATIONS REVIEW */}
+        {activeTab === 'shipper_apps' && (
+          <ShipperApplicationsPanel
+            token={token}
+            mode="manager"
+            storeId={effectiveStoreId}
+            storeLabel={storeMeta.name ? `${storeMeta.name} (${storeMeta.code})` : undefined}
+            onNotify={notify}
+            onDecisionDone={() =>
+              opsFetchShippers(token, isAdminMode ? managedStoreId : undefined)
+                .then((list) => setShippers(list))
+                .catch(() => {})
+            }
+            onCountsChange={setShipperAppCounts}
           />
         )}
       </div>

@@ -12,7 +12,7 @@ from core.exceptions import AppException
 from core.security import ADMIN_ROLES, get_password_hash, require_admin
 from core.geo import generate_unique_store_code, infer_store_coords, resolve_location_coords
 from core.validators import validate_vietnamese_address, validate_vietnamese_phone
-from models.entities import Store, Order, ImportBatch, ImportItem, RestockRequest, StoreInventory, User, Product
+from models.entities import Store, Order, ImportBatch, ImportItem, RestockRequest, ShipperApplication, StoreInventory, User, Product
 from services.import_service import run_import
 
 router = APIRouter(prefix="/admin", tags=["Admin Chain"])
@@ -228,6 +228,12 @@ def create_user(
     displaced = None
     if target_role == "MANAGER" and payload.store_id:
         displaced = _assign_manager_to_store(db, user, payload.store_id)
+    elif target_role == "SHIPPER" and payload.store_id:
+        st = db.query(Store).filter(Store.id == payload.store_id).first()
+        if not st:
+            db.rollback()
+            raise AppException(code="ERR_STORE_001", message="Không tìm thấy chi nhánh/kho hàng", status_code=404)
+        user.store_id = st.id
 
     try:
         db.commit()
@@ -277,8 +283,21 @@ def update_user_role_and_store(
             target.store_id = None
         elif payload.store_id is not None:
             displaced = _assign_manager_to_store(db, target, payload.store_id or None)
+    elif next_role == "SHIPPER":
+        # Only Admin can assign or reassign a Shipper's store branch (multiple shippers allowed per store)
+        if payload.clear_store or payload.store_id == "":
+            target.store_id = None
+        elif payload.store_id is not None:
+            st = db.query(Store).filter(Store.id == payload.store_id).first()
+            if not st:
+                raise AppException(code="ERR_STORE_001", message="Không tìm thấy chi nhánh/kho hàng", status_code=404)
+            target.store_id = st.id
+            # Sync ShipperApplication.store_id so Shipper profile always reflects Admin's latest assignment
+            app_row = db.query(ShipperApplication).filter(ShipperApplication.user_id == target.id).first()
+            if app_row:
+                app_row.store_id = st.id
     else:
-        # USER / ADMIN does not hold a branch manager slot
+        # USER / ADMIN does not hold a branch slot
         target.store_id = None
 
     db.commit()

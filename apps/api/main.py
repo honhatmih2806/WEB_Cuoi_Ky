@@ -209,6 +209,11 @@ FIELD_LABELS_VI = {
     "shipping_priority": "Mức độ ưu tiên giao hàng",
     "code": "Mã chi nhánh",
     "name": "Tên chi nhánh",
+    "national_id": "Số CCCD",
+    "vehicle_plate": "Biển số xe",
+    "permanent_address": "Địa chỉ thường trú",
+    "date_of_birth": "Ngày sinh",
+    "portrait_url": "Ảnh chân dung",
 }
 
 
@@ -299,6 +304,7 @@ app.include_router(shipper.router, prefix=settings.API_V1_STR)
 
 UPLOADS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "uploads")
 os.makedirs(os.path.join(UPLOADS_DIR, "avatars"), exist_ok=True)
+os.makedirs(os.path.join(UPLOADS_DIR, "shippers"), exist_ok=True)
 app.mount("/uploads", StaticFiles(directory=UPLOADS_DIR), name="uploads")
 
 static_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")

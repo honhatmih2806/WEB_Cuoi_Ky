@@ -1144,8 +1144,21 @@ export async function opsDeleteCarrier(token: string, id: string) {
   return json.data;
 }
 
-export async function opsFetchShippers(token: string): Promise<{ id: string; full_name: string; email: string; phone?: string }[]> {
-  const res = await fetch(`${API_BASE_URL}/ops/shippers`, { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
+export async function opsFetchShippers(
+  token: string,
+  storeId?: string
+): Promise<{
+  id: string;
+  full_name: string;
+  email: string;
+  phone?: string;
+  store_id?: string | null;
+  store_code?: string | null;
+  store_name?: string | null;
+}[]> {
+  const url = new URL(`${API_BASE_URL}/ops/shippers`);
+  if (storeId) url.searchParams.set('store_id', storeId);
+  const res = await fetch(url.toString(), { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
   const json = await res.json();
   return json?.success ? (json.data || []) : [];
 }
@@ -1162,6 +1175,88 @@ export async function opsAssignShipper(token: string, orderId: string, shipperId
 }
 
 // ==================== SHIPPER PORTAL ====================
+
+export interface ShipperProfileDTO {
+  user_id: string;
+  username?: string | null;
+  full_name: string;
+  email: string;
+  phone?: string | null;
+  role: string;
+  avatar_url?: string | null;
+  is_active: boolean;
+  created_at?: string | null;
+  store_id?: string | null;
+  store_code?: string | null;
+  store_name?: string | null;
+  store_address?: string | null;
+  store_phone?: string | null;
+  can_edit_store: boolean;
+  application?: {
+    id: string;
+    date_of_birth?: string | null;
+    permanent_address: string;
+    national_id: string;
+    vehicle_type: string;
+    vehicle_plate: string;
+    work_shift: string;
+    experience_note?: string | null;
+    portrait_url?: string | null;
+    status: string;
+    review_note?: string | null;
+    reviewed_by_name?: string | null;
+    reviewed_by_role?: string | null;
+    reviewed_at?: string | null;
+    created_at?: string | null;
+  } | null;
+}
+
+export async function uploadShipperPortrait(file: File): Promise<{ url: string }> {
+  const fd = new FormData();
+  fd.append('file', file);
+  const res = await fetch(`${API_BASE_URL}/shipper/upload-portrait`, {
+    method: 'POST',
+    body: fd,
+  });
+  const json = await res.json();
+  if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Không thể tải lên ảnh chân dung');
+  return json.data;
+}
+
+export async function submitShipperApplication(payload: {
+  full_name: string;
+  email: string;
+  phone: string;
+  password: string;
+  date_of_birth?: string;
+  permanent_address: string;
+  national_id: string;
+  vehicle_type: 'MOTORBIKE' | 'TRUCK';
+  vehicle_plate: string;
+  work_shift: 'FULL_TIME' | 'PART_TIME';
+  experience_note?: string;
+  store_id: string;
+  portrait_url: string;
+}) {
+  const res = await fetch(`${API_BASE_URL}/shipper/apply`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const json = await res.json();
+  if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Không thể nộp hồ sơ ứng tuyển');
+  return json.data;
+}
+
+export async function fetchShipperProfile(token: string): Promise<ShipperProfileDTO> {
+  const res = await fetch(`${API_BASE_URL}/shipper/me`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  });
+  const json = await res.json();
+  if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Không thể tải thông tin hồ sơ Shipper');
+  return json.data;
+}
 
 export async function fetchShipperOrders(token: string, status?: string): Promise<Order[]> {
   const url = new URL(`${API_BASE_URL}/shipper/orders`);
