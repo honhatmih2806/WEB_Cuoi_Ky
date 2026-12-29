@@ -361,12 +361,12 @@ export default function ManagerPage() {
           <span className="inline-block text-[10px] font-bold tracking-widest uppercase px-2.5 py-1 bg-red-50 text-red-700 rounded">
             403 · KHÔNG CÓ QUYỀN TRUY CẬP
           </span>
-          <h1 className="text-xl font-extrabold text-gray-950">Khu vực dành riêng cho Manager</h1>
-          <p className="text-xs text-gray-600 leading-relaxed">
+          <h1 className="text-xl font-extrabold text-brand-dark">Khu vực dành riêng cho Manager</h1>
+          <p className="text-xs text-brand-slate leading-relaxed">
             Bạn đang đăng nhập bằng tài khoản có quyền <strong>{forbiddenRole}</strong>, không được phép truy cập Cổng Quản Lý Cơ Sở.
           </p>
           <div className="flex flex-col sm:flex-row gap-2 pt-2">
-            <a href="/" className="flex-1 py-2.5 bg-gray-950 text-white text-xs font-semibold rounded-lg hover:bg-black">
+            <a href="/" className="flex-1 py-2.5 bg-brand-dark text-white text-xs font-semibold rounded-lg hover:bg-brand-navy">
               Về Trang Cửa Hàng
             </a>
             <button
@@ -375,7 +375,7 @@ export default function ManagerPage() {
                 localStorage.removeItem('utetech_admin_token');
                 setForbiddenRole('');
               }}
-              className="flex-1 py-2.5 border border-gray-300 text-gray-800 text-xs font-semibold rounded-lg hover:bg-gray-50"
+              className="flex-1 py-2.5 border border-brand-slate/25 text-gray-800 text-xs font-semibold rounded-lg hover:bg-brand-light"
             >
               Đăng xuất &amp; đổi tài khoản
             </button>
@@ -388,37 +388,37 @@ export default function ManagerPage() {
   if (!token) {
     return (
       <main className="min-h-screen bg-[#F8F9FA] flex items-center justify-center p-4">
-        <div className="w-full max-w-md bg-white border border-gray-200 rounded-2xl p-8 shadow-sm space-y-5">
+        <div className="w-full max-w-md bg-white border border-brand-slate/15 rounded-2xl p-8 shadow-sm space-y-5">
           <div>
             <div className="flex justify-between items-center mb-2">
-              <span className="text-[10px] font-bold tracking-widest uppercase px-2 py-0.5 bg-gray-100 text-gray-700 rounded">
+              <span className="text-[10px] font-bold tracking-widest uppercase px-2 py-0.5 bg-gray-100 text-brand-navy rounded">
                 MANAGER PORTAL
               </span>
-              <a href="/" className="text-xs text-gray-500 hover:text-black underline">Về cửa hàng</a>
+              <a href="/" className="text-xs text-brand-slate hover:text-black underline">Về cửa hàng</a>
             </div>
-            <h1 className="text-2xl font-extrabold text-gray-950">Quản Lý Kho Cơ Sở</h1>
-            <p className="text-xs text-gray-500 mt-1">Đăng nhập tài khoản Manager chi nhánh để quản lý tồn kho, trạng thái ngừng bán và gửi yêu cầu nhập hàng.</p>
+            <h1 className="text-2xl font-extrabold text-brand-dark">Quản Lý Kho Cơ Sở</h1>
+            <p className="text-xs text-brand-slate mt-1">Đăng nhập tài khoản Manager chi nhánh để quản lý tồn kho, trạng thái ngừng bán và gửi yêu cầu nhập hàng.</p>
           </div>
           {errorMsg && <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">{errorMsg}</div>}
           <form onSubmit={handleManagerLogin} className="space-y-4 text-xs">
             <div>
               <label className="block font-semibold mb-1">Email Manager</label>
-              <input type="email" required value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} className="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg" />
+              <input type="email" required value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} className="w-full px-3.5 py-2.5 border border-brand-slate/25 rounded-lg" />
             </div>
             <div>
               <label className="block font-semibold mb-1">Mật khẩu</label>
-              <input type="password" required value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} placeholder="Nhập mật khẩu" className="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg" />
+              <input type="password" required value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} placeholder="Nhập mật khẩu" className="w-full px-3.5 py-2.5 border border-brand-slate/25 rounded-lg" />
             </div>
             <div className="flex justify-end">
               <button
                 type="button"
                 onClick={() => setShowForgotModal(true)}
-                className="text-xs font-medium text-gray-600 hover:text-gray-950 underline underline-offset-2"
+                className="text-xs font-medium text-brand-slate hover:text-brand-dark underline underline-offset-2"
               >
                 Quên mật khẩu?
               </button>
             </div>
-            <button type="submit" className="w-full py-2.5 bg-gray-950 text-white font-semibold rounded-lg">Đăng Nhập Manager</button>
+            <button type="submit" className="w-full py-2.5 bg-brand-dark text-white font-semibold rounded-lg">Đăng Nhập Manager</button>
           </form>
           {message && <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800">{message}</div>}
           <ForgotPasswordModal
@@ -431,7 +431,7 @@ export default function ManagerPage() {
               notify('Đặt lại mật khẩu thành công! Vui lòng đăng nhập bằng mật khẩu mới.');
             }}
           />
-          <div className="pt-3 border-t border-gray-100 text-[11px] text-gray-500">
+          <div className="pt-3 border-t border-gray-100 text-[11px] text-brand-slate">
             Mẫu: <code>manager.q1@utetechstore.com</code> / <code>123456</code> hoặc <code>manager.td@utetechstore.com</code> / <code>123456</code>
           </div>
         </div>
@@ -440,14 +440,14 @@ export default function ManagerPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#F8F9FA] text-gray-950">
-      <header className="bg-white border-b border-gray-200 sticky top-0 z-30">
+    <main className="min-h-screen bg-[#F8F9FA] text-brand-dark">
+      <header className="bg-white border-b border-brand-slate/15 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <a href="/" className="w-8 h-8 rounded bg-gray-950 text-white font-black text-xs flex items-center justify-center">UTE</a>
+            <a href="/" className="w-8 h-8 rounded bg-brand-dark text-white font-black text-xs flex items-center justify-center">UTE</a>
             <div>
-              <h1 className="text-sm font-bold text-gray-950">Cổng Quản Lý Cơ Sở (Manager)</h1>
-              <p className="text-[11px] text-gray-500">
+              <h1 className="text-sm font-bold text-brand-dark">Cổng Quản Lý Cơ Sở (Manager)</h1>
+              <p className="text-[11px] text-brand-slate">
                 {authUser?.full_name} · Chi nhánh đang quản lý:{' '}
                 <strong>
                   {storeMeta.name ? `${storeMeta.name} (${storeMeta.code})` : authUser?.store_id || 'Chưa gán chi nhánh'}
@@ -456,7 +456,7 @@ export default function ManagerPage() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <a href="/" className="px-3 py-1.5 text-xs font-medium border border-gray-300 rounded-lg hover:bg-gray-50">Xem Cửa Hàng</a>
+            <a href="/" className="px-3 py-1.5 text-xs font-medium border border-brand-slate/25 rounded-lg hover:bg-brand-light">Xem Cửa Hàng</a>
             <button
               onClick={() => {
                 localStorage.removeItem('utetech_auth');
@@ -505,8 +505,8 @@ export default function ManagerPage() {
               onClick={() => setActiveTab(tab.id)}
               className={`px-3.5 py-3 border-b-2 transition inline-flex items-center gap-2 ${
                 activeTab === tab.id
-                  ? 'border-gray-950 text-gray-950'
-                  : 'border-transparent text-gray-500 hover:text-gray-900'
+                  ? 'border-brand-accent text-brand-dark'
+                  : 'border-transparent text-brand-slate hover:text-brand-dark'
               }`}
             >
               <span>{tab.label}</span>
@@ -515,8 +515,8 @@ export default function ManagerPage() {
                   tab.alert
                     ? 'bg-amber-100 text-amber-900 border border-amber-300'
                     : activeTab === tab.id
-                    ? 'bg-gray-950 text-white'
-                    : 'bg-gray-100 text-gray-600'
+                    ? 'bg-brand-dark text-white'
+                    : 'bg-gray-100 text-brand-slate'
                 }`}
               >
                 {tab.badge}
@@ -535,40 +535,40 @@ export default function ManagerPage() {
           <div className="space-y-6">
             {/* Summary KPI Cards */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className={`p-4 rounded-xl border ${orderStats.pending_count > 0 ? 'bg-amber-50 border-amber-200' : 'bg-white border-gray-200'}`}>
-                <span className="text-[11px] font-semibold text-gray-600 uppercase">Chờ Duyệt (PENDING)</span>
-                <div className="text-2xl font-extrabold text-gray-950 mt-1">{orderStats.pending_count}</div>
+              <div className={`p-4 rounded-xl border ${orderStats.pending_count > 0 ? 'bg-amber-50 border-amber-200' : 'bg-white border-brand-slate/15'}`}>
+                <span className="text-[11px] font-semibold text-brand-slate uppercase">Chờ Duyệt (PENDING)</span>
+                <div className="text-2xl font-extrabold text-brand-dark mt-1">{orderStats.pending_count}</div>
                 <span className="text-[11px] text-amber-800 font-medium">
                   {orderStats.express_pending_count > 0
                     ? `Trong đó ${orderStats.express_pending_count} đơn Hỏa Tốc ⚡`
                     : 'Không có đơn hỏa tốc tồn đọng'}
                 </span>
               </div>
-              <div className="p-4 rounded-xl bg-white border border-gray-200">
-                <span className="text-[11px] font-semibold text-gray-500 uppercase">Đang Đóng Gói / Giao</span>
-                <div className="text-2xl font-extrabold text-gray-950 mt-1">
+              <div className="p-4 rounded-xl bg-white border border-brand-slate/15">
+                <span className="text-[11px] font-semibold text-brand-slate uppercase">Đang Đóng Gói / Giao</span>
+                <div className="text-2xl font-extrabold text-brand-dark mt-1">
                   {orderStats.processing_count + orderStats.shipped_count}
                 </div>
-                <span className="text-[11px] text-gray-500">
+                <span className="text-[11px] text-brand-slate">
                   {orderStats.processing_count} đóng gói · {orderStats.shipped_count} đang giao
                 </span>
               </div>
-              <div className="p-4 rounded-xl bg-white border border-gray-200">
-                <span className="text-[11px] font-semibold text-gray-500 uppercase">Hoàn Tất / Đã Hủy</span>
+              <div className="p-4 rounded-xl bg-white border border-brand-slate/15">
+                <span className="text-[11px] font-semibold text-brand-slate uppercase">Hoàn Tất / Đã Hủy</span>
                 <div className="text-2xl font-extrabold text-emerald-700 mt-1">{orderStats.delivered_count}</div>
-                <span className="text-[11px] text-gray-500">{orderStats.cancelled_count} đơn đã hủy</span>
+                <span className="text-[11px] text-brand-slate">{orderStats.cancelled_count} đơn đã hủy</span>
               </div>
-              <div className="p-4 rounded-xl bg-white border border-gray-200">
-                <span className="text-[11px] font-semibold text-gray-500 uppercase">Doanh Thu Chi Nhánh</span>
-                <div className="text-xl font-extrabold text-gray-950 mt-1 truncate">
+              <div className="p-4 rounded-xl bg-white border border-brand-slate/15">
+                <span className="text-[11px] font-semibold text-brand-slate uppercase">Doanh Thu Chi Nhánh</span>
+                <div className="text-xl font-extrabold text-brand-dark mt-1 truncate">
                   {formatCurrency(orderStats.branch_revenue)}
                 </div>
-                <span className="text-[11px] text-gray-500">Không tính đơn đã hủy</span>
+                <span className="text-[11px] text-brand-slate">Không tính đơn đã hủy</span>
               </div>
             </div>
 
             {/* Order Filter & Search Bar */}
-            <div className="bg-white border border-gray-200 rounded-xl p-4 space-y-3">
+            <div className="bg-white border border-brand-slate/15 rounded-xl p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap gap-2 text-xs">
                   {[
@@ -585,8 +585,8 @@ export default function ManagerPage() {
                       onClick={() => setOrderStatusFilter(f.id)}
                       className={`px-3 py-1.5 rounded-lg font-semibold transition ${
                         orderStatusFilter === f.id
-                          ? 'bg-gray-950 text-white'
-                          : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                          ? 'bg-brand-dark text-white'
+                          : 'bg-gray-100 text-brand-navy hover:bg-gray-200'
                       }`}
                     >
                       {f.label}
@@ -601,7 +601,7 @@ export default function ManagerPage() {
                     className={`px-3 py-1.5 rounded-lg font-semibold border transition ${
                       orderPriorityFilter === 'EXPRESS'
                         ? 'bg-amber-100 border-amber-400 text-amber-950'
-                        : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'
+                        : 'bg-white border-brand-slate/25 text-brand-navy hover:bg-brand-light'
                     }`}
                   >
                     ⚡ Chỉ Đơn Hỏa Tốc
@@ -609,7 +609,7 @@ export default function ManagerPage() {
                   <button
                     type="button"
                     onClick={() => loadOrders(token, orderStatusFilter, orderPriorityFilter, appliedOrderSearch)}
-                    className="px-3 py-1.5 rounded-lg font-semibold border border-gray-300 bg-white hover:bg-gray-50 text-gray-800"
+                    className="px-3 py-1.5 rounded-lg font-semibold border border-brand-slate/25 bg-white hover:bg-brand-light text-gray-800"
                   >
                     ↻ Làm mới
                   </button>
@@ -628,11 +628,11 @@ export default function ManagerPage() {
                   value={orderSearch}
                   onChange={(e) => setOrderSearch(e.target.value)}
                   placeholder="Tìm theo mã đơn (ORD-...), tên khách, SĐT hoặc email..."
-                  className="flex-1 min-w-[220px] px-3.5 py-2 border border-gray-300 rounded-lg text-xs"
+                  className="flex-1 min-w-[220px] px-3.5 py-2 border border-brand-slate/25 rounded-lg text-xs"
                 />
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-gray-950 text-white text-xs font-semibold rounded-lg hover:bg-black"
+                  className="px-4 py-2 bg-brand-dark text-white text-xs font-semibold rounded-lg hover:bg-brand-navy"
                 >
                   Tìm đơn
                 </button>
@@ -643,7 +643,7 @@ export default function ManagerPage() {
                       setOrderSearch('');
                       setAppliedOrderSearch('');
                     }}
-                    className="px-3 py-2 border border-gray-300 text-xs rounded-lg hover:bg-gray-50"
+                    className="px-3 py-2 border border-brand-slate/25 text-xs rounded-lg hover:bg-brand-light"
                   >
                     Xóa lọc
                   </button>
@@ -653,9 +653,9 @@ export default function ManagerPage() {
 
             {/* Orders List */}
             {orders.length === 0 ? (
-              <div className="bg-white border border-gray-200 rounded-xl p-10 text-center space-y-1">
-                <p className="text-sm font-bold text-gray-900">Không có đơn hàng nào khớp bộ lọc</p>
-                <p className="text-xs text-gray-500">
+              <div className="bg-white border border-brand-slate/15 rounded-xl p-10 text-center space-y-1">
+                <p className="text-sm font-bold text-brand-dark">Không có đơn hàng nào khớp bộ lọc</p>
+                <p className="text-xs text-brand-slate">
                   Mọi đơn hàng khách đặt tại chi nhánh <strong>{storeMeta.name || authUser?.store_id}</strong> sẽ hiển thị tại đây để bạn duyệt và xử lý.
                 </p>
               </div>
@@ -672,15 +672,15 @@ export default function ManagerPage() {
                         ord.order_status === 'PENDING' && isExpress
                           ? 'border-amber-400 ring-1 ring-amber-200'
                           : ord.order_status === 'PENDING'
-                          ? 'border-gray-300'
-                          : 'border-gray-200'
+                          ? 'border-brand-slate/25'
+                          : 'border-brand-slate/15'
                       }`}
                     >
                       {/* Top Header Row */}
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-mono text-sm font-extrabold text-gray-950">{ord.order_code}</span>
+                            <span className="font-mono text-sm font-extrabold text-brand-dark">{ord.order_code}</span>
                             <span className={`px-2 py-0.5 rounded text-[11px] font-bold border ${statusMeta.badgeClass}`}>
                               {statusMeta.label}
                             </span>
@@ -689,15 +689,15 @@ export default function ManagerPage() {
                                 ⚡ HỎA TỐC (EXPRESS)
                               </span>
                             ) : (
-                              <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-gray-100 text-gray-600">
+                              <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-gray-100 text-brand-slate">
                                 Tiêu chuẩn
                               </span>
                             )}
-                            <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-gray-50 border border-gray-200 text-gray-700">
+                            <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-brand-light border border-brand-slate/15 text-brand-navy">
                               {ord.payment_method === 'BANKING_QR' ? 'Chuyển khoản VietQR' : 'Thanh toán COD'}
                             </span>
                           </div>
-                          <p className="text-[11px] text-gray-500">Đặt lúc: {ord.created_at}</p>
+                          <p className="text-[11px] text-brand-slate">Đặt lúc: {ord.created_at}</p>
                         </div>
 
                         {/* Workflow Action Buttons */}
@@ -731,7 +731,7 @@ export default function ManagerPage() {
                                 type="button"
                                 disabled={isBusy}
                                 onClick={() => handleUpdateOrderStatus(ord, 'SHIPPED')}
-                                className="px-3.5 py-2 bg-gray-950 hover:bg-black text-white text-xs font-bold rounded-lg transition disabled:opacity-50"
+                                className="px-3.5 py-2 bg-brand-dark hover:bg-brand-navy text-white text-xs font-bold rounded-lg transition disabled:opacity-50"
                               >
                                 {isBusy ? 'Đang xử lý...' : 'Bàn Giao Vận Chuyển →'}
                               </button>
@@ -777,21 +777,21 @@ export default function ManagerPage() {
                         {ord.items.map((item) => (
                           <div key={item.id} className="flex items-start justify-between gap-4 text-xs">
                             <div className="min-w-0">
-                              <div className="font-semibold text-gray-950">{item.product_title}</div>
-                              <div className="text-[11px] text-gray-500">
+                              <div className="font-semibold text-brand-dark">{item.product_title}</div>
+                              <div className="text-[11px] text-brand-slate">
                                 SKU: <span className="font-mono">{item.product_sku}</span> · {formatCurrency(item.unit_price)} × <strong>{item.quantity}</strong>
                               </div>
                             </div>
-                            <span className="font-bold text-gray-900 whitespace-nowrap">{formatCurrency(item.subtotal)}</span>
+                            <span className="font-bold text-brand-dark whitespace-nowrap">{formatCurrency(item.subtotal)}</span>
                           </div>
                         ))}
                       </div>
 
                       {/* Customer & Total Footer */}
                       <div className="flex flex-wrap items-end justify-between gap-4 text-xs">
-                        <div className="space-y-0.5 text-gray-600">
+                        <div className="space-y-0.5 text-brand-slate">
                           <div>
-                            Khách hàng: <strong className="text-gray-950">{ord.customer_name}</strong> · {ord.customer_phone} · {ord.customer_email}
+                            Khách hàng: <strong className="text-brand-dark">{ord.customer_name}</strong> · {ord.customer_phone} · {ord.customer_email}
                           </div>
                           <div>Địa chỉ giao: <span className="text-gray-800">{ord.shipping_address}</span></div>
                           {ord.notes && (
@@ -804,7 +804,7 @@ export default function ManagerPage() {
                               Voucher {ord.voucher_code}: -{formatCurrency(ord.discount_amount)}
                             </div>
                           )}
-                          <div className="text-sm font-extrabold text-gray-950">
+                          <div className="text-sm font-extrabold text-brand-dark">
                             Tổng thanh toán: {formatCurrency(ord.final_amount)}
                           </div>
                         </div>
@@ -821,7 +821,7 @@ export default function ManagerPage() {
         {activeTab === 'inventory' && (
           <div className="space-y-6">
             {/* Filter & Search Bar */}
-            <div className="bg-white border border-gray-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="bg-white border border-brand-slate/15 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap gap-2 text-xs">
                 {[
                   { id: 'ALL', label: 'Tất cả sản phẩm' },
@@ -836,7 +836,7 @@ export default function ManagerPage() {
                       setInvPage(1);
                     }}
                     className={`px-3 py-1.5 rounded-lg font-semibold transition ${
-                      statusFilter === f.id ? 'bg-gray-950 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      statusFilter === f.id ? 'bg-brand-dark text-white' : 'bg-gray-100 text-brand-navy hover:bg-gray-200'
                     }`}
                   >
                     {f.label}
@@ -857,11 +857,11 @@ export default function ManagerPage() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Tìm theo SKU hoặc tên sản phẩm..."
-                  className="flex-1 sm:w-64 px-3.5 py-2 border border-gray-300 rounded-lg text-xs"
+                  className="flex-1 sm:w-64 px-3.5 py-2 border border-brand-slate/25 rounded-lg text-xs"
                 />
                 <button
                   type="submit"
-                  className="px-3.5 py-2 bg-gray-950 text-white text-xs font-semibold rounded-lg hover:bg-black"
+                  className="px-3.5 py-2 bg-brand-dark text-white text-xs font-semibold rounded-lg hover:bg-brand-navy"
                 >
                   Tìm
                 </button>
@@ -873,7 +873,7 @@ export default function ManagerPage() {
                       setAppliedSearch('');
                       setInvPage(1);
                     }}
-                    className="px-2.5 py-2 border border-gray-300 text-xs rounded-lg hover:bg-gray-50"
+                    className="px-2.5 py-2 border border-brand-slate/25 text-xs rounded-lg hover:bg-brand-light"
                   >
                     Xóa
                   </button>
@@ -882,14 +882,14 @@ export default function ManagerPage() {
             </div>
 
             {/* Inventory Table */}
-            <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
-              <div className="p-4 border-b border-gray-200 flex justify-between items-center">
-                <h2 className="text-sm font-bold text-gray-950">Kho Hàng Cơ Sở ({invTotal.toLocaleString('vi-VN')} sản phẩm)</h2>
+            <div className="bg-white border border-brand-slate/15 rounded-xl overflow-hidden">
+              <div className="p-4 border-b border-brand-slate/15 flex justify-between items-center">
+                <h2 className="text-sm font-bold text-brand-dark">Kho Hàng Cơ Sở ({invTotal.toLocaleString('vi-VN')} sản phẩm)</h2>
                 {loading && <span className="text-xs text-gray-400">Đang tải...</span>}
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-gray-50 border-b border-gray-200 text-gray-500 uppercase text-[10px]">
+                  <thead className="bg-brand-light border-b border-brand-slate/15 text-brand-slate uppercase text-[10px]">
                     <tr>
                       <th className="px-4 py-3">SKU</th>
                       <th className="px-4 py-3">Sản phẩm</th>
@@ -899,18 +899,18 @@ export default function ManagerPage() {
                       <th className="px-4 py-3 text-right">Thao tác</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-100">
+                  <tbody className="divide-y divide-brand-slate/10">
                     {rows.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="px-4 py-8 text-center text-gray-500">
+                        <td colSpan={6} className="px-4 py-8 text-center text-brand-slate">
                           Chi nhánh hiện chưa có sản phẩm nào trong bộ lọc này.
                         </td>
                       </tr>
                     ) : (
                       rows.map((r) => (
-                        <tr key={r.product_id} className="hover:bg-gray-50">
-                          <td className="px-4 py-3 font-mono font-semibold text-gray-700">{r.sku}</td>
-                          <td className="px-4 py-3 font-medium text-gray-950 max-w-xs">{r.title}</td>
+                        <tr key={r.product_id} className="hover:bg-brand-light">
+                          <td className="px-4 py-3 font-mono font-semibold text-brand-navy">{r.sku}</td>
+                          <td className="px-4 py-3 font-medium text-brand-dark max-w-xs">{r.title}</td>
                           <td className="px-4 py-3 text-right font-semibold">{formatCurrency(r.price)}</td>
                           <td className="px-4 py-3">
                             <input
@@ -922,7 +922,7 @@ export default function ManagerPage() {
                                   prev.map((x) => (x.product_id === r.product_id ? { ...x, stock: Number(e.target.value) } : x))
                                 )
                               }
-                              className="w-20 px-2 py-1 border border-gray-300 rounded text-center font-bold"
+                              className="w-20 px-2 py-1 border border-brand-slate/25 rounded text-center font-bold"
                             />
                           </td>
                           <td className="px-4 py-3">
@@ -942,7 +942,7 @@ export default function ManagerPage() {
                                   ? 'border-red-300 bg-red-50 text-red-800'
                                   : r.business_status === 'PAUSED'
                                   ? 'border-amber-300 bg-amber-50 text-amber-800'
-                                  : 'border-gray-300 bg-white text-gray-900'
+                                  : 'border-brand-slate/25 bg-white text-brand-dark'
                               }`}
                             >
                               <option value="ACTIVE">ACTIVE (Đang bán)</option>
@@ -953,7 +953,7 @@ export default function ManagerPage() {
                           <td className="px-4 py-3 text-right whitespace-nowrap space-x-2">
                             <button
                               onClick={() => handleSaveRow(r)}
-                              className="px-2.5 py-1 bg-gray-950 text-white rounded text-[11px] font-semibold hover:bg-black"
+                              className="px-2.5 py-1 bg-brand-dark text-white rounded text-[11px] font-semibold hover:bg-brand-navy"
                             >
                               Lưu
                             </button>
@@ -963,7 +963,7 @@ export default function ManagerPage() {
                                 setRestockQty(15);
                                 setRestockNote('');
                               }}
-                              className="px-2.5 py-1 border border-gray-300 text-gray-800 rounded text-[11px] font-semibold hover:bg-gray-100"
+                              className="px-2.5 py-1 border border-brand-slate/25 text-gray-800 rounded text-[11px] font-semibold hover:bg-gray-100"
                             >
                               Yêu cầu nhập
                             </button>
@@ -975,7 +975,7 @@ export default function ManagerPage() {
                 </table>
               </div>
               {invTotal > INV_PAGE_SIZE && (
-                <div className="p-4 border-t border-gray-200 bg-gray-50 flex flex-wrap items-center justify-between gap-3 text-xs text-gray-600">
+                <div className="p-4 border-t border-brand-slate/15 bg-brand-light flex flex-wrap items-center justify-between gap-3 text-xs text-brand-slate">
                   <span>
                     Hiển thị {(invPage - 1) * INV_PAGE_SIZE + 1} – {Math.min(invPage * INV_PAGE_SIZE, invTotal)} trên tổng{' '}
                     <strong>{invTotal.toLocaleString('vi-VN')}</strong> sản phẩm
@@ -985,18 +985,18 @@ export default function ManagerPage() {
                       type="button"
                       disabled={invPage <= 1 || loading}
                       onClick={() => setInvPage((p) => Math.max(1, p - 1))}
-                      className="px-3 py-1.5 border border-gray-300 bg-white rounded-lg font-semibold hover:bg-gray-100 disabled:opacity-40"
+                      className="px-3 py-1.5 border border-brand-slate/25 bg-white rounded-lg font-semibold hover:bg-gray-100 disabled:opacity-40"
                     >
                       ← Trang trước
                     </button>
-                    <span className="font-mono font-bold text-gray-900">
+                    <span className="font-mono font-bold text-brand-dark">
                       Trang {invPage} / {Math.ceil(invTotal / INV_PAGE_SIZE)}
                     </span>
                     <button
                       type="button"
                       disabled={invPage * INV_PAGE_SIZE >= invTotal || loading}
                       onClick={() => setInvPage((p) => p + 1)}
-                      className="px-3 py-1.5 border border-gray-300 bg-white rounded-lg font-semibold hover:bg-gray-100 disabled:opacity-40"
+                      className="px-3 py-1.5 border border-brand-slate/25 bg-white rounded-lg font-semibold hover:bg-gray-100 disabled:opacity-40"
                     >
                       Trang sau →
                     </button>
@@ -1009,13 +1009,13 @@ export default function ManagerPage() {
 
         {/* TAB 03: PHIẾU YÊU CẦU NHẬP HÀNG */}
         {activeTab === 'restocks' && (
-          <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
-            <div className="p-4 border-b border-gray-200">
-              <h2 className="text-sm font-bold text-gray-950">Phiếu Yêu Cầu Nhập Hàng Đã Gửi ({requests.length})</h2>
+          <div className="bg-white border border-brand-slate/15 rounded-xl overflow-hidden">
+            <div className="p-4 border-b border-brand-slate/15">
+              <h2 className="text-sm font-bold text-brand-dark">Phiếu Yêu Cầu Nhập Hàng Đã Gửi ({requests.length})</h2>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-gray-50 border-b border-gray-200 text-gray-500 uppercase text-[10px]">
+                <thead className="bg-brand-light border-b border-brand-slate/15 text-brand-slate uppercase text-[10px]">
                   <tr>
                     <th className="px-4 py-3">Sản phẩm</th>
                     <th className="px-4 py-3 text-center">Số lượng xin nhập</th>
@@ -1024,21 +1024,21 @@ export default function ManagerPage() {
                     <th className="px-4 py-3">Ngày tạo</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100">
+                <tbody className="divide-y divide-brand-slate/10">
                   {requests.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="px-4 py-8 text-center text-gray-500">Chưa có phiếu yêu cầu nhập hàng nào.</td>
+                      <td colSpan={5} className="px-4 py-8 text-center text-brand-slate">Chưa có phiếu yêu cầu nhập hàng nào.</td>
                     </tr>
                   ) : (
                     requests.map((req) => (
                       <tr key={req.id}>
-                        <td className="px-4 py-3 font-medium text-gray-950">
+                        <td className="px-4 py-3 font-medium text-brand-dark">
                           {req.product_sku && req.product_title
                             ? `${req.product_sku} — ${req.product_title}`
                             : productTitleMap[req.product_id] || req.product_id}
                         </td>
                         <td className="px-4 py-3 text-center font-bold">{req.requested_qty}</td>
-                        <td className="px-4 py-3 text-gray-600">{req.note || '—'}</td>
+                        <td className="px-4 py-3 text-brand-slate">{req.note || '—'}</td>
                         <td className="px-4 py-3">
                           <span
                             className={`px-2 py-0.5 rounded text-[10px] font-bold ${
@@ -1052,7 +1052,7 @@ export default function ManagerPage() {
                             {req.status}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-gray-500">{req.created_at.slice(0, 16).replace('T', ' ')}</td>
+                        <td className="px-4 py-3 text-brand-slate">{req.created_at.slice(0, 16).replace('T', ' ')}</td>
                       </tr>
                     ))
                   )}
@@ -1064,14 +1064,14 @@ export default function ManagerPage() {
 
         {/* TAB 04: KHÁCH HÀNG CHI NHÁNH */}
         {activeTab === 'customers' && (
-          <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
-            <div className="p-4 border-b border-gray-200">
-              <h2 className="text-sm font-bold text-gray-950">Thông Tin Khách Hàng Chi Nhánh ({customers.length})</h2>
-              <p className="mt-1 text-xs text-gray-500">Khách đã đăng ký hoặc phát sinh đơn tại chi nhánh này.</p>
+          <div className="bg-white border border-brand-slate/15 rounded-xl overflow-hidden">
+            <div className="p-4 border-b border-brand-slate/15">
+              <h2 className="text-sm font-bold text-brand-dark">Thông Tin Khách Hàng Chi Nhánh ({customers.length})</h2>
+              <p className="mt-1 text-xs text-brand-slate">Khách đã đăng ký hoặc phát sinh đơn tại chi nhánh này.</p>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-gray-50 border-b border-gray-200 text-gray-500 uppercase text-[10px]">
+                <thead className="bg-brand-light border-b border-brand-slate/15 text-brand-slate uppercase text-[10px]">
                   <tr>
                     <th className="px-4 py-3">Khách hàng</th>
                     <th className="px-4 py-3">Liên hệ</th>
@@ -1080,10 +1080,10 @@ export default function ManagerPage() {
                     <th className="px-4 py-3">Đơn gần nhất</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100">
+                <tbody className="divide-y divide-brand-slate/10">
                   {customers.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="px-4 py-8 text-center text-gray-500">Chưa có thông tin khách hàng tại chi nhánh.</td>
+                      <td colSpan={5} className="px-4 py-8 text-center text-brand-slate">Chưa có thông tin khách hàng tại chi nhánh.</td>
                     </tr>
                   ) : (
                     customers.map((customer) => (
@@ -1091,13 +1091,13 @@ export default function ManagerPage() {
                         <td className="px-4 py-3 font-semibold">{customer.full_name}</td>
                         <td className="px-4 py-3">
                           <div>{customer.email}</div>
-                          <div className="text-gray-500">{customer.phone || 'Chưa có số điện thoại'}</div>
+                          <div className="text-brand-slate">{customer.phone || 'Chưa có số điện thoại'}</div>
                         </td>
                         <td className="px-4 py-3 text-center font-semibold">{customer.order_count}</td>
                         <td className="px-4 py-3 text-right font-semibold">{formatCurrency(customer.total_spent)}</td>
                         <td className="px-4 py-3">
                           <div>{customer.last_order_code || 'Chưa có đơn'}</div>
-                          <div className="text-gray-500">
+                          <div className="text-brand-slate">
                             {customer.order_status || (customer.is_verified ? 'Đã xác thực' : 'Chờ xác thực')}
                           </div>
                         </td>
@@ -1114,21 +1114,21 @@ export default function ManagerPage() {
       {/* Cancel Order Modal (with stock restore notice) */}
       {cancelOrderTarget && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-gray-200 w-full max-w-md p-6 space-y-4">
-            <h3 className="text-sm font-bold text-gray-950">Từ Chối / Hủy Đơn Hàng</h3>
-            <p className="text-xs text-gray-600 leading-relaxed">
-              Bạn chắc chắn muốn hủy đơn <strong className="font-mono text-gray-950">{cancelOrderTarget.order_code}</strong> của khách{' '}
+          <div className="bg-white rounded-2xl border border-brand-slate/15 w-full max-w-md p-6 space-y-4">
+            <h3 className="text-sm font-bold text-brand-dark">Từ Chối / Hủy Đơn Hàng</h3>
+            <p className="text-xs text-brand-slate leading-relaxed">
+              Bạn chắc chắn muốn hủy đơn <strong className="font-mono text-brand-dark">{cancelOrderTarget.order_code}</strong> của khách{' '}
               <strong>{cancelOrderTarget.customer_name}</strong>? Toàn bộ số lượng sản phẩm sẽ được{' '}
               <strong>tự động hoàn lại vào tồn kho chi nhánh</strong>.
             </p>
             <div className="space-y-1 text-xs">
-              <label className="block font-semibold text-gray-700">Lý do hủy (tùy chọn)</label>
+              <label className="block font-semibold text-brand-navy">Lý do hủy (tùy chọn)</label>
               <textarea
                 rows={3}
                 value={cancelOrderReason}
                 onChange={(e) => setCancelOrderReason(e.target.value)}
                 placeholder="VD: Khách yêu cầu hủy qua điện thoại / Không liên hệ được xác nhận..."
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                className="w-full px-3 py-2 border border-brand-slate/25 rounded-lg"
               />
             </div>
             <div className="flex justify-end gap-2 pt-2">
@@ -1138,7 +1138,7 @@ export default function ManagerPage() {
                   setCancelOrderTarget(null);
                   setCancelOrderReason('');
                 }}
-                className="px-4 py-2 border border-gray-300 text-xs font-semibold rounded-lg hover:bg-gray-50"
+                className="px-4 py-2 border border-brand-slate/25 text-xs font-semibold rounded-lg hover:bg-brand-light"
               >
                 Quay lại
               </button>
@@ -1158,9 +1158,9 @@ export default function ManagerPage() {
       {/* Restock Modal */}
       {restockTarget && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-gray-200 w-full max-w-md p-6 space-y-4">
-            <h3 className="text-sm font-bold text-gray-950">Gửi Yêu Cầu Nhập Hàng Lên Admin</h3>
-            <p className="text-xs text-gray-600">
+          <div className="bg-white rounded-2xl border border-brand-slate/15 w-full max-w-md p-6 space-y-4">
+            <h3 className="text-sm font-bold text-brand-dark">Gửi Yêu Cầu Nhập Hàng Lên Admin</h3>
+            <p className="text-xs text-brand-slate">
               Sản phẩm: <strong>{restockTarget.title}</strong> ({restockTarget.sku})
             </p>
             <form onSubmit={handleSubmitRestock} className="space-y-3 text-xs">
@@ -1172,7 +1172,7 @@ export default function ManagerPage() {
                   required
                   value={restockQty}
                   onChange={(e) => setRestockQty(Number(e.target.value))}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  className="w-full px-3 py-2 border border-brand-slate/25 rounded-lg"
                 />
               </div>
               <div>
@@ -1182,14 +1182,14 @@ export default function ManagerPage() {
                   value={restockNote}
                   onChange={(e) => setRestockNote(e.target.value)}
                   placeholder="VD: Cơ sở sắp hết hàng, cần bổ sung gấp cho cuối tuần..."
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  className="w-full px-3 py-2 border border-brand-slate/25 rounded-lg"
                 />
               </div>
               <div className="flex justify-end gap-2 pt-2">
-                <button type="button" onClick={() => setRestockTarget(null)} className="px-4 py-2 border border-gray-300 rounded-lg">
+                <button type="button" onClick={() => setRestockTarget(null)} className="px-4 py-2 border border-brand-slate/25 rounded-lg">
                   Hủy
                 </button>
-                <button type="submit" className="px-4 py-2 bg-gray-950 text-white font-semibold rounded-lg">
+                <button type="submit" className="px-4 py-2 bg-brand-dark text-white font-semibold rounded-lg">
                   Gửi Phiếu Yêu Cầu
                 </button>
               </div>

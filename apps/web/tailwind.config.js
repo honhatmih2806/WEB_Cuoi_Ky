@@ -8,6 +8,14 @@ module.exports = {
   theme: {
     extend: {
       colors: {
+        brand: {
+          dark: "#0B132B",
+          navy: "#1C2541",
+          slate: "#3A506B",
+          accent: "#5BC0BE",
+          accentHover: "#48ACA9",
+          light: "#F4F7FA",
+        },
         nvidia: {
           green: "#76B900",
           dark: "#041e00",

@@ -347,14 +347,14 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/40 backdrop-blur-sm overflow-y-auto">
-      <div className="relative w-full max-w-2xl bg-white border border-gray-200 rounded-2xl shadow-2xl overflow-hidden my-auto max-h-[94vh] flex flex-col">
+      <div className="relative w-full max-w-2xl bg-white border border-brand-slate/15 rounded-2xl shadow-2xl overflow-hidden my-auto max-h-[94vh] flex flex-col">
         {/* Header */}
-        <div className="p-4 sm:p-5 border-b border-gray-200 flex items-center justify-between bg-gray-50">
+        <div className="p-4 sm:p-5 border-b border-brand-slate/15 flex items-center justify-between bg-brand-light">
           <div>
-            <h2 className="text-sm sm:text-base font-bold text-gray-950 uppercase tracking-wide">
+            <h2 className="text-sm sm:text-base font-bold text-brand-dark uppercase tracking-wide">
               {confirmedOrder ? 'Đặt Hàng Thành Công' : 'Thanh Toán & Xác Nhận Đơn Hàng'}
             </h2>
-            <p className="text-[11px] text-gray-500">
+            <p className="text-[11px] text-brand-slate">
               {confirmedOrder
                 ? 'Đơn hàng đã được lưu vào tài khoản của bạn'
                 : 'Tồn kho được giữ an toàn theo chi nhánh khi xác nhận'}
@@ -362,7 +362,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-gray-200 text-gray-500 hover:text-black transition"
+            className="p-1.5 rounded-lg hover:bg-gray-200 text-brand-slate hover:text-black transition"
             aria-label="Đóng"
           >
             <X className="w-5 h-5" />
@@ -378,29 +378,29 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
               </div>
 
               <div>
-                <h3 className="text-lg font-bold text-gray-950">Đơn Hàng Đã Được Tiếp Nhận!</h3>
-                <p className="text-xs text-gray-600 mt-1 max-w-md mx-auto">
+                <h3 className="text-lg font-bold text-brand-dark">Đơn Hàng Đã Được Tiếp Nhận!</h3>
+                <p className="text-xs text-brand-slate mt-1 max-w-md mx-auto">
                   Thông tin xác nhận đã gửi tới <strong>{confirmedOrder.customer_email}</strong>. Bạn có thể xem lại hoặc hủy đơn (khi còn chờ xác nhận) trong mục <strong>Hồ sơ &amp; Đơn hàng</strong>.
                 </p>
               </div>
 
               {/* Order Code Box */}
-              <div className="p-4 rounded-xl bg-gray-50 border border-gray-200 max-w-md mx-auto space-y-2">
-                <span className="text-[11px] text-gray-500 uppercase font-semibold">Mã Đơn Hàng Của Quý Khách</span>
+              <div className="p-4 rounded-xl bg-brand-light border border-brand-slate/15 max-w-md mx-auto space-y-2">
+                <span className="text-[11px] text-brand-slate uppercase font-semibold">Mã Đơn Hàng Của Quý Khách</span>
                 <div className="flex items-center justify-center gap-2">
-                  <span className="text-base sm:text-lg font-mono font-bold text-gray-950">
+                  <span className="text-base sm:text-lg font-mono font-bold text-brand-dark">
                     {confirmedOrder.order_code}
                   </span>
                   <button
                     onClick={handleCopyOrderCode}
-                    className="px-2 py-1 bg-white border border-gray-300 hover:border-gray-900 text-[10px] font-semibold text-gray-800 rounded transition"
+                    className="px-2 py-1 bg-white border border-brand-slate/25 hover:border-brand-dark text-[10px] font-semibold text-gray-800 rounded transition"
                   >
                     {copiedCode ? 'Đã sao chép' : 'Sao chép'}
                   </button>
                 </div>
-                <div className="flex flex-wrap justify-center gap-2 pt-1 text-[11px] text-gray-600">
+                <div className="flex flex-wrap justify-center gap-2 pt-1 text-[11px] text-brand-slate">
                   {confirmedOrder.store_name && (
-                    <span className="px-2 py-0.5 rounded bg-white border border-gray-200">
+                    <span className="px-2 py-0.5 rounded bg-white border border-brand-slate/15">
                       Chi nhánh: <strong>{confirmedOrder.store_name}</strong>
                     </span>
                   )}
@@ -408,7 +408,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     className={`px-2 py-0.5 rounded font-semibold ${
                       confirmedOrder.shipping_priority === 'EXPRESS'
                         ? 'bg-amber-100 text-amber-900 border border-amber-200'
-                        : 'bg-white border border-gray-200 text-gray-700'
+                        : 'bg-white border border-brand-slate/15 text-brand-navy'
                     }`}
                   >
                     {confirmedOrder.shipping_priority === 'EXPRESS' ? 'Giao Hỏa Tốc' : 'Giao Tiêu Chuẩn'}
@@ -418,22 +418,22 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
               {/* Banking QR payment section if chosen */}
               {confirmedOrder.payment_method === 'BANKING_QR' && (
-                <div className="p-5 rounded-xl border border-gray-200 bg-white max-w-md mx-auto space-y-3 text-left">
-                  <div className="text-xs font-bold text-gray-900 border-b border-gray-100 pb-2">
+                <div className="p-5 rounded-xl border border-brand-slate/15 bg-white max-w-md mx-auto space-y-3 text-left">
+                  <div className="text-xs font-bold text-brand-dark border-b border-gray-100 pb-2">
                     Thanh Toán Chuyển Khoản Nhanh VietQR 24/7
                   </div>
                   <div className="flex flex-col sm:flex-row items-center gap-4">
                     <img
                       src={`https://api.vietqr.io/image/970422-0988776655-compact2.jpg?amount=${confirmedOrder.final_amount}&addInfo=${confirmedOrder.order_code}&accountName=UTETECHSTORE`}
                       alt="VietQR Chuyển Khoản"
-                      className="w-36 h-36 border border-gray-200 rounded-lg p-1 bg-white object-contain"
+                      className="w-36 h-36 border border-brand-slate/15 rounded-lg p-1 bg-white object-contain"
                     />
-                    <div className="text-xs space-y-1 text-gray-600 flex-1">
-                      <div>Ngân hàng: <strong className="text-gray-900">MB Bank</strong></div>
-                      <div>Số tài khoản: <strong className="text-gray-900 font-mono">0988776655</strong></div>
-                      <div>Chủ tài khoản: <strong className="text-gray-900">UTETECHSTORE</strong></div>
-                      <div>Số tiền: <strong className="text-gray-950 font-bold">{formatCurrency(confirmedOrder.final_amount)}</strong></div>
-                      <div>Nội dung: <strong className="text-gray-950 font-mono">{confirmedOrder.order_code}</strong></div>
+                    <div className="text-xs space-y-1 text-brand-slate flex-1">
+                      <div>Ngân hàng: <strong className="text-brand-dark">MB Bank</strong></div>
+                      <div>Số tài khoản: <strong className="text-brand-dark font-mono">0988776655</strong></div>
+                      <div>Chủ tài khoản: <strong className="text-brand-dark">UTETECHSTORE</strong></div>
+                      <div>Số tiền: <strong className="text-brand-dark font-bold">{formatCurrency(confirmedOrder.final_amount)}</strong></div>
+                      <div>Nội dung: <strong className="text-brand-dark font-mono">{confirmedOrder.order_code}</strong></div>
                     </div>
                   </div>
                 </div>
@@ -442,13 +442,13 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
               <div className="flex flex-wrap justify-center gap-3">
                 <a
                   href="/profile"
-                  className="px-5 py-2.5 bg-gray-950 hover:bg-black text-white text-xs font-semibold rounded-lg transition"
+                  className="px-5 py-2.5 bg-brand-dark hover:bg-brand-navy text-white text-xs font-semibold rounded-lg transition"
                 >
                   Xem Đơn Hàng Của Tôi →
                 </a>
                 <button
                   onClick={onClose}
-                  className="px-5 py-2.5 border border-gray-300 hover:border-gray-950 text-gray-800 text-xs font-semibold rounded-lg transition"
+                  className="px-5 py-2.5 border border-brand-slate/25 hover:border-brand-accent text-gray-800 text-xs font-semibold rounded-lg transition"
                 >
                   Tiếp Tục Mua Sắm
                 </button>
@@ -494,7 +494,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                       <button
                         type="button"
                         onClick={onEditCart}
-                        className="px-3.5 py-1.5 bg-gray-950 hover:bg-black text-white text-[11px] font-semibold rounded-lg transition"
+                        className="px-3.5 py-1.5 bg-brand-dark hover:bg-brand-navy text-white text-[11px] font-semibold rounded-lg transition"
                       >
                         ← Quay lại điều chỉnh giỏ hàng
                       </button>
@@ -507,11 +507,11 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
               {storeOptions.length > 0 && (
                 <div className="space-y-1.5" ref={storeDropdownRef}>
                   <div className="flex items-center justify-between gap-2">
-                    <label className="text-[11px] font-bold text-gray-900 uppercase tracking-wider flex items-center gap-1.5">
-                      <MapPin className="w-3.5 h-3.5 text-gray-700" />
+                    <label className="text-[11px] font-bold text-brand-dark uppercase tracking-wider flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5 text-brand-navy" />
                       Chi Nhánh Xuất Kho &amp; Giao Hàng *
                     </label>
-                    <span className="text-[11px] text-gray-500">
+                    <span className="text-[11px] text-brand-slate">
                       {checkingAvailability
                         ? 'Đang kiểm tra tồn kho...'
                         : `${storeOptions.filter((s) => s.can_fulfill).length}/${storeOptions.length} chi nhánh đủ hàng`}
@@ -527,23 +527,23 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                       onClick={() => setIsStoreDropdownOpen((prev) => !prev)}
                       className={`w-full px-3.5 py-2.5 rounded-lg border text-left transition flex items-center justify-between gap-3 ${
                         !anyStoreAvailable
-                          ? 'bg-gray-100 border-gray-300 text-gray-500'
+                          ? 'bg-gray-100 border-brand-slate/25 text-brand-slate'
                           : isStoreDropdownOpen
-                          ? 'bg-white border-gray-950 ring-1 ring-gray-950 text-gray-950'
-                          : 'bg-gray-50 border-gray-300 hover:border-gray-500 text-gray-900'
+                          ? 'bg-white border-brand-accent ring-1 ring-gray-950 text-brand-dark'
+                          : 'bg-brand-light border-brand-slate/25 hover:border-gray-500 text-brand-dark'
                       }`}
                     >
                       <div className="min-w-0 flex-1 flex items-center gap-2">
                         {selectedStoreCanFulfill && selectedStoreObj ? (
                           <span className="text-xs font-semibold truncate">
                             {selectedStoreObj.name}{' '}
-                            <span className="font-mono font-normal text-[11px] text-gray-500">
+                            <span className="font-mono font-normal text-[11px] text-brand-slate">
                               ({selectedStoreObj.code})
                             </span>{' '}
-                            <span className="font-normal text-gray-500">— {selectedStoreObj.address}</span>
+                            <span className="font-normal text-brand-slate">— {selectedStoreObj.address}</span>
                           </span>
                         ) : (
-                          <span className="text-xs font-medium text-gray-500 truncate">
+                          <span className="text-xs font-medium text-brand-slate truncate">
                             {checkingAvailability
                               ? 'Đang kiểm tra tồn kho các chi nhánh...'
                               : 'Không có chi nhánh nào đủ hàng (bấm để xem chi tiết tồn kho)'}
@@ -558,12 +558,12 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                             Còn đủ hàng
                           </span>
                         ) : !checkingAvailability && availability && !anyStoreAvailable ? (
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-gray-200 border border-gray-300 text-gray-600">
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-gray-200 border border-brand-slate/25 text-brand-slate">
                             Hết hàng
                           </span>
                         ) : null}
                         <ChevronDown
-                          className={`w-4 h-4 text-gray-500 transition-transform ${
+                          className={`w-4 h-4 text-brand-slate transition-transform ${
                             isStoreDropdownOpen ? 'rotate-180' : ''
                           }`}
                         />
@@ -574,7 +574,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                       <div
                         role="listbox"
                         aria-label="Danh sách chi nhánh xuất kho"
-                        className="absolute left-0 right-0 top-full mt-1.5 z-30 bg-white border border-gray-200 rounded-xl shadow-xl max-h-60 overflow-y-auto divide-y divide-gray-100"
+                        className="absolute left-0 right-0 top-full mt-1.5 z-30 bg-white border border-brand-slate/15 rounded-xl shadow-xl max-h-60 overflow-y-auto divide-y divide-brand-slate/10"
                       >
                         {storeOptions.map((st) => {
                           const isDisabled = !st.can_fulfill;
@@ -596,15 +596,15 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                               }}
                               className={`w-full text-left px-3.5 py-2.5 transition flex items-center justify-between gap-3 ${
                                 isDisabled
-                                  ? 'bg-gray-50/90 text-gray-400 opacity-50 cursor-not-allowed select-none'
+                                  ? 'bg-brand-light/90 text-gray-400 opacity-50 cursor-not-allowed select-none'
                                   : isSelected
-                                  ? 'bg-gray-100/90 text-gray-950 cursor-pointer'
-                                  : 'bg-white hover:bg-gray-50 text-gray-900 cursor-pointer'
+                                  ? 'bg-gray-100/90 text-brand-dark cursor-pointer'
+                                  : 'bg-white hover:bg-brand-light text-brand-dark cursor-pointer'
                               }`}
                             >
                               <div className="flex items-center gap-2.5 min-w-0">
                                 <span className="w-4 h-4 flex items-center justify-center shrink-0">
-                                  {isSelected && <Check className="w-4 h-4 text-gray-950" />}
+                                  {isSelected && <Check className="w-4 h-4 text-brand-dark" />}
                                 </span>
                                 <div className="min-w-0">
                                   <div
@@ -622,7 +622,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                               <span
                                 className={`shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-md border ${
                                   isDisabled
-                                    ? 'bg-gray-200/80 border-gray-300 text-gray-500'
+                                    ? 'bg-gray-200/80 border-brand-slate/25 text-brand-slate'
                                     : 'bg-emerald-50 border-emerald-200 text-emerald-700 inline-flex items-center gap-1'
                                 }`}
                               >
@@ -640,13 +640,13 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
               {/* Customer Info */}
               <div className="space-y-3">
-                <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider">
+                <h3 className="text-xs font-bold text-brand-dark uppercase tracking-wider">
                   Thông Tin Người Nhận Hàng
                 </h3>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="text-[11px] font-semibold text-gray-700 block mb-1">
+                    <label className="text-[11px] font-semibold text-brand-navy block mb-1">
                       Họ và Tên *
                     </label>
                     <input
@@ -656,11 +656,11 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                       placeholder="Nhập họ và tên người nhận"
-                      className="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-xs text-gray-900 focus:bg-white focus:border-gray-900 focus:outline-none"
+                      className="w-full px-3 py-2 bg-brand-light border border-brand-slate/25 rounded-lg text-xs text-brand-dark focus:bg-white focus:border-brand-dark focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] font-semibold text-gray-700 block mb-1">
+                    <label className="text-[11px] font-semibold text-brand-navy block mb-1">
                       Số Điện Thoại Nhận Hàng * <span className="font-normal text-gray-400">(đúng 10 số)</span>
                     </label>
                     <input
@@ -675,12 +675,12 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                         if (fieldErrors.phone) setFieldErrors((prev) => ({ ...prev, phone: undefined }));
                       }}
                       placeholder="VD: 0912345678"
-                      className={`w-full px-3 py-2 bg-gray-50 border rounded-lg text-xs text-gray-900 font-mono focus:bg-white focus:outline-none ${
+                      className={`w-full px-3 py-2 bg-brand-light border rounded-lg text-xs text-brand-dark font-mono focus:bg-white focus:outline-none ${
                         fieldErrors.phone || (formData.phone.length > 0 && !phoneCheck.valid)
                           ? 'border-rose-400 focus:border-rose-600'
                           : formData.phone.length === 10 && phoneCheck.valid
                           ? 'border-emerald-400 focus:border-emerald-600'
-                          : 'border-gray-300 focus:border-gray-900'
+                          : 'border-brand-slate/25 focus:border-brand-dark'
                       }`}
                     />
                     {(fieldErrors.phone || (formData.phone.length > 0 && !phoneCheck.valid)) && (
@@ -695,7 +695,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-semibold text-gray-700 block mb-1">
+                  <label className="text-[11px] font-semibold text-brand-navy block mb-1">
                     Email Nhận Xác Nhận &amp; Mã Đơn Hàng *
                   </label>
                   <input
@@ -704,13 +704,13 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     placeholder="you@example.com"
-                    className="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-xs text-gray-900 focus:bg-white focus:border-gray-900 focus:outline-none"
+                    className="w-full px-3 py-2 bg-brand-light border border-brand-slate/25 rounded-lg text-xs text-brand-dark focus:bg-white focus:border-brand-dark focus:outline-none"
                   />
                 </div>
 
                 {/* Structured Real Vietnam Address */}
                 <div className="space-y-2.5">
-                  <label className="text-[11px] font-semibold text-gray-700 block">
+                  <label className="text-[11px] font-semibold text-brand-navy block">
                     Địa Chỉ Giao Hàng Có Thật *
                   </label>
 
@@ -723,7 +723,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                         setSelectedProvinceCode(e.target.value);
                         if (fieldErrors.address) setFieldErrors((prev) => ({ ...prev, address: undefined }));
                       }}
-                      className="w-full px-2.5 py-2 bg-gray-50 border border-gray-300 rounded-lg text-xs text-gray-900 focus:bg-white focus:border-gray-900 focus:outline-none"
+                      className="w-full px-2.5 py-2 bg-brand-light border border-brand-slate/25 rounded-lg text-xs text-brand-dark focus:bg-white focus:border-brand-dark focus:outline-none"
                     >
                       <option value="">— Tỉnh / Thành phố —</option>
                       {provinces.map((p) => (
@@ -742,7 +742,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                         setSelectedDistrictCode(e.target.value);
                         if (fieldErrors.address) setFieldErrors((prev) => ({ ...prev, address: undefined }));
                       }}
-                      className="w-full px-2.5 py-2 bg-gray-50 border border-gray-300 rounded-lg text-xs text-gray-900 focus:bg-white focus:border-gray-900 focus:outline-none disabled:opacity-50"
+                      className="w-full px-2.5 py-2 bg-brand-light border border-brand-slate/25 rounded-lg text-xs text-brand-dark focus:bg-white focus:border-brand-dark focus:outline-none disabled:opacity-50"
                     >
                       <option value="">
                         {loadingDistricts ? 'Đang tải Quận/Huyện...' : '— Quận / Huyện —'}
@@ -763,7 +763,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                         setSelectedWardCode(e.target.value);
                         if (fieldErrors.address) setFieldErrors((prev) => ({ ...prev, address: undefined }));
                       }}
-                      className="w-full px-2.5 py-2 bg-gray-50 border border-gray-300 rounded-lg text-xs text-gray-900 focus:bg-white focus:border-gray-900 focus:outline-none disabled:opacity-50"
+                      className="w-full px-2.5 py-2 bg-brand-light border border-brand-slate/25 rounded-lg text-xs text-brand-dark focus:bg-white focus:border-brand-dark focus:outline-none disabled:opacity-50"
                     >
                       <option value="">
                         {loadingWards ? 'Đang tải Phường/Xã...' : '— Phường / Xã —'}
@@ -787,12 +787,12 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                         if (fieldErrors.address) setFieldErrors((prev) => ({ ...prev, address: undefined }));
                       }}
                       placeholder="Số nhà, tên đường / tòa nhà (VD: Số 1 Võ Văn Ngân hoặc 123/4 Nguyễn Trãi)"
-                      className={`w-full px-3 py-2 bg-gray-50 border rounded-lg text-xs text-gray-900 focus:bg-white focus:outline-none ${
+                      className={`w-full px-3 py-2 bg-brand-light border rounded-lg text-xs text-brand-dark focus:bg-white focus:outline-none ${
                         fieldErrors.address || (formData.streetDetail.trim().length > 0 && !streetCheck.valid)
                           ? 'border-rose-400 focus:border-rose-600'
                           : formData.streetDetail.trim().length > 0 && streetCheck.valid
                           ? 'border-emerald-400 focus:border-emerald-600'
-                          : 'border-gray-300 focus:border-gray-900'
+                          : 'border-brand-slate/25 focus:border-brand-dark'
                       }`}
                     />
                     {(fieldErrors.address || (formData.streetDetail.trim().length > 0 && !streetCheck.valid)) && (
@@ -809,7 +809,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-semibold text-gray-700 block mb-1">
+                  <label className="text-[11px] font-semibold text-brand-navy block mb-1">
                     Ghi Chú Giao Hàng (tùy chọn)
                   </label>
                   <input
@@ -817,14 +817,14 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     value={formData.notes}
                     onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                     placeholder="VD: Giao giờ hành chính, gọi trước 15 phút"
-                    className="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-xs text-gray-900 focus:bg-white focus:border-gray-900 focus:outline-none"
+                    className="w-full px-3 py-2 bg-brand-light border border-brand-slate/25 rounded-lg text-xs text-brand-dark focus:bg-white focus:border-brand-dark focus:outline-none"
                   />
                 </div>
               </div>
 
               {/* Shipping Priority */}
               <div className="space-y-2.5 pt-2 border-t border-gray-100">
-                <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider">
+                <h3 className="text-xs font-bold text-brand-dark uppercase tracking-wider">
                   Mức Độ Ưu Tiên Giao Hàng
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -832,38 +832,38 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     onClick={() => setFormData({ ...formData, shippingPriority: 'NORMAL' })}
                     className={`p-3 rounded-xl border cursor-pointer transition ${
                       formData.shippingPriority === 'NORMAL'
-                        ? 'border-gray-950 bg-gray-50'
-                        : 'border-gray-200 hover:border-gray-400 bg-white'
+                        ? 'border-brand-accent bg-brand-light'
+                        : 'border-brand-slate/15 hover:border-gray-400 bg-white'
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <strong className="text-xs font-bold text-gray-950">Giao Tiêu Chuẩn (NORMAL)</strong>
+                      <strong className="text-xs font-bold text-brand-dark">Giao Tiêu Chuẩn (NORMAL)</strong>
                       <span className="text-[10px] text-emerald-700 font-semibold">Miễn phí</span>
                     </div>
-                    <p className="text-[11px] text-gray-500 mt-1">Xử lý theo thứ tự thông thường (1–3 ngày).</p>
+                    <p className="text-[11px] text-brand-slate mt-1">Xử lý theo thứ tự thông thường (1–3 ngày).</p>
                   </div>
                   <div
                     onClick={() => setFormData({ ...formData, shippingPriority: 'EXPRESS' })}
                     className={`p-3 rounded-xl border cursor-pointer transition ${
                       formData.shippingPriority === 'EXPRESS'
                         ? 'border-amber-600 bg-amber-50/50'
-                        : 'border-gray-200 hover:border-gray-400 bg-white'
+                        : 'border-brand-slate/15 hover:border-gray-400 bg-white'
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <strong className="text-xs font-bold text-gray-950">Giao Hỏa Tốc (EXPRESS)</strong>
+                      <strong className="text-xs font-bold text-brand-dark">Giao Hỏa Tốc (EXPRESS)</strong>
                       <span className="text-[10px] px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold">
                         Ưu tiên duyệt
                       </span>
                     </div>
-                    <p className="text-[11px] text-gray-500 mt-1">Ưu tiên đóng gói và giao nhanh trong ngày.</p>
+                    <p className="text-[11px] text-brand-slate mt-1">Ưu tiên đóng gói và giao nhanh trong ngày.</p>
                   </div>
                 </div>
               </div>
 
               {/* Payment Methods */}
               <div className="space-y-2.5 pt-2 border-t border-gray-100">
-                <h3 className="text-xs font-bold text-gray-900 uppercase tracking-wider">
+                <h3 className="text-xs font-bold text-brand-dark uppercase tracking-wider">
                   Phương Thức Thanh Toán
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -871,41 +871,41 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     onClick={() => setFormData({ ...formData, paymentMethod: 'BANKING_QR' })}
                     className={`p-3.5 rounded-xl border cursor-pointer transition ${
                       formData.paymentMethod === 'BANKING_QR'
-                        ? 'border-gray-950 bg-gray-50'
-                        : 'border-gray-200 hover:border-gray-400 bg-white'
+                        ? 'border-brand-accent bg-brand-light'
+                        : 'border-brand-slate/15 hover:border-gray-400 bg-white'
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <strong className="text-xs font-bold text-gray-950">Chuyển Khoản VietQR</strong>
+                      <strong className="text-xs font-bold text-brand-dark">Chuyển Khoản VietQR</strong>
                       <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">
                         Khuyên dùng
                       </span>
                     </div>
-                    <p className="text-[11px] text-gray-500 mt-1">Quét mã QR nhanh qua ứng dụng ngân hàng.</p>
+                    <p className="text-[11px] text-brand-slate mt-1">Quét mã QR nhanh qua ứng dụng ngân hàng.</p>
                   </div>
 
                   <div
                     onClick={() => setFormData({ ...formData, paymentMethod: 'COD' })}
                     className={`p-3.5 rounded-xl border cursor-pointer transition ${
                       formData.paymentMethod === 'COD'
-                        ? 'border-gray-950 bg-gray-50'
-                        : 'border-gray-200 hover:border-gray-400 bg-white'
+                        ? 'border-brand-accent bg-brand-light'
+                        : 'border-brand-slate/15 hover:border-gray-400 bg-white'
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <strong className="text-xs font-bold text-gray-950">Thanh Toán Khi Nhận (COD)</strong>
-                      <span className="text-[10px] text-gray-500">Đồng kiểm</span>
+                      <strong className="text-xs font-bold text-brand-dark">Thanh Toán Khi Nhận (COD)</strong>
+                      <span className="text-[10px] text-brand-slate">Đồng kiểm</span>
                     </div>
-                    <p className="text-[11px] text-gray-500 mt-1">Kiểm tra nguyên seal trước khi thanh toán.</p>
+                    <p className="text-[11px] text-brand-slate mt-1">Kiểm tra nguyên seal trước khi thanh toán.</p>
                   </div>
                 </div>
               </div>
 
               {/* Price Summary & Submit */}
-              <div className="pt-3 border-t border-gray-200 space-y-2">
-                <div className="flex justify-between text-xs text-gray-600">
+              <div className="pt-3 border-t border-brand-slate/15 space-y-2">
+                <div className="flex justify-between text-xs text-brand-slate">
                   <span>Tạm tính ({items.reduce((s, i) => s + i.quantity, 0)} sản phẩm):</span>
-                  <span className="font-semibold text-gray-900">{formatCurrency(subtotal)}</span>
+                  <span className="font-semibold text-brand-dark">{formatCurrency(subtotal)}</span>
                 </div>
                 {discount > 0 && (
                   <div className="flex justify-between text-xs text-emerald-700 font-semibold">
@@ -915,14 +915,14 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 )}
                 <div className="flex items-center justify-between pt-2">
                   <div>
-                    <span className="text-[11px] text-gray-500 block">Tổng thanh toán thực tế:</span>
-                    <span className="text-lg font-extrabold text-gray-950">{formatCurrency(finalTotal)}</span>
+                    <span className="text-[11px] text-brand-slate block">Tổng thanh toán thực tế:</span>
+                    <span className="text-lg font-extrabold text-brand-dark">{formatCurrency(finalTotal)}</span>
                   </div>
 
                   <button
                     type="submit"
                     disabled={!canCheckout}
-                    className="px-6 py-2.5 bg-gray-950 hover:bg-black text-white text-xs font-semibold rounded-lg shadow-sm transition disabled:opacity-45 disabled:cursor-not-allowed"
+                    className="px-6 py-2.5 bg-brand-dark hover:bg-brand-navy text-white text-xs font-semibold rounded-lg shadow-sm transition disabled:opacity-45 disabled:cursor-not-allowed"
                   >
                     {loading
                       ? 'Đang khóa tồn kho & tạo đơn...'

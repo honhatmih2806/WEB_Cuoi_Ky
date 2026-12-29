@@ -693,25 +693,25 @@ export default function AdminWarehousePage() {
 
   if (forbiddenRole && !token) {
     return (
-      <div className="min-h-screen bg-[#F8F9FA] flex items-center justify-center p-4">
+      <div className="min-h-screen bg-brand-light flex items-center justify-center p-4">
         <div className="w-full max-w-md bg-white border border-red-200 rounded-2xl p-8 shadow-sm space-y-4 text-center">
           <span className="inline-block text-[10px] font-bold tracking-widest uppercase px-2.5 py-1 bg-red-50 text-red-700 rounded">
             403 · KHÔNG CÓ QUYỀN TRUY CẬP
           </span>
-          <h1 className="text-xl font-extrabold text-gray-950">Khu vực dành riêng cho Quản trị viên</h1>
-          <p className="text-xs text-gray-600 leading-relaxed">
-            Bạn đang đăng nhập bằng tài khoản có quyền <strong>{forbiddenRole}</strong>, không được phép truy cập Trang Quản Trị Hệ Thống.
+          <h1 className="text-xl font-extrabold text-brand-dark">Khu vực dành riêng cho Quản trị viên</h1>
+          <p className="text-xs text-brand-slate leading-relaxed">
+            Bạn đang đăng nhập bằng tài khoản có quyền <strong className="text-brand-dark">{forbiddenRole}</strong>, không được phép truy cập Trang Quản Trị Hệ Thống.
           </p>
           <div className="flex flex-col sm:flex-row gap-2 pt-2">
             <a
               href={forbiddenRole === 'MANAGER' ? '/manager' : '/'}
-              className="flex-1 py-2.5 bg-gray-950 text-white text-xs font-semibold rounded-lg hover:bg-black"
+              className="flex-1 py-2.5 bg-brand-accent hover:bg-brand-accentHover text-brand-dark text-xs font-bold rounded-lg"
             >
               {forbiddenRole === 'MANAGER' ? 'Về Cổng Manager' : 'Về Trang Cửa Hàng'}
             </a>
             <button
               onClick={handleLogout}
-              className="flex-1 py-2.5 border border-gray-300 text-gray-800 text-xs font-semibold rounded-lg hover:bg-gray-50"
+              className="flex-1 py-2.5 border border-brand-slate/30 text-brand-dark text-xs font-semibold rounded-lg hover:bg-brand-light"
             >
               Đăng xuất &amp; đổi tài khoản
             </button>
@@ -723,25 +723,26 @@ export default function AdminWarehousePage() {
 
   if (!token) {
     return (
-      <div className="min-h-screen bg-[#F8F9FA] flex items-center justify-center p-4">
-        <div className="w-full max-w-md bg-white border border-gray-200 rounded-2xl p-8 shadow-sm">
-          <div className="mb-6">
+      <div className="min-h-screen bg-brand-light flex items-center justify-center p-4">
+        <div className="w-full max-w-md bg-white border border-brand-slate/20 rounded-2xl overflow-hidden shadow-md">
+          <div className="bg-brand-dark text-white p-6">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-[10px] font-bold tracking-widest uppercase px-2 py-0.5 bg-gray-100 text-gray-700 rounded">
-                UTETECHSTORE PORTAL
+              <span className="text-[10px] font-bold tracking-widest uppercase px-2 py-0.5 bg-brand-navy text-brand-accent rounded">
+                UTETECHSTORE ADMIN
               </span>
-              <a href="/" className="text-xs text-gray-500 hover:text-black underline">
+              <a href="/" className="text-xs text-brand-light/80 hover:text-brand-accent underline">
                 Về cửa hàng
               </a>
             </div>
-            <h1 className="text-2xl font-extrabold text-gray-950 tracking-tight">
-              Quản Lý Kho &amp; Bán Hàng
+            <h1 className="text-2xl font-extrabold text-white tracking-tight">
+              Quản Trị Hệ Thống &amp; Chuỗi Kho
             </h1>
-            <p className="text-xs text-gray-500 mt-1">
-              Đăng nhập quyền chủ cửa hàng để kiểm tra tồn kho, nhập hàng và xử lý đơn.
+            <p className="text-xs text-brand-light/75 mt-1">
+              Đăng nhập quyền Quản trị viên để điều phối chuỗi cửa hàng, duyệt nhập kho và quản lý phân quyền.
             </p>
           </div>
 
+          <div className="p-6">
           {loginSuccess && (
             <div className="mb-4 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800">
               {loginSuccess}
@@ -756,38 +757,38 @@ export default function AdminWarehousePage() {
 
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">Email Quản Trị</label>
+              <label className="block text-xs font-semibold text-brand-slate mb-1">Email Quản Trị</label>
               <input
                 type="email"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 required
-                className="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-gray-950"
+                className="w-full px-3.5 py-2.5 bg-brand-light border border-brand-slate/25 rounded-lg text-sm text-brand-dark focus:bg-white focus:outline-none focus:border-brand-accent"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">Mật khẩu</label>
+              <label className="block text-xs font-semibold text-brand-slate mb-1">Mật khẩu</label>
               <input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
                 placeholder="Nhập mật khẩu quản trị"
-                className="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-gray-950"
+                className="w-full px-3.5 py-2.5 bg-brand-light border border-brand-slate/25 rounded-lg text-sm text-brand-dark focus:bg-white focus:outline-none focus:border-brand-accent"
               />
             </div>
             <div className="flex justify-end">
               <button
                 type="button"
                 onClick={() => setShowForgotModal(true)}
-                className="text-xs font-medium text-gray-600 hover:text-gray-950 underline underline-offset-2"
+                className="text-xs font-medium text-brand-slate hover:text-brand-dark underline underline-offset-2"
               >
                 Quên mật khẩu?
               </button>
             </div>
             <button
               type="submit"
-              className="w-full py-2.5 bg-gray-950 hover:bg-black text-white text-xs font-semibold rounded-lg transition"
+              className="w-full py-2.5 bg-brand-accent hover:bg-brand-accentHover text-brand-dark text-xs font-bold rounded-lg transition"
             >
               Đăng Nhập Hệ Thống
             </button>
@@ -805,9 +806,10 @@ export default function AdminWarehousePage() {
             }}
           />
 
-          <div className="mt-5 pt-4 border-t border-gray-100 text-[11px] text-gray-500">
-            Mặc định: <code className="text-gray-900 font-semibold">admin@utetechstore.com</code> / mật khẩu{' '}
-            <code className="text-gray-900 font-semibold">utetech2026</code>
+          <div className="mt-5 pt-4 border-t border-brand-slate/10 text-[11px] text-brand-slate">
+            Mặc định: <code className="text-brand-dark font-semibold">admin@utetechstore.com</code> / mật khẩu{' '}
+            <code className="text-brand-dark font-semibold">utetech2026</code>
+          </div>
           </div>
         </div>
       </div>
@@ -815,26 +817,27 @@ export default function AdminWarehousePage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8F9FA] text-gray-950">
+    <div className="min-h-screen bg-brand-light text-brand-dark">
       {toast && (
-        <div className="fixed bottom-6 right-6 z-50 bg-gray-950 text-white px-4 py-3 rounded-lg shadow-xl text-xs font-medium">
-          {toast}
+        <div className="fixed bottom-6 right-6 z-50 bg-brand-dark text-white px-4 py-3 rounded-lg shadow-xl text-xs font-medium flex items-center gap-2 border border-brand-accent">
+          <span className="w-2 h-2 rounded-full bg-brand-accent shrink-0" />
+          <span>{toast}</span>
         </div>
       )}
 
       {/* Top Bar */}
-      <header className="bg-white border-b border-gray-200 sticky top-0 z-30">
+      <header className="bg-brand-dark text-white border-b border-brand-navy sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <a href="/" className="w-8 h-8 rounded bg-gray-950 text-white font-black text-xs flex items-center justify-center">
+            <a href="/" className="w-8 h-8 rounded-lg bg-brand-accent text-brand-dark font-black text-xs flex items-center justify-center">
               UTE
             </a>
             <div>
-              <h1 className="text-sm font-bold text-gray-950 tracking-tight">
-                UteTechStore — Trung Tâm Vận Hành &amp; Kho Hàng
+              <h1 className="text-sm font-bold text-white tracking-tight">
+                UteTechStore — Trung Tâm Quản Trị Chuỗi &amp; Kho Tổng
               </h1>
-              <p className="text-[11px] text-gray-500">
-                Thuật toán kho: Tra cứu trực tiếp trong cơ sở dữ liệu
+              <p className="text-[11px] text-brand-light/75">
+                Điều phối kho tổng, chuỗi chi nhánh, lịch sử biến động giá và phân quyền 4 cấp
               </p>
             </div>
           </div>
@@ -842,13 +845,13 @@ export default function AdminWarehousePage() {
           <div className="flex items-center gap-2">
             <a
               href="/"
-              className="px-3 py-1.5 text-xs font-medium border border-gray-300 rounded-lg hover:bg-gray-50 transition"
+              className="px-3 py-1.5 text-xs font-medium border border-brand-slate/50 text-brand-light rounded-lg hover:bg-brand-navy transition"
             >
               Xem Cửa Hàng
             </a>
             <button
               onClick={handleLogout}
-              className="px-3 py-1.5 text-xs font-medium bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-lg transition"
+              className="px-3 py-1.5 text-xs font-semibold bg-brand-navy hover:bg-brand-slate text-white rounded-lg transition"
             >
               Đăng Xuất
             </button>
@@ -856,29 +859,31 @@ export default function AdminWarehousePage() {
         </div>
 
         {/* Navigation Tabs */}
-        <div className="max-w-7xl mx-auto px-4 flex gap-6 border-t border-gray-100 text-xs font-semibold overflow-x-auto">
-          {[
-            { id: 'overview', label: '01. Tổng Quan & Cảnh Báo Kho' },
-            { id: 'warehouse', label: `02. Kho Hàng & Nguồn Hàng (${whTotal || warehouse.length})` },
-            { id: 'orders', label: `03. Đơn Hàng Khách Đặt (${orders.length})` },
-            { id: 'crawler', label: '04. Tiến Độ Cào Dữ Liệu (Live)' },
-            { id: 'stores', label: `05. Chuỗi Cửa Hàng (${stores.length})` },
-            { id: 'imports', label: `06. Lịch Sử Nhập Kho (${imports.length})` },
-            { id: 'restocks', label: `07. Duyệt Nhập Hàng (${restocks.filter((r) => r.status === 'PENDING').length})` },
-            { id: 'users', label: `08. Quản Lý User & Manager (${users.length})` },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
-              className={`py-3 border-b-2 transition ${
-                activeTab === tab.id
-                  ? 'border-gray-950 text-gray-950'
-                  : 'border-transparent text-gray-500 hover:text-gray-900'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+        <div className="bg-white text-brand-dark border-t border-brand-slate/15">
+          <div className="max-w-7xl mx-auto px-4 flex gap-6 text-xs font-semibold overflow-x-auto no-scrollbar">
+            {[
+              { id: 'overview', label: '01. Tổng Quan & Cảnh Báo Kho' },
+              { id: 'warehouse', label: `02. Kho Hàng & Nguồn Hàng (${whTotal || warehouse.length})` },
+              { id: 'orders', label: `03. Đơn Hàng Khách Đặt (${orders.length})` },
+              { id: 'crawler', label: '04. Tiến Độ Cào Dữ Liệu (Live)' },
+              { id: 'stores', label: `05. Chuỗi Cửa Hàng (${stores.length})` },
+              { id: 'imports', label: `06. Lịch Sử Nhập Kho (${imports.length})` },
+              { id: 'restocks', label: `07. Duyệt Nhập Hàng (${restocks.filter((r) => r.status === 'PENDING').length})` },
+              { id: 'users', label: `08. Quản Lý User & Manager (${users.length})` },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id as any)}
+                className={`py-3 border-b-2 transition whitespace-nowrap ${
+                  activeTab === tab.id
+                    ? 'border-brand-accent text-brand-dark font-bold'
+                    : 'border-transparent text-brand-slate hover:text-brand-dark'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
         </div>
       </header>
 
@@ -891,44 +896,44 @@ export default function AdminWarehousePage() {
         {activeTab === 'overview' && dashboard && (
           <div className="space-y-8">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="bg-white border border-gray-200 rounded-xl p-5">
-                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">01. TỔNG DOANH THU</span>
-                <p className="text-2xl font-extrabold text-gray-950 mt-2">{formatCurrency(dashboard.total_revenue)}</p>
-                <p className="text-[11px] text-gray-500 mt-1">Từ {dashboard.total_orders} đơn hàng hợp lệ</p>
+              <div className="bg-white border border-brand-slate/15 border-t-2 border-t-brand-accent rounded-xl p-5 shadow-sm">
+                <span className="text-[10px] font-bold text-brand-slate uppercase tracking-wider">01. TỔNG DOANH THU</span>
+                <p className="text-2xl font-extrabold text-brand-dark mt-2">{formatCurrency(dashboard.total_revenue)}</p>
+                <p className="text-[11px] text-brand-slate mt-1">Từ {dashboard.total_orders} đơn hàng hợp lệ</p>
               </div>
-              <div className="bg-white border border-gray-200 rounded-xl p-5">
-                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">02. ĐƠN CHỜ XỬ LÝ</span>
-                <p className="text-2xl font-extrabold text-gray-950 mt-2">{dashboard.pending_orders}</p>
-                <p className="text-[11px] text-gray-500 mt-1">Cần xác nhận &amp; đóng gói giao hàng</p>
+              <div className="bg-white border border-brand-slate/15 border-t-2 border-t-brand-accent rounded-xl p-5 shadow-sm">
+                <span className="text-[10px] font-bold text-brand-slate uppercase tracking-wider">02. ĐƠN CHỜ XỬ LÝ</span>
+                <p className="text-2xl font-extrabold text-brand-dark mt-2">{dashboard.pending_orders}</p>
+                <p className="text-[11px] text-brand-slate mt-1">Cần xác nhận &amp; đóng gói giao hàng</p>
               </div>
-              <div className="bg-white border border-gray-200 rounded-xl p-5">
-                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">03. TỒN KHO HIỆN CÓ</span>
-                <p className="text-2xl font-extrabold text-gray-950 mt-2">
-                  {dashboard.total_stock_units} <span className="text-sm font-normal text-gray-500">máy</span>
+              <div className="bg-white border border-brand-slate/15 border-t-2 border-t-brand-accent rounded-xl p-5 shadow-sm">
+                <span className="text-[10px] font-bold text-brand-slate uppercase tracking-wider">03. TỒN KHO HIỆN CÓ</span>
+                <p className="text-2xl font-extrabold text-brand-dark mt-2">
+                  {dashboard.total_stock_units} <span className="text-sm font-normal text-brand-slate">máy</span>
                 </p>
-                <p className="text-[11px] text-gray-500 mt-1">Trên {dashboard.total_products} mã sản phẩm</p>
+                <p className="text-[11px] text-brand-slate mt-1">Trên {dashboard.total_products} mã sản phẩm</p>
               </div>
-              <div className="bg-white border border-gray-200 rounded-xl p-5">
-                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">04. TỔNG GIÁ TRỊ KHO</span>
-                <p className="text-2xl font-extrabold text-gray-950 mt-2">{formatCurrency(dashboard.total_inventory_value)}</p>
-                <p className="text-[11px] text-gray-500 mt-1">Định giá theo giá bán niêm yết</p>
+              <div className="bg-white border border-brand-slate/15 border-t-2 border-t-brand-accent rounded-xl p-5 shadow-sm">
+                <span className="text-[10px] font-bold text-brand-slate uppercase tracking-wider">04. TỔNG GIÁ TRỊ KHO</span>
+                <p className="text-2xl font-extrabold text-brand-dark mt-2">{formatCurrency(dashboard.total_inventory_value)}</p>
+                <p className="text-[11px] text-brand-slate mt-1">Định giá theo giá bán niêm yết</p>
               </div>
             </div>
 
             {/* Low stock alerts */}
-            <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
-              <div className="p-5 border-b border-gray-200 flex flex-wrap justify-between items-center gap-2">
+            <div className="bg-white border border-brand-slate/15 rounded-xl overflow-hidden shadow-sm">
+              <div className="p-5 border-b border-brand-slate/15 flex flex-wrap justify-between items-center gap-2">
                 <div>
-                  <h2 className="text-sm font-bold text-gray-950">
+                  <h2 className="text-sm font-bold text-brand-dark">
                     Cảnh Báo Nguồn Hàng Sắp Hết
                   </h2>
-                  <p className="text-xs text-gray-500">
+                  <p className="text-xs text-brand-slate">
                     Các sản phẩm có tồn kho từ 12 trở xuống được xếp thứ tự ưu tiên nhập hàng từ thấp đến cao.
                   </p>
                 </div>
                 <button
                   onClick={() => setActiveTab('warehouse')}
-                  className="px-3.5 py-2 bg-gray-950 text-white text-xs font-semibold rounded-lg"
+                  className="px-3.5 py-2 bg-brand-accent hover:bg-brand-accentHover text-brand-dark text-xs font-bold rounded-lg transition"
                 >
                   Nhập Kho Ngay
                 </button>
@@ -1562,110 +1567,153 @@ export default function AdminWarehousePage() {
         {/* TAB 6: IMPORT HISTORY & PRICE DIFF */}
         {activeTab === 'imports' && (
           <div className="space-y-6">
-            <div className="bg-white border border-gray-200 rounded-xl p-5 flex items-center justify-between">
+            <div className="bg-white border border-brand-slate/15 rounded-xl p-5 flex flex-wrap items-center justify-between gap-3 shadow-sm">
               <div>
-                <h2 className="text-sm font-bold text-gray-950">Lịch Sử Nhập Sản Phẩm Về Kho (Auto-Sync Dataset)</h2>
-                <p className="text-xs text-gray-500 mt-0.5">
+                <h2 className="text-sm font-bold text-brand-dark">Lịch Sử Nhập Sản Phẩm Về Kho (Auto-Sync Dataset)</h2>
+                <p className="text-xs text-brand-slate mt-0.5">
                   Theo dõi số lượng nhập, nhóm danh mục và chênh lệch giá giữa lần nhập trước và lần nhập sau.
                 </p>
               </div>
               <button
                 onClick={handleTriggerAutoImport}
-                className="px-4 py-2 bg-gray-950 text-white text-xs font-semibold rounded-lg hover:bg-gray-800"
+                className="px-4 py-2 bg-brand-accent hover:bg-brand-accentHover text-brand-dark text-xs font-bold rounded-lg transition"
               >
                 Nhập Hàng Tự Động Ngay
               </button>
             </div>
 
-            <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-gray-50 text-gray-600 font-semibold border-b border-gray-200">
-                  <tr>
-                    <th className="py-3 px-4">Mã Lô Nhập</th>
-                    <th className="py-3 px-4">Nguồn Dữ Liệu</th>
-                    <th className="py-3 px-4">Số Lượng SP</th>
-                    <th className="py-3 px-4">Cảnh Báo Giá</th>
-                    <th className="py-3 px-4">Trạng Thái</th>
-                    <th className="py-3 px-4 text-right">Chi Tiết</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {imports.length === 0 ? (
+            <div className="bg-white border border-brand-slate/15 rounded-xl overflow-hidden shadow-sm">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-brand-light text-brand-slate font-semibold border-b border-brand-slate/15 uppercase text-[10px]">
                     <tr>
-                      <td colSpan={6} className="py-8 text-center text-gray-500">
-                        Chưa có lô nhập kho nào. Nhấn &quot;Nhập Hàng Tự Động Ngay&quot; để đồng bộ từ dataset.
-                      </td>
+                      <th className="py-3 px-4 whitespace-nowrap">Mã Lô Nhập</th>
+                      <th className="py-3 px-4 whitespace-nowrap">Nguồn Dữ Liệu</th>
+                      <th className="py-3 px-4 whitespace-nowrap">Số Lượng SP</th>
+                      <th className="py-3 px-4 whitespace-nowrap">Cảnh Báo Giá (&gt;10%)</th>
+                      <th className="py-3 px-4 whitespace-nowrap">Trạng Thái</th>
+                      <th className="py-3 px-4 text-right whitespace-nowrap">Chi Tiết</th>
                     </tr>
-                  ) : (
-                    imports.map((b) => (
-                      <tr key={b.id} className="hover:bg-gray-50">
-                        <td className="py-3 px-4 font-mono font-semibold">{b.batch_code}</td>
-                        <td className="py-3 px-4">{b.source_name}</td>
-                        <td className="py-3 px-4 font-semibold">{b.total_items}</td>
-                        <td className="py-3 px-4">
-                          <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-800 font-semibold">
-                            {b.alerts || 0} biến động giá
-                          </span>
-                        </td>
-                        <td className="py-3 px-4">{b.status}</td>
-                        <td className="py-3 px-4 text-right">
-                          <button
-                            onClick={() => handleSelectBatch(b.id)}
-                            className="px-3 py-1.5 border border-gray-300 rounded-md hover:bg-gray-100 font-semibold"
-                          >
-                            Xem So Sánh Giá
-                          </button>
+                  </thead>
+                  <tbody className="divide-y divide-brand-slate/10">
+                    {imports.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="py-8 px-4 text-center text-brand-slate">
+                          Chưa có lô nhập kho nào. Nhấn &quot;Nhập Hàng Tự Động Ngay&quot; để đồng bộ từ dataset.
                         </td>
                       </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
+                    ) : (
+                      imports.map((b) => (
+                        <tr key={b.id} className="hover:bg-brand-light/50">
+                          <td className="py-3 px-4 font-mono font-semibold text-brand-dark whitespace-nowrap">{b.batch_code}</td>
+                          <td className="py-3 px-4 text-brand-slate whitespace-nowrap">{b.source_name}</td>
+                          <td className="py-3 px-4 font-semibold text-brand-dark whitespace-nowrap">{b.total_items}</td>
+                          <td className="py-3 px-4 whitespace-nowrap">
+                            <span
+                              className={`px-2 py-0.5 rounded font-semibold ${
+                                (b.alerts || 0) > 0
+                                  ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                                  : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              }`}
+                            >
+                              {b.alerts || 0} biến động &gt; 10%
+                            </span>
+                          </td>
+                          <td className="py-3 px-4 font-semibold text-brand-dark whitespace-nowrap">{b.status}</td>
+                          <td className="py-3 px-4 text-right whitespace-nowrap">
+                            <button
+                              onClick={() => handleSelectBatch(b.id)}
+                              className={`px-3 py-1.5 border rounded-lg font-semibold transition ${
+                                selectedBatchId === b.id
+                                  ? 'bg-brand-dark text-brand-accent border-brand-dark'
+                                  : 'border-brand-slate/30 text-brand-dark hover:border-brand-accent hover:bg-brand-light'
+                              }`}
+                            >
+                              Xem So Sánh Giá
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
 
             {selectedBatchId && (
-              <div className="bg-white border border-gray-200 rounded-xl p-5">
-                <h3 className="text-sm font-bold text-gray-950 mb-3">
-                  Chi Tiết Biến Động Giá Lô Nhập ({importItems.length} sản phẩm)
-                </h3>
-                <div className="overflow-x-auto max-h-96">
+              <div className="bg-white border border-brand-slate/15 rounded-xl p-5 shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <h3 className="text-sm font-bold text-brand-dark">
+                    Chi Tiết So Sánh Giá Cũ / Mới ({importItems.length} sản phẩm)
+                  </h3>
+                  <span className="text-[11px] text-brand-slate">
+                    Cảnh báo tự động khi biên độ tăng/giảm giá vượt quá <strong>10%</strong>
+                  </span>
+                </div>
+                <div className="overflow-x-auto max-h-96 border border-brand-slate/15 rounded-lg">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-gray-50 text-gray-600 font-semibold border-b border-gray-200">
+                    <thead className="bg-brand-light text-brand-slate font-semibold border-b border-brand-slate/15 sticky top-0 uppercase text-[10px]">
                       <tr>
-                        <th className="py-2 px-3">SKU</th>
-                        <th className="py-2 px-3">Sản Phẩm</th>
-                        <th className="py-2 px-3">Giá Nhập Trước</th>
-                        <th className="py-2 px-3">Giá Nhập Sau</th>
-                        <th className="py-2 px-3">Chênh Lệch</th>
-                        <th className="py-2 px-3">Cảnh Báo</th>
+                        <th className="py-2.5 px-3 whitespace-nowrap">SKU</th>
+                        <th className="py-2.5 px-3 min-w-[220px]">Sản Phẩm</th>
+                        <th className="py-2.5 px-3 text-right whitespace-nowrap">Giá Trước</th>
+                        <th className="py-2.5 px-3 text-right whitespace-nowrap">Giá Mới</th>
+                        <th className="py-2.5 px-3 text-right whitespace-nowrap">Chênh Lệch</th>
+                        <th className="py-2.5 px-3 text-center whitespace-nowrap">Cảnh Báo</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-100">
-                      {importItems.map((it, idx) => (
-                        <tr key={idx}>
-                          <td className="py-2 px-3 font-mono">{it.sku}</td>
-                          <td className="py-2 px-3 max-w-xs truncate">{it.product_title}</td>
-                          <td className="py-2 px-3">{formatCurrency(it.previous_price)}</td>
-                          <td className="py-2 px-3 font-semibold">{formatCurrency(it.new_price)}</td>
-                          <td
-                            className={`py-2 px-3 font-semibold ${
-                              it.price_diff > 0 ? 'text-red-600' : it.price_diff < 0 ? 'text-green-600' : 'text-gray-500'
-                            }`}
-                          >
-                            {it.price_diff > 0 ? '+' : ''}
-                            {formatCurrency(it.price_diff)} ({it.price_diff_percent}%)
-                          </td>
-                          <td className="py-2 px-3">
-                            {it.alert ? (
-                              <span className="px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 font-semibold">
-                                Biến động &gt; 10%
-                              </span>
-                            ) : (
-                              <span className="text-gray-500">Ổn định</span>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
+                    <tbody className="divide-y divide-brand-slate/10">
+                      {importItems.map((it, idx) => {
+                        const hasPrev = it.previous_price !== null && it.previous_price !== undefined;
+                        const diffVal = Number(it.price_diff || 0);
+                        const pctVal =
+                          it.price_diff_percent !== null && it.price_diff_percent !== undefined
+                            ? Number(it.price_diff_percent)
+                            : null;
+                        const isHighDiff = Boolean(it.alert) || (pctVal !== null && Math.abs(pctVal) > 10);
+                        return (
+                          <tr key={idx} className={isHighDiff ? 'bg-rose-50/40 hover:bg-rose-50/70' : 'hover:bg-brand-light/50'}>
+                            <td className="py-2.5 px-3 font-mono font-semibold text-brand-slate whitespace-nowrap">
+                              {it.sku}
+                            </td>
+                            <td className="py-2.5 px-3 max-w-xs truncate font-medium text-brand-dark" title={it.product_title}>
+                              {it.product_title}
+                            </td>
+                            <td className="py-2.5 px-3 text-right text-brand-slate whitespace-nowrap">
+                              {hasPrev ? formatCurrency(it.previous_price) : 'Mới nhập'}
+                            </td>
+                            <td className="py-2.5 px-3 text-right font-semibold text-brand-dark whitespace-nowrap">
+                              {formatCurrency(it.new_price)}
+                            </td>
+                            <td
+                              className={`py-2.5 px-3 text-right font-semibold whitespace-nowrap ${
+                                !hasPrev
+                                  ? 'text-brand-slate'
+                                  : diffVal > 0
+                                  ? 'text-rose-600'
+                                  : diffVal < 0
+                                  ? 'text-emerald-700'
+                                  : 'text-brand-slate'
+                              }`}
+                            >
+                              {!hasPrev
+                                ? '—'
+                                : `${diffVal > 0 ? '+' : ''}${formatCurrency(diffVal)} (${
+                                    pctVal !== null ? `${diffVal > 0 ? '+' : ''}${pctVal.toFixed(1)}%` : '0.0%'
+                                  })`}
+                            </td>
+                            <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                              {isHighDiff ? (
+                                <span className="inline-block px-2 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-200 font-bold text-[10px]">
+                                  Biến động &gt; 10%
+                                </span>
+                              ) : (
+                                <span className="text-brand-slate text-[11px]">Ổn định</span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -1676,82 +1724,87 @@ export default function AdminWarehousePage() {
 
         {/* TAB 7: RESTOCK REQUESTS */}
         {activeTab === 'restocks' && (
-          <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
-            <div className="p-5 border-b border-gray-200">
-              <h2 className="text-sm font-bold text-gray-950">Yêu Cầu Nhập Hàng Từ Quản Lý Chi Nhánh</h2>
+          <div className="bg-white border border-brand-slate/15 rounded-xl overflow-hidden shadow-sm">
+            <div className="p-5 border-b border-brand-slate/15">
+              <h2 className="text-sm font-bold text-brand-dark">Yêu Cầu Nhập Hàng Từ Quản Lý Chi Nhánh</h2>
+              <p className="text-xs text-brand-slate mt-0.5">
+                Kiểm tra tồn kho tổng hiện tại và phê duyệt hoặc từ chối phiếu xin bổ sung hàng từ các cơ sở.
+              </p>
             </div>
-            <table className="w-full text-left text-xs">
-              <thead className="bg-gray-50 text-gray-600 font-semibold border-b border-gray-200">
-                <tr>
-                  <th className="py-3 px-4">Chi Nhánh</th>
-                  <th className="py-3 px-4">Sản Phẩm</th>
-                  <th className="py-3 px-4">Số Lượng Yêu Cầu</th>
-                  <th className="py-3 px-4">Ghi Chú</th>
-                  <th className="py-3 px-4">Trạng Thái</th>
-                  <th className="py-3 px-4 text-right">Thao Tác</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {restocks.length === 0 ? (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-brand-light text-brand-slate font-semibold border-b border-brand-slate/15 uppercase text-[10px]">
                   <tr>
-                    <td colSpan={6} className="py-8 text-center text-gray-500">
-                      Chưa có yêu cầu nhập hàng nào từ quản lý cơ sở.
-                    </td>
+                    <th className="py-3 px-4 whitespace-nowrap">Chi Nhánh</th>
+                    <th className="py-3 px-4 min-w-[220px]">Sản Phẩm</th>
+                    <th className="py-3 px-4 text-center whitespace-nowrap">Số Lượng Yêu Cầu</th>
+                    <th className="py-3 px-4">Ghi Chú</th>
+                    <th className="py-3 px-4 whitespace-nowrap">Trạng Thái</th>
+                    <th className="py-3 px-4 text-right whitespace-nowrap">Thao Tác</th>
                   </tr>
-                ) : (
-                  restocks.map((rq) => (
-                    <tr key={rq.id} className="hover:bg-gray-50">
-                      <td className="py-3 px-4">
-                        <div className="font-semibold text-gray-950">{rq.store_name || rq.store_id}</div>
-                        {rq.store_code && <div className="text-[10px] font-mono text-gray-500">{rq.store_code}</div>}
-                      </td>
-                      <td className="py-3 px-4">
-                        <div className="font-medium text-gray-950 max-w-xs">{rq.product_title || rq.product_id}</div>
-                        <div className="text-[10px] text-gray-500">
-                          {rq.product_sku && <span className="font-mono mr-2">{rq.product_sku}</span>}
-                          {rq.warehouse_stock !== undefined && rq.warehouse_stock !== null && (
-                            <span>Kho tổng còn: <strong>{rq.warehouse_stock}</strong></span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="py-3 px-4 font-bold">{rq.requested_qty}</td>
-                      <td className="py-3 px-4 text-gray-600">{rq.note || '—'}</td>
-                      <td className="py-3 px-4">
-                        <span
-                          className={`px-2 py-0.5 rounded font-semibold ${
-                            rq.status === 'APPROVED'
-                              ? 'bg-green-50 text-green-700'
-                              : rq.status === 'REJECTED'
-                              ? 'bg-red-50 text-red-700'
-                              : 'bg-amber-50 text-amber-800'
-                          }`}
-                        >
-                          {rq.status}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 text-right space-x-2">
-                        {rq.status === 'PENDING' && (
-                          <>
-                            <button
-                              onClick={() => handleReviewRestock(rq.id, 'APPROVED')}
-                              className="px-3 py-1 bg-gray-950 text-white rounded hover:bg-gray-800 font-semibold"
-                            >
-                              Duyệt Nhập
-                            </button>
-                            <button
-                              onClick={() => handleReviewRestock(rq.id, 'REJECTED')}
-                              className="px-3 py-1 border border-gray-300 rounded hover:bg-gray-100 font-semibold"
-                            >
-                              Từ Chối
-                            </button>
-                          </>
-                        )}
+                </thead>
+                <tbody className="divide-y divide-brand-slate/10">
+                  {restocks.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="py-8 px-4 text-center text-brand-slate">
+                        Chưa có yêu cầu nhập hàng nào từ quản lý cơ sở.
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+                  ) : (
+                    restocks.map((rq) => (
+                      <tr key={rq.id} className="hover:bg-brand-light/50">
+                        <td className="py-3 px-4 whitespace-nowrap">
+                          <div className="font-semibold text-brand-dark">{rq.store_name || rq.store_id}</div>
+                          {rq.store_code && <div className="text-[10px] font-mono text-brand-slate">{rq.store_code}</div>}
+                        </td>
+                        <td className="py-3 px-4">
+                          <div className="font-medium text-brand-dark max-w-xs">{rq.product_title || rq.product_id}</div>
+                          <div className="text-[10px] text-brand-slate mt-0.5">
+                            {rq.product_sku && <span className="font-mono mr-2">{rq.product_sku}</span>}
+                            {rq.warehouse_stock !== undefined && rq.warehouse_stock !== null && (
+                              <span>Kho tổng còn: <strong className="text-brand-dark">{rq.warehouse_stock}</strong></span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="py-3 px-4 text-center font-bold text-brand-dark whitespace-nowrap">{rq.requested_qty}</td>
+                        <td className="py-3 px-4 text-brand-slate max-w-xs">{rq.note || '—'}</td>
+                        <td className="py-3 px-4 whitespace-nowrap">
+                          <span
+                            className={`px-2 py-0.5 rounded font-bold text-[10px] ${
+                              rq.status === 'APPROVED'
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : rq.status === 'REJECTED'
+                                ? 'bg-red-100 text-red-700'
+                                : 'bg-amber-100 text-amber-800'
+                            }`}
+                          >
+                            {rq.status}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 text-right whitespace-nowrap space-x-2">
+                          {rq.status === 'PENDING' && (
+                            <>
+                              <button
+                                onClick={() => handleReviewRestock(rq.id, 'APPROVED')}
+                                className="px-3 py-1.5 bg-brand-accent hover:bg-brand-accentHover text-brand-dark rounded-lg font-bold transition"
+                              >
+                                Duyệt Nhập
+                              </button>
+                              <button
+                                onClick={() => handleReviewRestock(rq.id, 'REJECTED')}
+                                className="px-3 py-1.5 border border-brand-slate/30 text-brand-dark rounded-lg hover:bg-brand-light font-semibold transition"
+                              >
+                                Từ Chối
+                              </button>
+                            </>
+                          )}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
 
@@ -2162,11 +2215,12 @@ export default function AdminWarehousePage() {
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white"
                   >
                     <option value="laptops">Laptops &amp; MacBooks</option>
+                    <option value="pc-components">Linh Kiện &amp; GPU</option>
+                    <option value="memory">RAM &amp; Bộ Nhớ</option>
+                    <option value="monitors">Màn Hình Đồ Họa</option>
                     <option value="smartphones">Điện Thoại Flagship</option>
                     <option value="tablets">Máy Tính Bảng</option>
                     <option value="audio">Âm Thanh Hi-Fi</option>
-                    <option value="monitors">Màn Hình Đồ Họa</option>
-                    <option value="pc-components">Linh Kiện &amp; GPU</option>
                     <option value="accessories">Phụ Kiện Cao Cấp</option>
                   </select>
                 </div>

@@ -22,19 +22,34 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   onSelectProduct,
   onAddToCart,
 }) => {
+  const isAvailableToBuy =
+    product.stock > 0 &&
+    product.business_status !== 'DISCONTINUED' &&
+    product.business_status !== 'PAUSED';
+
   return (
-    <div className="group relative flex flex-col justify-between rounded-xl bg-white border border-gray-200 hover:border-gray-900 transition-all duration-200 hover:shadow-sm overflow-hidden">
+    <div className="group relative flex flex-col justify-between rounded-xl bg-white border border-brand-slate/15 hover:border-brand-accent transition-all duration-200 hover:shadow-md overflow-hidden">
       {/* Top Image Container */}
-      <div className="relative aspect-square w-full bg-[#FAFAFA] p-6 flex items-center justify-center overflow-hidden border-b border-gray-100">
-        {/* Badges (Text Only - No decorative icons) */}
+      <div className="relative aspect-square w-full bg-brand-light p-6 flex items-center justify-center overflow-hidden border-b border-brand-slate/10">
+        {/* Badges (Text Only) */}
         <div className="absolute top-3 left-3 z-10 flex flex-col gap-1 items-start">
-          {product.badge && (
-            <span className="px-2 py-0.5 bg-white border border-gray-300 text-gray-800 text-[9px] font-bold uppercase tracking-wider rounded">
-              {product.badge}
+          {product.business_status === 'DISCONTINUED' ? (
+            <span className="px-2 py-0.5 bg-rose-600 text-white text-[9px] font-bold uppercase tracking-wider rounded">
+              NGỪNG KINH DOANH
             </span>
+          ) : product.business_status === 'PAUSED' ? (
+            <span className="px-2 py-0.5 bg-amber-500 text-white text-[9px] font-bold uppercase tracking-wider rounded">
+              TẠM NGƯNG BÁN
+            </span>
+          ) : (
+            product.badge && (
+              <span className="px-2 py-0.5 bg-brand-dark text-white text-[9px] font-bold uppercase tracking-wider rounded">
+                {product.badge}
+              </span>
+            )
           )}
           {product.discount_percent > 0 && (
-            <span className="px-2 py-0.5 bg-rose-50 border border-rose-200 text-rose-700 text-[9px] font-bold rounded">
+            <span className="px-2 py-0.5 bg-brand-accent text-brand-dark text-[9px] font-bold rounded">
               -{product.discount_percent}%
             </span>
           )}
@@ -43,9 +58,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         {/* Quick View Overlay on Hover */}
         <button
           onClick={() => onSelectProduct(product)}
-          className="absolute inset-0 bg-black/5 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center z-10"
+          className="absolute inset-0 bg-brand-dark/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center z-10"
         >
-          <span className="px-3.5 py-1.5 rounded-md bg-white border border-gray-300 text-xs font-semibold text-gray-900 shadow-sm transform translate-y-1 group-hover:translate-y-0 transition">
+          <span className="px-3.5 py-1.5 rounded-md bg-white border border-brand-slate/25 text-xs font-semibold text-brand-dark shadow-sm transform translate-y-1 group-hover:translate-y-0 transition">
             Xem chi tiết
           </span>
         </button>
@@ -53,7 +68,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         <img
           src={product.thumbnail}
           alt={product.title}
-          className="h-full w-full object-contain group-hover:scale-105 transition-transform duration-300"
+          className={`h-full w-full object-contain group-hover:scale-105 transition-transform duration-300 ${
+            product.business_status === 'DISCONTINUED' ? 'opacity-60 grayscale-[35%]' : ''
+          }`}
           loading="lazy"
         />
       </div>
@@ -61,31 +78,35 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       {/* Product Content Details */}
       <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-3 bg-white">
         <div>
-          {/* Brand & Stock Status */}
-          <div className="flex items-center justify-between text-[11px] mb-1">
-            <span className="font-semibold uppercase tracking-wider text-gray-500">
+          {/* Brand & Data Verification Status */}
+          <div className="flex items-center justify-between gap-2 text-[11px] mb-1">
+            <span className="font-semibold uppercase tracking-wider text-brand-slate truncate">
               {product.brand_name || 'CHÍNH HÃNG'}
             </span>
-            <span className="text-gray-500 font-medium">
-              {product.data_status === 'verified' ? 'Đã đối chiếu nguồn hãng' : 'Đang cập nhật dữ liệu'}
+            <span
+              className={`font-medium shrink-0 ${
+                product.data_status === 'verified' ? 'text-emerald-700' : 'text-brand-slate/75'
+              }`}
+            >
+              {product.data_status === 'verified' ? 'Đã đối chiếu hãng' : 'Đang rà soát nguồn'}
             </span>
           </div>
 
           {/* Title */}
           <h3
             onClick={() => onSelectProduct(product)}
-            className="text-sm font-semibold text-gray-950 group-hover:text-black transition-colors cursor-pointer line-clamp-2 leading-snug"
+            className="text-sm font-semibold text-brand-dark group-hover:text-brand-navy transition-colors cursor-pointer line-clamp-2 leading-snug"
           >
             {product.title}
           </h3>
 
-          {/* Key Specs Highlights (Text Only - No decorative icons) */}
+          {/* Key Specs Highlights */}
           {product.key_specs && Object.keys(product.key_specs).length > 0 && (
             <div className="mt-2.5 flex flex-wrap gap-1">
               {Object.entries(product.key_specs).slice(0, 3).map(([key, val]) => (
                 <span
                   key={key}
-                  className="px-2 py-0.5 rounded bg-gray-100 text-gray-700 text-[10px] font-medium"
+                  className="px-2 py-0.5 rounded bg-brand-light text-brand-slate text-[10px] font-medium border border-brand-slate/10"
                 >
                   {val}
                 </span>
@@ -95,14 +116,14 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         </div>
 
         {/* Pricing & Cart Action */}
-        <div className="pt-3 border-t border-gray-100 space-y-2.5">
-          <div className="flex items-baseline justify-between">
+        <div className="pt-3 border-t border-brand-slate/10 space-y-2.5">
+          <div className="flex items-baseline justify-between gap-2">
             <div>
-              <div className="text-base sm:text-lg font-bold text-gray-950 tracking-tight">
+              <div className="text-base sm:text-lg font-bold text-brand-dark tracking-tight">
                 {formatCurrency(product.price)}
               </div>
               {product.original_price > product.price && (
-                <div className="text-xs text-gray-400 line-through">
+                <div className="text-xs text-brand-slate/60 line-through">
                   {formatCurrency(product.original_price)}
                 </div>
               )}
@@ -114,7 +135,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               ) : product.business_status === 'PAUSED' ? (
                 <span className="text-[11px] font-bold text-amber-700">Tạm ngưng bán</span>
               ) : product.stock > 0 ? (
-                <span className="text-[11px] font-medium text-emerald-700">
+                <span className="text-[11px] font-semibold text-emerald-700">
                   Còn hàng ({product.stock})
                 </span>
               ) : product.availability === 'sold_out' ? (
@@ -122,7 +143,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               ) : product.availability === 'preorder' ? (
                 <span className="text-[11px] font-medium text-amber-700">Hàng đặt trước</span>
               ) : (
-                <span className="text-[11px] font-medium text-gray-500">Hết hàng tại chi nhánh</span>
+                <span className="text-[11px] font-medium text-brand-slate">Hết hàng tại cơ sở</span>
               )}
             </div>
           </div>
@@ -130,11 +151,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           {/* Action Button */}
           <button
             onClick={() => onAddToCart(product)}
-            disabled={product.stock <= 0 || product.business_status === 'DISCONTINUED' || product.business_status === 'PAUSED'}
-            className={`w-full py-2.5 px-3 rounded-lg text-xs font-semibold transition-colors ${
-              product.stock > 0 && product.business_status !== 'DISCONTINUED' && product.business_status !== 'PAUSED'
-                ? 'bg-gray-950 hover:bg-black text-white'
-                : 'bg-gray-100 text-gray-400 cursor-not-allowed'
+            disabled={!isAvailableToBuy}
+            className={`w-full py-2.5 px-3 rounded-lg text-xs font-bold transition-colors ${
+              isAvailableToBuy
+                ? 'bg-brand-dark hover:bg-brand-accent hover:text-brand-dark text-white'
+                : 'bg-brand-light text-brand-slate/60 border border-brand-slate/15 cursor-not-allowed'
             }`}
           >
             {product.business_status === 'DISCONTINUED'
