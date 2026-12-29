@@ -117,13 +117,23 @@ def update_inventory(
 ):
     target_store_id = _resolve_target_store_id(db, user, store_id)
     inv = db.query(StoreInventory).filter(StoreInventory.store_id == target_store_id, StoreInventory.product_id == product_id).first()
-    if not inv: raise AppException(code="ERR_STOCK_001", message="Sản phẩm chưa có tại chi nhánh", status_code=404)
-    if payload.stock is not None: inv.stock = payload.stock
+    if not inv:
+        raise AppException(code="ERR_STOCK_001", message="Sản phẩm chưa có tại chi nhánh", status_code=404)
+    if payload.stock is not None:
+        if user.role not in ADMIN_ROLES and payload.stock > inv.stock:
+            raise AppException(
+                code="ERR_STOCK_RESTOCK_REQUIRED",
+                message="Manager không thể tự tăng tồn kho trực tiếp. Vui lòng gửi Phiếu yêu cầu nhập hàng để Admin duyệt xuất từ Kho Tổng.",
+                status_code=403,
+            )
+        inv.stock = payload.stock
     if payload.business_status is not None:
-        if payload.business_status not in {"ACTIVE", "PAUSED", "DISCONTINUED"}: raise AppException(code="ERR_STOCK_002", message="Trạng thái không hợp lệ", status_code=400)
+        if payload.business_status not in {"ACTIVE", "PAUSED", "DISCONTINUED"}:
+            raise AppException(code="ERR_STOCK_002", message="Trạng thái không hợp lệ", status_code=400)
+        # Branch-scoped only: never overwrite global Product.business_status across other branches
         inv.business_status = payload.business_status
-        if payload.business_status == "DISCONTINUED": inv.product.business_status = "DISCONTINUED"
-    inv.updated_at = datetime.utcnow(); db.commit()
+    inv.updated_at = datetime.utcnow()
+    db.commit()
     return ApiResponse.ok(data={"product_id": product_id, "stock": inv.stock, "business_status": inv.business_status})
 
 @router.get("/restock-requests")
@@ -237,7 +247,7 @@ def list_branch_orders(
 
     q = (
         db.query(Order)
-        .options(joinedload(Order.items))
+        .options(joinedload(Order.items), joinedload(Order.shipper))
         .filter(Order.store_id == target_store_id)
     )
     if status and status != "ALL":

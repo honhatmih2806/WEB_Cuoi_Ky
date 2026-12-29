@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { Camera, MessageSquare, RefreshCw, ShieldCheck, Star, Store as StoreIcon } from 'lucide-react';
 import { Order, Product, UserProfile } from '../../types';
 import {
   API_ORIGIN,
@@ -26,17 +27,63 @@ import {
   UserAddressDTO,
 } from '../../services/api';
 import { formatCurrency } from '../../components/ProductCard';
+import { ProductImage } from '../../components/ProductImage';
 import { getOrderStatusMeta, OrderStatusProgress } from '../../components/OrderStatusProgress';
+import { AvatarUploadModal, UserAvatar } from '../../components/UserAvatar';
 import { sanitizePhoneInput, validateVietnamesePhone } from '../../services/validation';
+import { usePortalUrls } from '../../services/portalUrls';
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
+
+interface MyReviewItem {
+  id: string;
+  product_id: string;
+  product_title?: string;
+  product_sku?: string;
+  product_slug?: string;
+  product_thumbnail?: string;
+  store_id: string | null;
+  store_code: string | null;
+  store_name: string | null;
+  author_name: string;
+  review_type: 'REVIEW' | 'QA' | string;
+  rating: number | null;
+  comment: string | null;
+  is_comment_deleted: boolean;
+  reply_content: string | null;
+  replied_by_name: string | null;
+  replied_by_role: string | null;
+  replied_at: string | null;
+  created_at: string;
+}
+
+interface MyReviewSummary {
+  total: number;
+  replied_count: number;
+  pending_count: number;
+  reviews_count: number;
+  qa_count: number;
+}
 
 export default function UserProfilePage() {
-  const [activeTab, setActiveTab] = useState<'orders' | 'addresses' | 'saved' | 'info' | 'password'>('orders');
+  const portalUrls = usePortalUrls();
+  const [activeTab, setActiveTab] = useState<'orders' | 'qa' | 'addresses' | 'saved' | 'info' | 'password'>('orders');
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
   const [orderStatusFilter, setOrderStatusFilter] = useState<string>('ALL');
   const [addresses, setAddresses] = useState<UserAddressDTO[]>([]);
   const [wishlistProducts, setWishlistProducts] = useState<Product[]>([]);
   const [recentlyViewed, setRecentlyViewed] = useState<Product[]>([]);
+  const [myReviews, setMyReviews] = useState<MyReviewItem[]>([]);
+  const [myReviewSummary, setMyReviewSummary] = useState<MyReviewSummary>({
+    total: 0,
+    replied_count: 0,
+    pending_count: 0,
+    reviews_count: 0,
+    qa_count: 0,
+  });
+  const [qaFilter, setQaFilter] = useState<'ALL' | 'REPLIED' | 'PENDING' | 'REVIEW' | 'QA'>('ALL');
+  const [loadingQa, setLoadingQa] = useState<boolean>(false);
   const [loading, setLoading] = useState(true);
   const [notSignedIn, setNotSignedIn] = useState(false);
 
@@ -61,6 +108,7 @@ export default function UserProfilePage() {
   // Profile edit form
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
+  const [showAvatarModal, setShowAvatarModal] = useState(false);
 
   // Change password form
   const [currentPass, setCurrentPass] = useState('');
@@ -75,6 +123,8 @@ export default function UserProfilePage() {
   // Review modal state (>= 50 chars + images/videos)
   const [reviewTarget, setReviewTarget] = useState<{
     orderCode: string;
+    storeId?: string | null;
+    storeName?: string | null;
     productId: string;
     productTitle: string;
   } | null>(null);
@@ -94,6 +144,35 @@ export default function UserProfilePage() {
     } else {
       setToast(msg);
       setTimeout(() => setToast(''), 3500);
+    }
+  };
+
+  const loadMyReviews = async (tokenOverride?: string) => {
+    const tokenToUse = tokenOverride || getStoredAuth()?.access_token;
+    if (!tokenToUse) return;
+    setLoadingQa(true);
+    try {
+      const res = await fetch(`${API_BASE}/reviews/my`, {
+        headers: { Authorization: `Bearer ${tokenToUse}` },
+        cache: 'no-store',
+      });
+      const json = await res.json();
+      if (res.ok && json?.success && json.data) {
+        setMyReviews(json.data.items || []);
+        setMyReviewSummary(
+          json.data.summary || {
+            total: 0,
+            replied_count: 0,
+            pending_count: 0,
+            reviews_count: 0,
+            qa_count: 0,
+          }
+        );
+      }
+    } catch {
+      // non-blocking
+    } finally {
+      setLoadingQa(false);
     }
   };
 
@@ -124,6 +203,7 @@ export default function UserProfilePage() {
       setProvinces(provs || []);
       setAddrForm((prev) => ({ ...prev, recipient_name: me.full_name || '', phone: me.phone || '' }));
       setNotSignedIn(false);
+      loadMyReviews(stored.access_token);
     } catch (err: any) {
       if (String(err.message).includes('đăng nhập') || String(err.message).includes('Token')) {
         localStorage.removeItem('utetech_auth');
@@ -137,7 +217,21 @@ export default function UserProfilePage() {
   };
 
   useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const tabParam = new URLSearchParams(window.location.search).get('tab');
+      if (
+        tabParam === 'qa' ||
+        tabParam === 'orders' ||
+        tabParam === 'addresses' ||
+        tabParam === 'saved' ||
+        tabParam === 'info' ||
+        tabParam === 'password'
+      ) {
+        setActiveTab(tabParam);
+      }
+    }
     loadAll();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleSaveProfile = async (e: React.FormEvent) => {
@@ -176,14 +270,17 @@ export default function UserProfilePage() {
     }
     setBusy(true);
     try {
-      const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
-      const res = await fetch(`${apiBase}/products/${reviewTarget.productId}/reviews`, {
+      const endpoint = reviewTarget.storeId
+        ? `${API_BASE}/reviews/product/${reviewTarget.productId}`
+        : `${API_BASE}/products/${reviewTarget.productId}/reviews`;
+      const res = await fetch(endpoint, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${stored.access_token}`,
         },
         body: JSON.stringify({
+          store_id: reviewTarget.storeId || undefined,
           rating: reviewRating,
           comment: reviewComment.trim(),
           media_urls: reviewMediaUrls,
@@ -194,11 +291,12 @@ export default function UserProfilePage() {
         throw new Error(json?.error?.message || 'Không thể gửi đánh giá');
       }
       setReviewedMap((prev) => ({ ...prev, [`${reviewTarget.orderCode}:${reviewTarget.productId}`]: true }));
-      notify('Cảm ơn bạn đã đánh giá sản phẩm! Đánh giá kèm ảnh/video đã được ghi nhận.');
+      notify('Cảm ơn bạn đã đánh giá sao vàng cho sản phẩm! Đánh giá đã được ghi nhận.');
       setReviewTarget(null);
       setReviewRating(5);
       setReviewComment('');
       setReviewMediaUrls([]);
+      loadMyReviews(stored.access_token);
     } catch (err: any) {
       notify(err?.message || 'Lỗi gửi đánh giá sản phẩm', true);
     } finally {
@@ -360,6 +458,17 @@ export default function UserProfilePage() {
             >
               UTE
             </a>
+            <button
+              type="button"
+              onClick={() => setShowAvatarModal(true)}
+              className="relative group rounded-full focus:outline-none"
+              title="Bấm để thay đổi ảnh đại diện"
+            >
+              <UserAvatar name={profile.full_name} avatarUrl={profile.avatar_url} size="md" />
+              <span className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-brand-accent text-brand-dark flex items-center justify-center shadow">
+                <Camera className="w-2.5 h-2.5" />
+              </span>
+            </button>
             <div>
               <h1 className="text-sm font-bold text-white">Hồ Sơ &amp; Đơn Hàng Của Tôi</h1>
               <p className="text-[11px] text-brand-light/75">
@@ -371,7 +480,9 @@ export default function UserProfilePage() {
           <div className="flex flex-wrap items-center gap-2">
             {(profile.role === 'ADMIN' || profile.role === 'SUPERADMIN') && (
               <a
-                href="/admin"
+                href={portalUrls.admin}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="px-3 py-1.5 text-xs font-semibold bg-brand-navy text-brand-accent border border-brand-slate/40 rounded-lg hover:bg-brand-slate/40"
               >
                 Trang Admin
@@ -379,10 +490,22 @@ export default function UserProfilePage() {
             )}
             {profile.role === 'MANAGER' && (
               <a
-                href="/manager"
+                href={portalUrls.manager}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="px-3 py-1.5 text-xs font-semibold bg-brand-navy text-brand-accent border border-brand-slate/40 rounded-lg hover:bg-brand-slate/40"
               >
                 Trang Manager
+              </a>
+            )}
+            {profile.role === 'SHIPPER' && (
+              <a
+                href={portalUrls.shipper}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3 py-1.5 text-xs font-semibold bg-brand-navy text-brand-accent border border-brand-slate/40 rounded-lg hover:bg-brand-slate/40"
+              >
+                Cổng Shipper
               </a>
             )}
             <a
@@ -404,22 +527,32 @@ export default function UserProfilePage() {
         <div className="bg-white text-brand-dark border-t border-brand-slate/15">
           <div className="max-w-5xl mx-auto px-4 flex gap-6 text-xs font-semibold overflow-x-auto no-scrollbar">
             {[
-              { id: 'orders', label: `Đơn Hàng Đã Đặt (${orders.length})` },
-              { id: 'addresses', label: `Sổ Địa Chỉ (${addresses.length})` },
-              { id: 'saved', label: `Yêu Thích (${wishlistProducts.length}) & Đã Xem` },
-              { id: 'info', label: 'Thông Tin Tài Khoản' },
-              { id: 'password', label: 'Đổi Mật Khẩu' },
+              { id: 'orders', label: `Đơn Hàng Đã Đặt (${orders.length})`, badge: null },
+              {
+                id: 'qa',
+                label: `Hỏi Đáp & Phản Hồi (${myReviewSummary.total})`,
+                badge: myReviewSummary.replied_count > 0 ? `${myReviewSummary.replied_count} phản hồi` : null,
+              },
+              { id: 'addresses', label: `Sổ Địa Chỉ (${addresses.length})`, badge: null },
+              { id: 'saved', label: `Yêu Thích (${wishlistProducts.length}) & Đã Xem`, badge: null },
+              { id: 'info', label: 'Thông Tin Tài Khoản', badge: null },
+              { id: 'password', label: 'Đổi Mật Khẩu', badge: null },
             ].map((tab) => (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as any)}
-                className={`py-3 border-b-2 transition whitespace-nowrap ${
+                className={`py-3 border-b-2 transition whitespace-nowrap inline-flex items-center gap-2 ${
                   activeTab === tab.id
                     ? 'border-brand-accent text-brand-dark font-bold'
                     : 'border-transparent text-brand-slate hover:text-brand-dark'
                 }`}
               >
-                {tab.label}
+                <span>{tab.label}</span>
+                {tab.badge && (
+                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200">
+                    {tab.badge}
+                  </span>
+                )}
               </button>
             ))}
           </div>
@@ -559,14 +692,50 @@ export default function UserProfilePage() {
                         const isReviewed = Boolean(reviewedMap[reviewKey]);
                         return (
                           <div key={it.id} className="py-2.5 flex flex-wrap justify-between items-center gap-3">
-                            <div className="min-w-0 flex-1">
-                              <div className="font-semibold text-brand-dark">{it.product_title}</div>
-                              <div className="text-[11px] text-brand-slate">
-                                Đơn giá: {formatCurrency(it.unit_price)} × {it.quantity}
+                            <div className="flex items-center gap-3 min-w-0 flex-1">
+                              {it.product_thumbnail && (
+                                it.product_slug ? (
+                                  <a
+                                    href={`/?product=${encodeURIComponent(it.product_slug)}`}
+                                    className="w-11 h-11 rounded-lg bg-brand-light border border-brand-slate/15 p-1 shrink-0 flex items-center justify-center hover:border-brand-accent transition"
+                                    title="Xem chi tiết sản phẩm đã đặt"
+                                  >
+                                    <ProductImage
+                                      src={it.product_thumbnail}
+                                      alt={it.product_title}
+                                      className="max-w-full max-h-full object-contain"
+                                    />
+                                  </a>
+                                ) : (
+                                  <div className="w-11 h-11 rounded-lg bg-brand-light border border-brand-slate/15 p-1 shrink-0 flex items-center justify-center">
+                                    <ProductImage
+                                      src={it.product_thumbnail}
+                                      alt={it.product_title}
+                                      className="max-w-full max-h-full object-contain"
+                                    />
+                                  </div>
+                                )
+                              )}
+                              <div className="min-w-0 flex-1">
+                                {it.product_slug ? (
+                                  <a
+                                    href={`/?product=${encodeURIComponent(it.product_slug)}`}
+                                    className="font-semibold text-brand-dark hover:text-brand-accent hover:underline underline-offset-2 transition inline-flex items-center gap-1"
+                                    title="Bấm để xem chi tiết mặt hàng đã đặt"
+                                  >
+                                    <span>{it.product_title}</span>
+                                    <span className="text-[11px] text-brand-accent shrink-0">↗</span>
+                                  </a>
+                                ) : (
+                                  <div className="font-semibold text-brand-dark">{it.product_title}</div>
+                                )}
+                                <div className="text-[11px] text-brand-slate">
+                                  Đơn giá: {formatCurrency(it.unit_price)} × {it.quantity}
+                                </div>
                               </div>
                             </div>
                             <div className="flex items-center gap-3 shrink-0">
-                              {ord.order_status !== 'CANCELLED' && it.product_id && (
+                              {ord.order_status === 'DELIVERED' && it.product_id ? (
                                 isReviewed ? (
                                   <span className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-semibold">
                                     ✓ Đã đánh giá
@@ -577,6 +746,8 @@ export default function UserProfilePage() {
                                     onClick={() => {
                                       setReviewTarget({
                                         orderCode: ord.order_code,
+                                        storeId: ord.store_id,
+                                        storeName: ord.store_name,
                                         productId: it.product_id!,
                                         productTitle: it.product_title,
                                       });
@@ -588,7 +759,14 @@ export default function UserProfilePage() {
                                     ★ Đánh giá
                                   </button>
                                 )
-                              )}
+                              ) : ord.order_status !== 'CANCELLED' && it.product_id ? (
+                                <span
+                                  className="px-2.5 py-1 rounded-lg bg-brand-light border border-brand-slate/20 text-brand-slate text-[11px]"
+                                  title="Bạn chỉ có thể đánh giá sao vàng sau khi đơn hàng được giao thành công"
+                                >
+                                  Đánh giá sau khi nhận hàng
+                                </span>
+                              ) : null}
                               <div className="font-bold text-brand-dark whitespace-nowrap">{formatCurrency(it.subtotal)}</div>
                             </div>
                           </div>
@@ -620,7 +798,260 @@ export default function UserProfilePage() {
           </div>
         )}
 
-        {/* TAB 2: PROFILE INFO */}
+        {/* TAB 2: USER Q&A & REPLIES INBOX */}
+        {activeTab === 'qa' && (() => {
+          const visibleMine = myReviews.filter((item) => {
+            const hasReply = Boolean(item.reply_content && item.reply_content.trim());
+            const isStar = item.rating !== null && item.rating !== undefined;
+            if (qaFilter === 'REPLIED') return hasReply;
+            if (qaFilter === 'PENDING') return !hasReply;
+            if (qaFilter === 'REVIEW') return isStar;
+            if (qaFilter === 'QA') return !isStar;
+            return true;
+          });
+
+          return (
+            <div className="space-y-5">
+              {/* Top Header + Summary KPIs */}
+              <div className="bg-white border border-brand-slate/15 rounded-2xl p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-brand-accent">
+                    HỘP THƯ TƯ VẤN &amp; ĐÁNH GIÁ CỦA BẠN
+                  </span>
+                  <h2 className="text-base font-extrabold text-brand-dark mt-0.5">
+                    Hỏi Đáp &amp; Phản Hồi Từ Quản Lý / Admin
+                  </h2>
+                  <p className="text-xs text-brand-slate mt-0.5">
+                    Theo dõi toàn bộ câu hỏi đáp, đánh giá sao bạn đã gửi và nhận tin nhắn giải đáp trực tiếp từ cửa hàng.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => loadMyReviews()}
+                  className="px-3.5 py-2 border border-brand-slate/25 bg-white hover:bg-brand-light rounded-lg text-xs font-semibold text-brand-dark inline-flex items-center gap-1.5"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${loadingQa ? 'animate-spin' : ''}`} />
+                  Làm mới
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="bg-white border border-brand-slate/15 rounded-xl p-4 shadow-sm">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-brand-slate">
+                    Tổng câu hỏi &amp; đánh giá
+                  </span>
+                  <p className="text-xl font-extrabold text-brand-dark mt-1">{myReviewSummary.total}</p>
+                  <p className="text-[11px] text-brand-slate mt-0.5">
+                    {myReviewSummary.reviews_count} đánh giá sao · {myReviewSummary.qa_count} hỏi đáp
+                  </p>
+                </div>
+                <div className="bg-teal-50/70 border border-teal-200 rounded-xl p-4 shadow-sm">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-teal-800">
+                    Đã nhận phản hồi từ cửa hàng
+                  </span>
+                  <p className="text-xl font-extrabold text-teal-900 mt-1">{myReviewSummary.replied_count}</p>
+                  <p className="text-[11px] text-teal-700 mt-0.5">
+                    Tin nhắn trả lời từ Admin / Manager
+                  </p>
+                </div>
+                <div className="bg-white border border-brand-slate/15 rounded-xl p-4 shadow-sm">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700">
+                    Đang chờ phản hồi
+                  </span>
+                  <p className="text-xl font-extrabold text-brand-dark mt-1">{myReviewSummary.pending_count}</p>
+                  <p className="text-[11px] text-brand-slate mt-0.5">
+                    Chi nhánh sẽ giải đáp trong thời gian sớm nhất
+                  </p>
+                </div>
+              </div>
+
+              {/* Filter Pills */}
+              <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                {[
+                  { id: 'ALL' as const, label: `Tất cả (${myReviewSummary.total})` },
+                  { id: 'REPLIED' as const, label: `Đã có phản hồi (${myReviewSummary.replied_count})` },
+                  { id: 'PENDING' as const, label: `Chờ phản hồi (${myReviewSummary.pending_count})` },
+                  { id: 'QA' as const, label: `Hỏi đáp (${myReviewSummary.qa_count})` },
+                  { id: 'REVIEW' as const, label: `Đánh giá sao (${myReviewSummary.reviews_count})` },
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setQaFilter(opt.id)}
+                    className={`px-3 py-1.5 rounded-lg border text-[11px] font-semibold transition ${
+                      qaFilter === opt.id
+                        ? 'bg-brand-dark text-white border-brand-dark'
+                        : 'bg-white text-brand-slate border-brand-slate/20 hover:border-brand-accent hover:text-brand-dark'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Messages List */}
+              {visibleMine.length === 0 ? (
+                <div className="bg-white border border-brand-slate/15 rounded-2xl p-10 text-center space-y-3 shadow-sm">
+                  <MessageSquare className="w-8 h-8 text-brand-slate/50 mx-auto" />
+                  <h3 className="text-sm font-bold text-brand-dark">
+                    {myReviewSummary.total === 0
+                      ? 'Bạn chưa gửi câu hỏi đáp hay đánh giá nào'
+                      : 'Không có mục nào khớp với bộ lọc hiện tại'}
+                  </h3>
+                  <p className="text-xs text-brand-slate max-w-md mx-auto">
+                    Khi bạn đặt câu hỏi tư vấn hoặc gửi đánh giá sao trên bất kỳ sản phẩm nào, tin nhắn phản hồi từ Quản lý chi nhánh hoặc Admin sẽ tự động hiển thị tại đây.
+                  </p>
+                  {myReviewSummary.total === 0 && (
+                    <a
+                      href="/"
+                      className="inline-block px-5 py-2.5 bg-brand-accent hover:bg-brand-accentHover text-brand-dark text-xs font-bold rounded-lg transition"
+                    >
+                      Khám phá sản phẩm
+                    </a>
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-3.5">
+                  {visibleMine.map((item) => {
+                    const isStar = item.rating !== null && item.rating !== undefined;
+                    const hasReply = Boolean(item.reply_content && item.reply_content.trim());
+
+                    return (
+                      <div
+                        key={item.id}
+                        className="bg-white border border-brand-slate/15 rounded-2xl p-5 shadow-sm space-y-3 text-xs"
+                      >
+                        {/* Product + Store Header */}
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-brand-slate/10 pb-3">
+                          <div className="flex items-center gap-3 min-w-0">
+                            {item.product_thumbnail && (
+                              <ProductImage
+                                src={item.product_thumbnail}
+                                alt={item.product_title || 'Sản phẩm'}
+                                className="w-12 h-12 rounded-lg object-contain bg-brand-light border border-brand-slate/15 p-1 shrink-0"
+                              />
+                            )}
+                            <div className="min-w-0">
+                              <p className="font-bold text-brand-dark truncate">
+                                {item.product_title || 'Sản phẩm UteTechStore'}
+                              </p>
+                              <div className="flex flex-wrap items-center gap-2 mt-1">
+                                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded bg-brand-light text-brand-dark border border-brand-slate/15">
+                                  <StoreIcon className="w-3 h-3 text-brand-accent" />
+                                  {item.store_name || 'Toàn hệ thống'}
+                                  {item.store_code ? ` (${item.store_code})` : ''}
+                                </span>
+                                {isStar ? (
+                                  <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                    <ShieldCheck className="w-3 h-3" />
+                                    Đánh giá sao
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200">
+                                    <MessageSquare className="w-3 h-3" />
+                                    Hỏi đáp
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span
+                              className={`text-[10px] font-bold px-2 py-1 rounded ${
+                                hasReply
+                                  ? 'bg-teal-50 text-teal-800 border border-teal-200'
+                                  : 'bg-amber-50 text-amber-800 border border-amber-200'
+                              }`}
+                            >
+                              {hasReply ? 'Đã có phản hồi' : 'Chờ phản hồi'}
+                            </span>
+                            {item.product_slug && (
+                              <a
+                                href={`/?product=${encodeURIComponent(item.product_slug)}`}
+                                className="px-2.5 py-1 rounded-lg border border-brand-slate/25 hover:border-brand-accent text-[11px] font-semibold text-brand-dark transition"
+                              >
+                                Xem sản phẩm →
+                              </a>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* User's own stars + question/comment */}
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[11px] font-semibold text-brand-slate">
+                              Nội dung bạn đã gửi:
+                            </span>
+                            <span className="text-[11px] text-brand-slate">{item.created_at}</span>
+                          </div>
+
+                          {isStar && (
+                            <div className="flex items-center gap-0.5">
+                              {[1, 2, 3, 4, 5].map((n) => (
+                                <Star
+                                  key={n}
+                                  className={`w-4 h-4 ${
+                                    n <= (item.rating || 0)
+                                      ? 'fill-amber-400 text-amber-400'
+                                      : 'text-gray-200 fill-gray-200'
+                                  }`}
+                                />
+                              ))}
+                              <span className="ml-1 text-[11px] font-bold text-amber-700">
+                                {item.rating}/5 sao
+                              </span>
+                            </div>
+                          )}
+
+                          {item.is_comment_deleted ? (
+                            <p className="text-[11px] italic text-brand-slate bg-brand-light border border-dashed border-brand-slate/25 rounded-lg px-3 py-2">
+                              Nội dung bình luận đã được quản trị viên gỡ bỏ (số sao đánh giá của bạn vẫn được giữ nguyên).
+                            </p>
+                          ) : (
+                            <p className="text-brand-dark leading-relaxed whitespace-pre-line bg-brand-light/60 border border-brand-slate/10 rounded-xl px-3.5 py-2.5">
+                              {item.comment}
+                            </p>
+                          )}
+                        </div>
+
+                        {/* Admin / Manager Reply Box */}
+                        {hasReply ? (
+                          <div className="ml-3 sm:ml-5 pl-3.5 border-l-2 border-brand-accent bg-teal-50/50 rounded-r-xl p-3.5 space-y-1.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-brand-dark text-brand-accent">
+                                  {item.replied_by_role === 'ADMIN'
+                                    ? 'Phản hồi từ Admin'
+                                    : 'Phản hồi từ Quản lý chi nhánh'}
+                                </span>
+                                {item.replied_by_name && (
+                                  <span className="font-bold text-brand-dark">{item.replied_by_name}</span>
+                                )}
+                              </div>
+                              {item.replied_at && (
+                                <span className="text-[10px] text-brand-slate">{item.replied_at}</span>
+                              )}
+                            </div>
+                            <p className="text-xs text-brand-dark leading-relaxed whitespace-pre-line">
+                              {item.reply_content}
+                            </p>
+                          </div>
+                        ) : (
+                          <div className="ml-3 sm:ml-5 px-3 py-2 rounded-lg bg-amber-50/60 border border-amber-200/70 text-[11px] text-amber-800">
+                            Đang chờ Quản lý chi nhánh hoặc Admin phản hồi câu hỏi của bạn...
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })()}
+
+        {/* TAB 3: PROFILE INFO */}
         {activeTab === 'info' && (
           <div className="bg-white border border-brand-slate/15 rounded-2xl p-6 max-w-xl space-y-5 shadow-sm">
             <div>
@@ -628,6 +1059,27 @@ export default function UserProfilePage() {
               <p className="text-xs text-brand-slate mt-0.5">
                 Thông tin này sẽ tự động điền vào biểu mẫu khi bạn đặt hàng.
               </p>
+            </div>
+
+            {/* Avatar Section */}
+            <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-xl bg-brand-light border border-brand-slate/15">
+              <div className="flex items-center gap-3.5">
+                <UserAvatar name={profile.full_name} avatarUrl={profile.avatar_url} size="lg" />
+                <div className="text-xs">
+                  <p className="font-bold text-brand-dark">Ảnh đại diện tài khoản</p>
+                  <p className="text-[11px] text-brand-slate mt-0.5">
+                    Hỗ trợ JPG, PNG, WEBP, GIF (tối đa 5MB).
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAvatarModal(true)}
+                className="px-3.5 py-2 rounded-lg bg-brand-dark hover:bg-brand-navy text-white text-xs font-bold inline-flex items-center gap-1.5 transition"
+              >
+                <Camera className="w-3.5 h-3.5 text-brand-accent" />
+                {profile.avatar_url ? 'Đổi ảnh đại diện' : 'Thêm ảnh đại diện'}
+              </button>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-xl bg-brand-light border border-brand-slate/15 text-xs">
@@ -677,6 +1129,9 @@ export default function UserProfilePage() {
                 {phone.length > 0 && !validateVietnamesePhone(phone).valid && (
                   <p className="text-[11px] text-rose-600 mt-1">{validateVietnamesePhone(phone).error}</p>
                 )}
+                <p className="text-[11px] text-brand-slate mt-1">
+                  Mỗi số điện thoại chỉ được gắn với 1 tài khoản duy nhất trong hệ thống.
+                </p>
               </div>
               <button
                 type="submit"
@@ -739,131 +1194,6 @@ export default function UserProfilePage() {
             </form>
           </div>
         )}
-      </div>
-
-      {/* Product Review & Satisfaction Modal */}
-      {reviewTarget && (
-        <div
-          className="fixed inset-0 z-50 bg-brand-dark/60 backdrop-blur-sm flex items-center justify-center p-4"
-          onMouseDown={() => setReviewTarget(null)}
-        >
-          <div
-            className="bg-white rounded-2xl border border-brand-slate/20 w-full max-w-md overflow-hidden shadow-2xl"
-            onMouseDown={(e) => e.stopPropagation()}
-          >
-            <div className="px-6 py-4 bg-brand-dark text-white">
-              <p className="text-[10px] uppercase tracking-wider text-brand-accent font-bold">Đơn {reviewTarget.orderCode}</p>
-              <h3 className="text-sm font-bold mt-0.5">Đánh Giá Mức Độ Hài Lòng</h3>
-            </div>
-            <form onSubmit={handleSubmitReview} className="p-6 space-y-4 text-xs">
-              <div className="p-3 rounded-lg bg-brand-light border border-brand-slate/15 font-semibold text-brand-dark">
-                {reviewTarget.productTitle}
-              </div>
-
-              <div>
-                <label className="block font-semibold text-brand-slate mb-2">Mức độ hài lòng của bạn:</label>
-                <div className="flex items-center gap-2">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <button
-                      key={star}
-                      type="button"
-                      onClick={() => setReviewRating(star)}
-                      className={`w-10 h-10 rounded-lg border text-lg font-bold transition ${
-                        star <= reviewRating
-                          ? 'bg-amber-400 border-amber-500 text-white shadow-sm'
-                          : 'bg-brand-light border-brand-slate/20 text-brand-slate hover:border-amber-400'
-                      }`}
-                    >
-                      ★
-                    </button>
-                  ))}
-                  <span className="ml-2 font-bold text-brand-dark">
-                    {['', 'Rất không hài lòng', 'Không hài lòng', 'Bình thường', 'Hài lòng', 'Rất hài lòng'][reviewRating]}
-                  </span>
-                </div>
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="font-semibold text-brand-slate">Bình luận chi tiết (tối thiểu 50 ký tự)</label>
-                  <span
-                    className={`text-[11px] font-bold ${
-                      reviewComment.trim().length >= 50 ? 'text-emerald-700' : 'text-rose-600'
-                    }`}
-                  >
-                    {reviewComment.trim().length}/50 ký tự
-                  </span>
-                </div>
-                <textarea
-                  required
-                  minLength={50}
-                  rows={4}
-                  value={reviewComment}
-                  onChange={(e) => setReviewComment(e.target.value)}
-                  placeholder="Chia sẻ chi tiết trải nghiệm thực tế về sản phẩm, hiệu năng, đóng gói, tốc độ giao hàng (ít nhất 50 ký tự)..."
-                  className="w-full px-3 py-2 bg-brand-light border border-brand-slate/25 rounded-lg text-brand-dark focus:bg-white focus:outline-none focus:border-brand-accent"
-                />
-              </div>
-
-              <div>
-                <label className="block font-semibold text-brand-slate mb-1">
-                  Đính kèm hình ảnh / video thực tế (tối đa 5 tệp)
-                </label>
-                <input
-                  type="file"
-                  accept="image/*,video/*"
-                  multiple
-                  disabled={uploadingMedia || reviewMediaUrls.length >= 5}
-                  onChange={handleUploadReviewFile}
-                  className="block w-full text-[11px] text-brand-slate file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-brand-dark file:text-white file:font-semibold"
-                />
-                {uploadingMedia && <p className="text-[11px] text-teal-700 mt-1">Đang tải ảnh/video lên...</p>}
-                {reviewMediaUrls.length > 0 && (
-                  <div className="flex flex-wrap gap-2 mt-2">
-                    {reviewMediaUrls.map((u, idx) => {
-                      const full = u.startsWith('http') ? u : `${API_ORIGIN}${u}`;
-                      const isVid = /\.(mp4|webm|mov|ogg)$/i.test(u);
-                      return (
-                        <div key={idx} className="relative">
-                          {isVid ? (
-                            <video src={full} className="w-20 h-16 rounded border object-cover bg-black" />
-                          ) : (
-                            <img src={full} alt="" className="w-16 h-16 rounded border object-cover" />
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => setReviewMediaUrls((prev) => prev.filter((_, i) => i !== idx))}
-                            className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-600 text-white text-[10px] font-bold"
-                          >
-                            ×
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setReviewTarget(null)}
-                  className="px-4 py-2 border border-brand-slate/30 rounded-lg hover:bg-brand-light"
-                >
-                  Đóng
-                </button>
-                <button
-                  type="submit"
-                  disabled={busy}
-                  className="px-5 py-2 bg-brand-accent hover:bg-brand-accentHover text-brand-dark font-bold rounded-lg disabled:opacity-50"
-                >
-                  {busy ? 'Đang gửi...' : 'Gửi Đánh Giá'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
 
         {/* TAB: ADDRESS BOOK */}
         {activeTab === 'addresses' && (
@@ -1018,7 +1348,7 @@ export default function UserProfilePage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   {wishlistProducts.map((p) => (
                     <div key={p.id} className="p-3 rounded-xl border border-brand-slate/15 flex gap-3 items-center">
-                      <img src={p.thumbnail} alt={p.title} className="w-16 h-16 object-contain bg-brand-light rounded p-1" />
+                      <ProductImage src={p.thumbnail} alt={p.title} className="w-16 h-16 object-contain bg-brand-light rounded p-1 shrink-0" />
                       <div className="min-w-0 flex-1 text-xs">
                         <a href={`/?product=${p.slug}`} className="font-bold text-brand-dark hover:text-teal-700 line-clamp-2">
                           {p.title}
@@ -1054,7 +1384,7 @@ export default function UserProfilePage() {
                       href={`/?product=${p.slug}`}
                       className="p-3 rounded-xl border border-brand-slate/15 hover:border-brand-accent bg-brand-light/40 text-xs transition"
                     >
-                      <img src={p.thumbnail} alt={p.title} className="w-full h-24 object-contain mb-2" />
+                      <ProductImage src={p.thumbnail} alt={p.title} className="w-full h-24 object-contain mb-2" />
                       <div className="font-semibold text-brand-dark line-clamp-2">{p.title}</div>
                       <div className="font-bold text-teal-700 mt-1">{formatCurrency(p.price)}</div>
                     </a>
@@ -1064,6 +1394,143 @@ export default function UserProfilePage() {
             </div>
           </div>
         )}
+      </div>
+
+      <AvatarUploadModal
+        isOpen={showAvatarModal}
+        onClose={() => setShowAvatarModal(false)}
+        currentAvatarUrl={profile.avatar_url}
+        fullName={profile.full_name}
+        role={profile.role}
+        onUpdated={(nextUrl) => {
+          setProfile((prev) => (prev ? { ...prev, avatar_url: nextUrl } : prev));
+          notify(nextUrl ? 'Đã cập nhật ảnh đại diện thành công!' : 'Đã gỡ ảnh đại diện.');
+        }}
+      />
+
+      {/* Product Review & Satisfaction Modal */}
+      {reviewTarget && (
+        <div
+          className="fixed inset-0 z-50 bg-brand-dark/60 backdrop-blur-sm flex items-center justify-center p-4"
+          onMouseDown={() => setReviewTarget(null)}
+        >
+          <div
+            className="bg-white rounded-2xl border border-brand-slate/20 w-full max-w-md overflow-hidden shadow-2xl"
+            onMouseDown={(e) => e.stopPropagation()}
+          >
+            <div className="px-6 py-4 bg-brand-dark text-white">
+              <p className="text-[10px] uppercase tracking-wider text-brand-accent font-bold">Đơn {reviewTarget.orderCode}</p>
+              <h3 className="text-sm font-bold mt-0.5">Đánh Giá Mức Độ Hài Lòng</h3>
+            </div>
+            <form onSubmit={handleSubmitReview} className="p-6 space-y-4 text-xs">
+              <div className="p-3 rounded-lg bg-brand-light border border-brand-slate/15 font-semibold text-brand-dark">
+                {reviewTarget.productTitle}
+              </div>
+
+              <div>
+                <label className="block font-semibold text-brand-slate mb-2">Mức độ hài lòng của bạn:</label>
+                <div className="flex items-center gap-2">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => setReviewRating(star)}
+                      className={`w-10 h-10 rounded-lg border text-lg font-bold transition ${
+                        star <= reviewRating
+                          ? 'bg-amber-400 border-amber-500 text-white shadow-sm'
+                          : 'bg-brand-light border-brand-slate/20 text-brand-slate hover:border-amber-400'
+                      }`}
+                    >
+                      ★
+                    </button>
+                  ))}
+                  <span className="ml-2 font-bold text-brand-dark">
+                    {['', 'Rất không hài lòng', 'Không hài lòng', 'Bình thường', 'Hài lòng', 'Rất hài lòng'][reviewRating]}
+                  </span>
+                </div>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="font-semibold text-brand-slate">Bình luận chi tiết (tối thiểu 50 ký tự)</label>
+                  <span
+                    className={`text-[11px] font-bold ${
+                      reviewComment.trim().length >= 50 ? 'text-emerald-700' : 'text-rose-600'
+                    }`}
+                  >
+                    {reviewComment.trim().length}/50 ký tự
+                  </span>
+                </div>
+                <textarea
+                  required
+                  minLength={50}
+                  rows={4}
+                  value={reviewComment}
+                  onChange={(e) => setReviewComment(e.target.value)}
+                  placeholder="Chia sẻ chi tiết trải nghiệm thực tế về sản phẩm, hiệu năng, đóng gói, tốc độ giao hàng (ít nhất 50 ký tự)..."
+                  className="w-full px-3 py-2 bg-brand-light border border-brand-slate/25 rounded-lg text-brand-dark focus:bg-white focus:outline-none focus:border-brand-accent"
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold text-brand-slate mb-1">
+                  Đính kèm hình ảnh / video thực tế (tối đa 5 tệp)
+                </label>
+                <input
+                  type="file"
+                  accept="image/*,video/*"
+                  multiple
+                  disabled={uploadingMedia || reviewMediaUrls.length >= 5}
+                  onChange={handleUploadReviewFile}
+                  className="block w-full text-[11px] text-brand-slate file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-brand-dark file:text-white file:font-semibold"
+                />
+                {uploadingMedia && <p className="text-[11px] text-teal-700 mt-1">Đang tải ảnh/video lên...</p>}
+                {reviewMediaUrls.length > 0 && (
+                  <div className="flex flex-wrap gap-2 mt-2">
+                    {reviewMediaUrls.map((u, idx) => {
+                      const full = u.startsWith('http') ? u : `${API_ORIGIN}${u}`;
+                      const isVid = /\.(mp4|webm|mov|ogg)$/i.test(u);
+                      return (
+                        <div key={idx} className="relative">
+                          {isVid ? (
+                            <video src={full} className="w-20 h-16 rounded border object-cover bg-black" />
+                          ) : (
+                            <img src={full} alt="" className="w-16 h-16 rounded border object-cover" />
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setReviewMediaUrls((prev) => prev.filter((_, i) => i !== idx))}
+                            className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-600 text-white text-[10px] font-bold"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setReviewTarget(null)}
+                  className="px-4 py-2 border border-brand-slate/30 rounded-lg hover:bg-brand-light"
+                >
+                  Đóng
+                </button>
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="px-5 py-2 bg-brand-accent hover:bg-brand-accentHover text-brand-dark font-bold rounded-lg disabled:opacity-50"
+                >
+                  {busy ? 'Đang gửi...' : 'Gửi Đánh Giá'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Return/Refund Request Modal */}
       {returnTarget && (

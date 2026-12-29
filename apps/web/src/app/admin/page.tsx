@@ -2,6 +2,24 @@
 
 import React, { useState, useEffect } from 'react';
 import {
+  BarChart3,
+  Camera,
+  ClipboardCheck,
+  EyeOff,
+  History,
+  LayoutDashboard,
+  Menu,
+  MessageSquare,
+  Package,
+  PanelLeftClose,
+  PanelLeftOpen,
+  ShoppingBag,
+  Sliders,
+  Store,
+  Truck,
+  Users,
+} from 'lucide-react';
+import {
   fetchAdminDashboard,
   fetchAdminWarehouse,
   createAdminProduct,
@@ -26,6 +44,11 @@ import { OpsManagementPanel } from '../../components/OpsManagementPanel';
 import { opsAssignShipper, opsFetchShippers } from '../../services/api';
 import { formatCurrency } from '../../components/ProductCard';
 import { ForgotPasswordModal } from '../../components/ForgotPasswordModal';
+import { AdminRevenueDashboard } from '../../components/AdminRevenueDashboard';
+import { ReviewManagementPanel } from '../../components/ReviewManagementPanel';
+import { ShipperApplicationsPanel } from '../../components/ShipperApplicationsPanel';
+import { AvatarUploadModal, UserAvatar } from '../../components/UserAvatar';
+import { usePortalUrls } from '../../services/portalUrls';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
 
@@ -95,8 +118,16 @@ interface AdminOrder {
 }
 
 export default function AdminWarehousePage() {
+  const portalUrls = usePortalUrls();
   const [token, setToken] = useState<string>('');
   const [currentAdminId, setCurrentAdminId] = useState<string>('');
+  const [adminProfile, setAdminProfile] = useState<{ full_name: string; role: string; avatar_url?: string | null }>({
+    full_name: 'Admin',
+    role: 'ADMIN',
+    avatar_url: null,
+  });
+  const [showAvatarModal, setShowAvatarModal] = useState<boolean>(false);
+  const [sidebarMode, setSidebarMode] = useState<'expanded' | 'collapsed' | 'hidden'>('expanded');
   const [forbiddenRole, setForbiddenRole] = useState<string>('');
   const [username, setUsername] = useState<string>('admin@utetechstore.com');
   const [password, setPassword] = useState<string>('');
@@ -104,9 +135,11 @@ export default function AdminWarehousePage() {
   const [loginSuccess, setLoginSuccess] = useState<string>('');
   const [showForgotModal, setShowForgotModal] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<
-    'overview' | 'warehouse' | 'orders' | 'stores' | 'imports' | 'restocks' | 'users' | 'ops'
-  >('overview');
-  const [shippers, setShippers] = useState<{ id: string; full_name: string; email: string }[]>([]);
+    'revenue' | 'overview' | 'warehouse' | 'orders' | 'stores' | 'imports' | 'restocks' | 'users' | 'reviews' | 'ops' | 'shipper_apps'
+  >('revenue');
+  const [reviewCounts, setReviewCounts] = useState<{ total: number; unreplied: number }>({ total: 0, unreplied: 0 });
+  const [shipperAppCounts, setShipperAppCounts] = useState<{ total: number; pending: number }>({ total: 0, pending: 0 });
+  const [shippers, setShippers] = useState<{ id: string; full_name: string; email: string; store_id?: string | null; store_code?: string | null; store_name?: string | null }[]>([]);
   const [stores, setStores] = useState<any[]>([]);
   const [showCreateStoreModal, setShowCreateStoreModal] = useState<boolean>(false);
   const [newStore, setNewStore] = useState({
@@ -202,7 +235,21 @@ export default function AdminWarehousePage() {
     setTimeout(() => setToast(''), 3000);
   };
 
+  const updateSidebarMode = (nextMode: 'expanded' | 'collapsed' | 'hidden') => {
+    setSidebarMode(nextMode);
+    try {
+      window.localStorage.setItem('utetech_admin_sidebar_mode', nextMode);
+    } catch {}
+  };
+
   useEffect(() => {
+    try {
+      const savedMode = window.localStorage.getItem('utetech_admin_sidebar_mode');
+      if (savedMode === 'expanded' || savedMode === 'collapsed' || savedMode === 'hidden') {
+        setSidebarMode(savedMode);
+      }
+    } catch {}
+
     let active = true;
     const stored = getStoredAuth();
     if (!stored) return;
@@ -211,6 +258,11 @@ export default function AdminWarehousePage() {
       if (verified.role === 'ADMIN' || verified.role === 'SUPERADMIN') {
         setToken(verified.access_token);
         setCurrentAdminId(verified.user_id || '');
+        setAdminProfile({
+          full_name: verified.full_name || 'Admin',
+          role: verified.role || 'ADMIN',
+          avatar_url: verified.avatar_url ?? null,
+        });
         setForbiddenRole('');
       } else {
         setForbiddenRole(verified.role || 'USER');
@@ -279,6 +331,39 @@ export default function AdminWarehousePage() {
     if (token) loadAll(token, searchQuery, sortBy, whPage);
   }, [token, sortBy, whPage]);
 
+  useEffect(() => {
+    if (!token) return;
+    fetch(`${API_BASE}/reviews/manage?page_size=1`, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: 'no-store',
+    })
+      .then((r) => r.json())
+      .then((json) => {
+        if (json?.success && json.data?.summary) {
+          setReviewCounts({
+            total: json.data.summary.total || 0,
+            unreplied: json.data.summary.unreplied_count || 0,
+          });
+        }
+      })
+      .catch(() => {});
+
+    fetch(`${API_BASE}/shipper/applications`, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: 'no-store',
+    })
+      .then((r) => r.json())
+      .then((json) => {
+        if (json?.success && json.data?.summary) {
+          setShipperAppCounts({
+            total: json.data.summary.total || 0,
+            pending: json.data.summary.pending || 0,
+          });
+        }
+      })
+      .catch(() => {});
+  }, [token]);
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginError('');
@@ -298,6 +383,11 @@ export default function AdminWarehousePage() {
       localStorage.setItem('utetech_auth', JSON.stringify(data));
       setToken(data.access_token);
       setCurrentAdminId(data.user_id || '');
+      setAdminProfile({
+        full_name: data.full_name || 'Admin',
+        role: data.role || 'ADMIN',
+        avatar_url: data.avatar_url ?? null,
+      });
       setForbiddenRole('');
     } catch (err: any) {
       setLoginError(err.message || 'Sai thông tin đăng nhập');
@@ -465,7 +555,7 @@ export default function AdminWarehousePage() {
           phone: newUser.phone.trim() || null,
           password: newUser.password,
           role: newUser.role,
-          store_id: newUser.role === 'MANAGER' && newUser.store_id ? newUser.store_id : null,
+          store_id: (newUser.role === 'MANAGER' || newUser.role === 'SHIPPER') && newUser.store_id ? newUser.store_id : null,
         }),
       });
       const raw = await res.json();
@@ -491,8 +581,8 @@ export default function AdminWarehousePage() {
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({
           role: nextRole,
-          store_id: nextRole === 'MANAGER' ? (nextStoreId || null) : null,
-          clear_store: nextRole === 'MANAGER' && !nextStoreId,
+          store_id: nextRole === 'MANAGER' || nextRole === 'SHIPPER' ? (nextStoreId || null) : null,
+          clear_store: (nextRole === 'MANAGER' || nextRole === 'SHIPPER') && !nextStoreId,
         }),
       });
       const raw = await res.json();
@@ -816,7 +906,7 @@ export default function AdminWarehousePage() {
           </p>
           <div className="flex flex-col sm:flex-row gap-2 pt-2">
             <a
-              href={forbiddenRole === 'MANAGER' ? '/manager' : '/'}
+              href={forbiddenRole === 'MANAGER' ? portalUrls.manager : portalUrls.shop}
               className="flex-1 py-2.5 bg-brand-accent hover:bg-brand-accentHover text-brand-dark text-xs font-bold rounded-lg"
             >
               {forbiddenRole === 'MANAGER' ? 'Về Cổng Manager' : 'Về Trang Cửa Hàng'}
@@ -842,7 +932,7 @@ export default function AdminWarehousePage() {
               <span className="text-[10px] font-bold tracking-widest uppercase px-2 py-0.5 bg-brand-navy text-brand-accent rounded">
                 UTETECHSTORE ADMIN
               </span>
-              <a href="/" className="text-xs text-brand-light/80 hover:text-brand-accent underline">
+              <a href={portalUrls.shop} className="text-xs text-brand-light/80 hover:text-brand-accent underline">
                 Về cửa hàng
               </a>
             </div>
@@ -939,9 +1029,44 @@ export default function AdminWarehousePage() {
 
       {/* Top Bar */}
       <header className="bg-brand-dark text-white border-b border-brand-navy sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-4">
+        <div className="max-w-[1440px] mx-auto px-4 lg:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <a href="/" className="w-8 h-8 rounded-lg bg-brand-accent text-brand-dark font-black text-xs flex items-center justify-center">
+            <button
+              type="button"
+              onClick={() =>
+                updateSidebarMode(
+                  sidebarMode === 'hidden'
+                    ? 'expanded'
+                    : sidebarMode === 'expanded'
+                    ? 'collapsed'
+                    : 'hidden'
+                )
+              }
+              className="p-2 rounded-lg border border-brand-slate/40 bg-brand-navy/60 hover:bg-brand-navy text-brand-light hover:text-brand-accent transition"
+              title={
+                sidebarMode === 'expanded'
+                  ? 'Thu gọn thanh danh mục'
+                  : sidebarMode === 'collapsed'
+                  ? 'Ẩn hoàn toàn thanh danh mục'
+                  : 'Hiện thanh danh mục quản trị'
+              }
+              aria-label="Đổi chế độ thanh danh mục"
+            >
+              {sidebarMode === 'hidden' ? (
+                <Menu className="w-4 h-4 text-brand-accent" />
+              ) : sidebarMode === 'collapsed' ? (
+                <PanelLeftOpen className="w-4 h-4 text-brand-accent" />
+              ) : (
+                <PanelLeftClose className="w-4 h-4" />
+              )}
+            </button>
+            <a
+              href={portalUrls.shop}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-8 h-8 rounded-lg bg-brand-accent text-brand-dark font-black text-xs flex items-center justify-center shrink-0"
+              title="Mở Cửa Hàng Khách Hàng ở tab mới"
+            >
               UTE
             </a>
             <div>
@@ -949,20 +1074,42 @@ export default function AdminWarehousePage() {
                 UteTechStore — Trung Tâm Quản Trị Chuỗi &amp; Kho Tổng
               </h1>
               <p className="text-[11px] text-brand-light/75">
-                Điều phối kho tổng, chuỗi chi nhánh, lịch sử biến động giá và phân quyền 4 cấp
+                Thống kê doanh thu, điều phối kho tổng, chuỗi chi nhánh và phân quyền 4 cấp
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            <a
-              href="/analytics"
-              className="px-3 py-1.5 text-xs font-bold bg-brand-accent text-brand-dark rounded-lg hover:bg-brand-accentHover transition"
+            {sidebarMode === 'hidden' && (
+              <button
+                type="button"
+                onClick={() => updateSidebarMode('expanded')}
+                className="px-3 py-1.5 text-xs font-bold bg-brand-accent text-brand-dark rounded-lg hover:bg-brand-accentHover transition inline-flex items-center gap-1.5"
+              >
+                <Menu className="w-3.5 h-3.5" />
+                Hiện Menu
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowAvatarModal(true)}
+              className="inline-flex items-center gap-2 px-2 py-1 rounded-lg border border-brand-slate/40 bg-brand-navy/60 hover:bg-brand-navy transition"
+              title="Bấm để thêm / đổi ảnh đại diện Admin"
             >
-              Biểu Đồ Doanh Thu
-            </a>
+              <span className="relative">
+                <UserAvatar name={adminProfile.full_name} avatarUrl={adminProfile.avatar_url} size="sm" />
+                <span className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-brand-accent text-brand-dark flex items-center justify-center">
+                  <Camera className="w-2 h-2" />
+                </span>
+              </span>
+              <span className="hidden sm:inline text-xs font-semibold text-white max-w-[110px] truncate">
+                {adminProfile.full_name}
+              </span>
+            </button>
             <a
-              href="/"
+              href={portalUrls.shop}
+              target="_blank"
+              rel="noopener noreferrer"
               className="px-3 py-1.5 text-xs font-medium border border-brand-slate/50 text-brand-light rounded-lg hover:bg-brand-navy transition"
             >
               Xem Cửa Hàng
@@ -975,40 +1122,259 @@ export default function AdminWarehousePage() {
             </button>
           </div>
         </div>
-
-        {/* Navigation Tabs */}
-        <div className="bg-white text-brand-dark border-t border-brand-slate/15">
-          <div className="max-w-7xl mx-auto px-4 flex gap-6 text-xs font-semibold overflow-x-auto no-scrollbar">
-            {[
-              { id: 'overview', label: '01. Tổng Quan & Cảnh Báo Kho' },
-              { id: 'warehouse', label: `02. Kho Hàng & Nguồn Hàng (${whTotal || warehouse.length})` },
-              { id: 'orders', label: `03. Đơn Hàng Khách Đặt (${orders.length})` },
-              { id: 'stores', label: `04. Chuỗi Cửa Hàng (${stores.length})` },
-              { id: 'imports', label: `05. Lịch Sử Nhập Kho (${imports.length})` },
-              { id: 'restocks', label: `06. Duyệt Nhập Hàng (${restocks.filter((r) => r.status === 'PENDING').length})` },
-              { id: 'users', label: `07. Quản Lý User & Manager (${users.length})` },
-              { id: 'ops', label: '08. Danh Mục · KM · Vận Chuyển' },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id as any)}
-                className={`py-3 border-b-2 transition whitespace-nowrap ${
-                  activeTab === tab.id
-                    ? 'border-brand-accent text-brand-dark font-bold'
-                    : 'border-transparent text-brand-slate hover:text-brand-dark'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-        </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 py-8">
-        {loading && !dashboard ? (
-          <div className="text-center py-12 text-xs text-gray-500">Đang tải dữ liệu kho hàng...</div>
-        ) : null}
+      <div className="max-w-[1440px] mx-auto px-4 lg:px-6 py-6 flex flex-col lg:flex-row gap-6 items-start">
+        {/* Left Vertical Sidebar Navigation (Expanded / Collapsed Icon Rail / Hidden) */}
+        {sidebarMode !== 'hidden' && (
+          <aside
+            className={`shrink-0 bg-white border border-brand-slate/15 rounded-2xl shadow-sm lg:sticky lg:top-20 transition-all duration-200 ${
+              sidebarMode === 'collapsed'
+                ? 'w-full lg:w-[76px] p-2'
+                : 'w-full lg:w-64 xl:w-72 p-3'
+            }`}
+          >
+            <div
+              className={`pb-2.5 mb-2 border-b border-brand-slate/10 flex items-center ${
+                sidebarMode === 'collapsed' ? 'justify-center gap-1 pt-1' : 'justify-between px-2 pt-1'
+              }`}
+            >
+              {sidebarMode === 'expanded' && (
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-brand-slate truncate">
+                    Danh Mục Quản Trị
+                  </span>
+                  <span className="text-[10px] font-semibold text-teal-700 bg-teal-50 border border-teal-200/70 px-1.5 py-0.5 rounded shrink-0">
+                    11 mục
+                  </span>
+                </div>
+              )}
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => updateSidebarMode(sidebarMode === 'expanded' ? 'collapsed' : 'expanded')}
+                  className="p-1.5 rounded-lg text-brand-slate hover:text-brand-dark hover:bg-brand-light transition"
+                  title={sidebarMode === 'expanded' ? 'Thu gọn chỉ hiện icon' : 'Mở rộng thanh danh mục'}
+                  aria-label={sidebarMode === 'expanded' ? 'Thu gọn menu' : 'Mở rộng menu'}
+                >
+                  {sidebarMode === 'expanded' ? (
+                    <PanelLeftClose className="w-3.5 h-3.5" />
+                  ) : (
+                    <PanelLeftOpen className="w-3.5 h-3.5" />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => updateSidebarMode('hidden')}
+                  className="p-1.5 rounded-lg text-brand-slate hover:text-rose-700 hover:bg-rose-50 transition"
+                  title="Ẩn hoàn toàn thanh danh mục"
+                  aria-label="Ẩn thanh danh mục"
+                >
+                  <EyeOff className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+
+            <nav
+              className={
+                sidebarMode === 'collapsed'
+                  ? 'flex flex-row lg:flex-col gap-1 overflow-x-auto lg:overflow-visible no-scrollbar justify-start lg:items-center'
+                  : 'flex flex-col gap-1'
+              }
+              aria-label="Điều hướng quản trị"
+            >
+              {[
+                {
+                  id: 'revenue',
+                  index: '01',
+                  label: 'Doanh Thu & Biểu Đồ',
+                  subtitle: 'Cửa hàng · Bán chạy · Vùng miền',
+                  icon: BarChart3,
+                  badge: 'Live',
+                  badgeType: 'accent',
+                },
+                {
+                  id: 'overview',
+                  index: '02',
+                  label: 'Tổng Quan & Cảnh Báo',
+                  subtitle: 'KPI kho tổng & hàng sắp hết',
+                  icon: LayoutDashboard,
+                  badge: dashboard?.low_stock_items?.length ? String(dashboard.low_stock_items.length) : undefined,
+                  badgeType: 'warn',
+                },
+                {
+                  id: 'warehouse',
+                  index: '03',
+                  label: 'Kho Hàng & Nguồn Hàng',
+                  subtitle: 'Điều phối & gán sản phẩm cơ sở',
+                  icon: Package,
+                  badge: String(whTotal || warehouse.length),
+                  badgeType: 'neutral',
+                },
+                {
+                  id: 'orders',
+                  index: '04',
+                  label: 'Đơn Hàng Khách Đặt',
+                  subtitle: 'Theo dõi & duyệt đơn toàn chuỗi',
+                  icon: ShoppingBag,
+                  badge: String(orders.length),
+                  badgeType: 'neutral',
+                },
+                {
+                  id: 'stores',
+                  index: '05',
+                  label: 'Chuỗi Cửa Hàng',
+                  subtitle: 'Chi nhánh, vị trí & Manager',
+                  icon: Store,
+                  badge: String(stores.length),
+                  badgeType: 'neutral',
+                },
+                {
+                  id: 'imports',
+                  index: '06',
+                  label: 'Lịch Sử Nhập Kho',
+                  subtitle: 'Phiếu nhập & biến động giá vốn',
+                  icon: History,
+                  badge: String(imports.length),
+                  badgeType: 'neutral',
+                },
+                {
+                  id: 'restocks',
+                  index: '07',
+                  label: 'Duyệt Nhập Hàng',
+                  subtitle: 'Yêu cầu bổ sung từ chi nhánh',
+                  icon: ClipboardCheck,
+                  badge: String(restocks.filter((r) => r.status === 'PENDING').length),
+                  badgeType: restocks.filter((r) => r.status === 'PENDING').length > 0 ? 'warn' : 'neutral',
+                },
+                {
+                  id: 'users',
+                  index: '08',
+                  label: 'Quản Lý User & Manager',
+                  subtitle: 'Phân quyền & gán chi nhánh',
+                  icon: Users,
+                  badge: String(users.length),
+                  badgeType: 'neutral',
+                },
+                {
+                  id: 'reviews',
+                  index: '09',
+                  label: 'Đánh Giá & Hỏi Đáp',
+                  subtitle: 'Sao vàng & bình luận toàn chuỗi',
+                  icon: MessageSquare,
+                  badge: reviewCounts.unreplied > 0 ? `${reviewCounts.unreplied} mới` : String(reviewCounts.total),
+                  badgeType: reviewCounts.unreplied > 0 ? 'warn' : 'neutral',
+                },
+                {
+                  id: 'ops',
+                  index: '10',
+                  label: 'Danh Mục, KM & Vận Chuyển',
+                  subtitle: 'CRUD danh mục, mã giảm & đối tác',
+                  icon: Sliders,
+                  badge: 'CRUD',
+                  badgeType: 'neutral',
+                },
+                {
+                  id: 'shipper_apps',
+                  index: '11',
+                  label: 'Duyệt Hồ Sơ Shipper',
+                  subtitle: 'Ứng tuyển & phân công chi nhánh',
+                  icon: Truck,
+                  badge: shipperAppCounts.pending > 0 ? `${shipperAppCounts.pending} mới` : String(shipperAppCounts.total),
+                  badgeType: shipperAppCounts.pending > 0 ? 'warn' : 'neutral',
+                },
+              ].map((item) => {
+                const Icon = item.icon;
+                const isActive = activeTab === item.id;
+                const hasAlertDot = item.badgeType === 'warn' && item.badge && item.badge !== '0';
+
+                if (sidebarMode === 'collapsed') {
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setActiveTab(item.id as any)}
+                      title={`${item.index}. ${item.label}${item.badge ? ` (${item.badge})` : ''}`}
+                      aria-label={`${item.index}. ${item.label}`}
+                      className={`relative w-11 h-11 rounded-xl transition flex items-center justify-center shrink-0 ${
+                        isActive
+                          ? 'bg-brand-dark text-brand-accent shadow-sm'
+                          : 'text-brand-slate hover:bg-brand-light hover:text-brand-dark'
+                      }`}
+                    >
+                      <Icon className="w-4 h-4" />
+                      {hasAlertDot && (
+                        <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-500 ring-2 ring-white" />
+                      )}
+                    </button>
+                  );
+                }
+
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setActiveTab(item.id as any)}
+                    className={`w-full text-left px-3 py-2.5 rounded-xl transition flex items-center gap-3 group ${
+                      isActive
+                        ? 'bg-brand-dark text-white shadow-sm'
+                        : 'text-brand-dark hover:bg-brand-light'
+                    }`}
+                  >
+                    <div
+                      className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition ${
+                        isActive
+                          ? 'bg-brand-accent text-brand-dark'
+                          : 'bg-brand-light text-brand-slate group-hover:bg-white group-hover:text-brand-dark'
+                      }`}
+                    >
+                      <Icon className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className={`text-xs font-bold truncate ${isActive ? 'text-white' : 'text-brand-dark'}`}>
+                          {item.index}. {item.label}
+                        </span>
+                        {item.badge !== undefined && (
+                          <span
+                            className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full shrink-0 ${
+                              isActive
+                                ? 'bg-brand-accent/20 text-brand-accent'
+                                : item.badgeType === 'accent'
+                                ? 'bg-teal-50 text-teal-700 border border-teal-200/70'
+                                : item.badgeType === 'warn'
+                                ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                                : 'bg-gray-100 text-brand-slate'
+                            }`}
+                          >
+                            {item.badge}
+                          </span>
+                        )}
+                      </div>
+                      <p className={`text-[10px] truncate mt-0.5 ${isActive ? 'text-brand-light/75' : 'text-brand-slate'}`}>
+                        {item.subtitle}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+            </nav>
+          </aside>
+        )}
+
+        {/* Main Content */}
+        <main className="flex-1 min-w-0 w-full">
+          {/* TAB 1: REVENUE & CHARTS */}
+          {activeTab === 'revenue' && <AdminRevenueDashboard token={token} />}
+
+          {/* TAB 9: CUSTOMER REVIEWS & Q&A */}
+          {activeTab === 'reviews' && (
+            <ReviewManagementPanel token={token} mode="admin" onCountsChange={setReviewCounts} />
+          )}
+
+          {activeTab !== 'revenue' && activeTab !== 'reviews' && loading && !dashboard ? (
+            <div className="text-center py-12 text-xs text-gray-500">Đang tải dữ liệu kho hàng...</div>
+          ) : null}
 
         {/* TAB 1: OVERVIEW */}
         {activeTab === 'overview' && dashboard && (
@@ -1446,7 +1812,7 @@ export default function AdminWarehousePage() {
                               <option value="">-- Phân công Shipper --</option>
                               {shippers.map((sp) => (
                                 <option key={sp.id} value={sp.id}>
-                                  🚚 {sp.full_name}
+                                  🚚 {sp.full_name}{sp.store_code ? ` (${sp.store_code})` : ''}
                                 </option>
                               ))}
                             </select>
@@ -1463,6 +1829,21 @@ export default function AdminWarehousePage() {
         {/* TAB 8: CATEGORIES, PROMOTIONS & SHIPPING CARRIERS */}
         {activeTab === 'ops' && (
           <OpsManagementPanel token={token} onNotify={(msg) => notify(msg)} />
+        )}
+
+        {/* TAB 11: SHIPPER APPLICATIONS REVIEW */}
+        {activeTab === 'shipper_apps' && (
+          <ShipperApplicationsPanel
+            token={token}
+            mode="admin"
+            stores={stores}
+            onNotify={(msg) => notify(msg)}
+            onDecisionDone={() => {
+              loadAll(token);
+              opsFetchShippers(token).then(setShippers).catch(() => {});
+            }}
+            onCountsChange={setShipperAppCounts}
+          />
         )}
 
         {/* TAB 4: STORES CHAIN */}
@@ -1873,6 +2254,7 @@ export default function AdminWarehousePage() {
                 {[
                   { id: 'ALL', label: `Tất cả (${users.length})` },
                   { id: 'USER', label: `USER (${users.filter((u) => u.role === 'USER').length})` },
+                  { id: 'SHIPPER', label: `SHIPPER (${users.filter((u) => u.role === 'SHIPPER').length})` },
                   { id: 'MANAGER', label: `MANAGER (${users.filter((u) => u.role === 'MANAGER').length})` },
                   { id: 'ADMIN', label: `ADMIN (${users.filter((u) => u.role === 'ADMIN' || u.role === 'SUPERADMIN').length})` },
                 ].map((f) => (
@@ -1946,18 +2328,23 @@ export default function AdminWarehousePage() {
                         return (
                           <tr key={u.id} className="hover:bg-gray-50 align-middle">
                             <td className="px-4 py-3">
-                              <div className="flex items-center gap-2">
-                                <span className="font-bold text-gray-950">{u.full_name}</span>
-                                {isSelf && (
-                                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-gray-900 text-white font-semibold">
-                                    Bạn
-                                  </span>
-                                )}
-                              </div>
-                              <div className="text-gray-600">{u.email}</div>
-                              <div className="text-[10px] text-gray-400">
-                                @{u.username || '—'} {u.phone ? `· ${u.phone}` : ''} ·{' '}
-                                {u.is_verified ? 'Đã xác thực OTP' : 'Chưa xác thực OTP'}
+                              <div className="flex items-center gap-3">
+                                <UserAvatar name={u.full_name} avatarUrl={u.avatar_url} size="md" />
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-bold text-gray-950">{u.full_name}</span>
+                                    {isSelf && (
+                                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-gray-900 text-white font-semibold">
+                                        Bạn
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="text-gray-600">{u.email}</div>
+                                  <div className="text-[10px] text-gray-400">
+                                    @{u.username || '—'} {u.phone ? `· ${u.phone}` : ''} ·{' '}
+                                    {u.is_verified ? 'Đã xác thực OTP' : 'Chưa xác thực OTP'}
+                                  </div>
+                                </div>
                               </div>
                             </td>
                             <td className="px-4 py-3">
@@ -1971,7 +2358,10 @@ export default function AdminWarehousePage() {
                                       ...prev,
                                       [u.id]: {
                                         role: nextR,
-                                        store_id: nextR === 'MANAGER' ? prev[u.id]?.store_id || u.store_id || '' : '',
+                                        store_id:
+                                          nextR === 'MANAGER' || nextR === 'SHIPPER'
+                                            ? prev[u.id]?.store_id || u.store_id || ''
+                                            : '',
                                       },
                                     }));
                                   }}
@@ -1995,7 +2385,7 @@ export default function AdminWarehousePage() {
                               </div>
                             </td>
                             <td className="px-4 py-3">
-                              {draft.role === 'MANAGER' ? (
+                              {draft.role === 'MANAGER' || draft.role === 'SHIPPER' ? (
                                 <select
                                   value={draft.store_id}
                                   onChange={(e) =>
@@ -2006,11 +2396,15 @@ export default function AdminWarehousePage() {
                                   }
                                   className="w-56 px-2.5 py-1.5 border border-gray-300 rounded-lg text-xs bg-white"
                                 >
-                                  <option value="">— Chưa gán kho —</option>
+                                  <option value="">
+                                    {draft.role === 'SHIPPER' ? '— Toàn chuỗi / Chưa gán kho —' : '— Chưa gán kho —'}
+                                  </option>
                                   {stores.map((st) => (
                                     <option key={st.id} value={st.id}>
                                       {st.name} ({st.code})
-                                      {st.manager_name && st.manager_id !== u.id ? ` · đang có ${st.manager_name}` : ''}
+                                      {draft.role === 'MANAGER' && st.manager_name && st.manager_id !== u.id
+                                        ? ` · đang có ${st.manager_name}`
+                                        : ''}
                                     </option>
                                   ))}
                                 </select>
@@ -2018,7 +2412,7 @@ export default function AdminWarehousePage() {
                                 <span className="text-gray-400 text-[11px]">
                                   {draft.role === 'ADMIN' || draft.role === 'SUPERADMIN'
                                     ? 'Toàn hệ thống'
-                                    : 'Chỉ áp dụng cho MANAGER'}
+                                    : 'Chỉ áp dụng cho MANAGER / SHIPPER'}
                                 </span>
                               )}
                             </td>
@@ -2064,7 +2458,24 @@ export default function AdminWarehousePage() {
             </div>
           </div>
         )}
-      </main>
+        </main>
+      </div>
+
+      <AvatarUploadModal
+        isOpen={showAvatarModal}
+        onClose={() => setShowAvatarModal(false)}
+        currentAvatarUrl={adminProfile.avatar_url}
+        fullName={adminProfile.full_name}
+        role={adminProfile.role}
+        token={token}
+        onUpdated={(nextUrl) => {
+          setAdminProfile((prev) => ({ ...prev, avatar_url: nextUrl }));
+          setUsers((prev) =>
+            prev.map((u) => (u.id === currentAdminId ? { ...u, avatar_url: nextUrl } : u))
+          );
+          notify(nextUrl ? 'Đã cập nhật ảnh đại diện Admin thành công!' : 'Đã gỡ ảnh đại diện Admin.');
+        }}
+      />
 
       {/* CREATE USER / MANAGER MODAL */}
       {showCreateUserModal && (
@@ -2102,14 +2513,19 @@ export default function AdminWarehousePage() {
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold mb-1">Số điện thoại</label>
+                  <label className="block font-semibold mb-1">Số điện thoại (10 số, duy nhất)</label>
                   <input
                     type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
                     value={newUser.phone}
-                    onChange={(e) => setNewUser({ ...newUser, phone: e.target.value })}
+                    onChange={(e) => setNewUser({ ...newUser, phone: sanitizePhoneInput(e.target.value) })}
                     placeholder="0912345678"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg font-mono"
                   />
+                  {newUser.phone.length > 0 && !validateVietnamesePhone(newUser.phone).valid && (
+                    <p className="text-[10px] text-rose-600 mt-1">{validateVietnamesePhone(newUser.phone).error}</p>
+                  )}
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -2133,20 +2549,23 @@ export default function AdminWarehousePage() {
                       setNewUser({
                         ...newUser,
                         role: e.target.value,
-                        store_id: e.target.value === 'MANAGER' ? newUser.store_id : '',
+                        store_id: e.target.value === 'MANAGER' || e.target.value === 'SHIPPER' ? newUser.store_id : '',
                       })
                     }
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white font-semibold"
                   >
                     <option value="MANAGER">MANAGER (Quản lý kho chi nhánh)</option>
+                    <option value="SHIPPER">SHIPPER (Nhân viên giao hàng)</option>
                     <option value="USER">USER (Khách hàng)</option>
                     <option value="ADMIN">ADMIN (Quản trị viên)</option>
                   </select>
                 </div>
               </div>
-              {newUser.role === 'MANAGER' && (
+              {(newUser.role === 'MANAGER' || newUser.role === 'SHIPPER') && (
                 <div>
-                  <label className="block font-semibold mb-1">Gán Kho / Chi Nhánh phụ trách</label>
+                  <label className="block font-semibold mb-1">
+                    {newUser.role === 'SHIPPER' ? 'Gán Kho / Chi Nhánh cho Shipper' : 'Gán Kho / Chi Nhánh phụ trách'}
+                  </label>
                   <select
                     value={newUser.store_id}
                     onChange={(e) => setNewUser({ ...newUser, store_id: e.target.value })}
@@ -2155,7 +2574,8 @@ export default function AdminWarehousePage() {
                     <option value="">— Chưa gán kho (gán sau) —</option>
                     {stores.map((st) => (
                       <option key={st.id} value={st.id}>
-                        {st.name} ({st.code}) {st.manager_name ? `· đang có ${st.manager_name}` : '· trống'}
+                        {st.name} ({st.code})
+                        {newUser.role === 'MANAGER' ? (st.manager_name ? ` · đang có ${st.manager_name}` : ' · trống') : ''}
                       </option>
                     ))}
                   </select>

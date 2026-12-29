@@ -2,14 +2,14 @@ import re
 from typing import Optional
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
-from sqlalchemy import func
-from sqlalchemy.orm import Session
+from sqlalchemy import func, or_
+from sqlalchemy.orm import Session, joinedload
 
 from core.database import get_db
 from core.envelope import ApiResponse
 from core.exceptions import AppException
-from core.security import ROLE_SHIPPER, require_manager
-from models.entities import Category, Order, Product, Promotion, ShippingCarrier, User
+from core.security import ADMIN_ROLES, ROLE_SHIPPER, require_manager
+from models.entities import Category, Order, Product, Promotion, ShippingCarrier, Store, User
 
 router = APIRouter(tags=["Operations"])
 
@@ -316,11 +316,35 @@ class AssignShipperInput(BaseModel):
 
 
 @router.get("/ops/shippers")
-def ops_list_shippers(db: Session = Depends(get_db), _: User = Depends(require_manager)):
-    rows = db.query(User).filter(User.role == ROLE_SHIPPER, User.is_active == True).order_by(User.full_name.asc()).all()
+def ops_list_shippers(
+    store_id: Optional[str] = None,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_manager),
+):
+    q = (
+        db.query(User)
+        .options(joinedload(User.store))
+        .filter(User.role == ROLE_SHIPPER, User.is_active == True)
+    )
+    if user.role not in ADMIN_ROLES:
+        # Manager sees shippers assigned to their own branch (plus unassigned legacy shippers)
+        if user.store_id:
+            q = q.filter(or_(User.store_id == user.store_id, User.store_id.is_(None)))
+    elif store_id:
+        q = q.filter(or_(User.store_id == store_id, User.store_id.is_(None)))
+
+    rows = q.order_by(User.full_name.asc()).all()
     return ApiResponse.ok(
         data=[
-            {"id": u.id, "full_name": u.full_name, "email": u.email, "phone": u.phone}
+            {
+                "id": u.id,
+                "full_name": u.full_name,
+                "email": u.email,
+                "phone": u.phone,
+                "store_id": u.store_id,
+                "store_code": u.store.code if u.store else None,
+                "store_name": u.store.name if u.store else None,
+            }
             for u in rows
         ]
     )
@@ -331,16 +355,28 @@ def ops_assign_shipper(
     order_id: str,
     payload: AssignShipperInput,
     db: Session = Depends(get_db),
-    _: User = Depends(require_manager),
+    user: User = Depends(require_manager),
 ):
     order = db.query(Order).filter(Order.id == order_id).first()
     if not order:
         raise AppException(code="ERR_ORD_404", message="Không tìm thấy đơn hàng", status_code=404)
+    if user.role not in ADMIN_ROLES and user.store_id and order.store_id != user.store_id:
+        raise AppException(
+            code="ERR_AUTH_003",
+            message="Manager chỉ được phân công Shipper cho đơn hàng thuộc chi nhánh mình quản lý",
+            status_code=403,
+        )
     shipper_name = None
     if payload.shipper_id:
-        shipper = db.query(User).filter(User.id == payload.shipper_id, User.role == ROLE_SHIPPER).first()
+        shipper = db.query(User).filter(User.id == payload.shipper_id, User.role == ROLE_SHIPPER, User.is_active == True).first()
         if not shipper:
-            raise AppException(code="ERR_SHIPPER_404", message="Không tìm thấy tài khoản Shipper", status_code=404)
+            raise AppException(code="ERR_SHIPPER_404", message="Không tìm thấy tài khoản Shipper đang hoạt động", status_code=404)
+        if shipper.store_id and order.store_id and shipper.store_id != order.store_id:
+            raise AppException(
+                code="ERR_SHIPPER_STORE_MISMATCH",
+                message="Shipper này trực thuộc chi nhánh khác. Vui lòng chọn Shipper của cùng chi nhánh đơn hàng (hoặc nhờ Admin điều chuyển kho).",
+                status_code=400,
+            )
         order.shipper_id = shipper.id
         shipper_name = shipper.full_name
     else:

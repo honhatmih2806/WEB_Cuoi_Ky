@@ -87,3 +87,34 @@ def send_password_reset_otp(to_email: str, code: str) -> bool:
             f"— Đội ngũ UteTechStore"
         ),
     )
+
+
+def send_shipper_application_decision(
+    to_email: str,
+    full_name: str,
+    store_name: str,
+    approved: bool,
+    reason: str | None = None,
+) -> bool:
+    if approved:
+        subject = "Chúc mừng! Hồ sơ ứng tuyển Shipper đã được duyệt — UteTechStore"
+        body = (
+            f"Xin chào {full_name},\n\n"
+            f"Hồ sơ ứng tuyển đối tác giao hàng (Shipper) của bạn tại chi nhánh {store_name} đã được PHÊ DUYỆT.\n"
+            f"Tài khoản Shipper của bạn hiện đã được kích hoạt. Bạn có thể đăng nhập vào Cổng Giao Hàng để xem thông tin hồ sơ và nhận đơn phân công.\n\n"
+            f"Chúc bạn làm việc thuận lợi cùng UteTechStore!\n"
+            f"— Đội ngũ UteTechStore"
+        )
+        return send_code(to_email, "APPROVED", subject, body)
+
+    subject = "Thông báo kết quả hồ sơ ứng tuyển Shipper — UteTechStore"
+    reason_line = f"Lý do: {reason.strip()}\n\n" if reason and reason.strip() else ""
+    body = (
+        f"Xin chào {full_name},\n\n"
+        f"Cảm ơn bạn đã quan tâm ứng tuyển vị trí Shipper tại chi nhánh {store_name}.\n"
+        f"Rất tiếc, hồ sơ của bạn hiện chưa được phê duyệt.\n"
+        f"{reason_line}"
+        f"Nếu cần hỗ trợ thêm, vui lòng liên hệ quản lý chi nhánh hoặc tổng đài 1800-8899.\n"
+        f"— Đội ngũ UteTechStore"
+    )
+    return send_code(to_email, "REJECTED", subject, body)

@@ -46,6 +46,9 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
+# User uploaded media
+apps/api/uploads/
+
 # OS Files
 .DS_Store
 Thumbs.db

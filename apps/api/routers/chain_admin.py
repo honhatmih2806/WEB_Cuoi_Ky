@@ -4,6 +4,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, BackgroundTasks
 from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy import func, or_
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 from core.database import get_db
 from core.envelope import ApiResponse
@@ -11,7 +12,7 @@ from core.exceptions import AppException
 from core.security import ADMIN_ROLES, get_password_hash, require_admin
 from core.geo import generate_unique_store_code, infer_store_coords, resolve_location_coords
 from core.validators import validate_vietnamese_address, validate_vietnamese_phone
-from models.entities import Store, Order, ImportBatch, ImportItem, RestockRequest, StoreInventory, User, Product
+from models.entities import Store, Order, ImportBatch, ImportItem, RestockRequest, ShipperApplication, StoreInventory, User, Product
 from services.import_service import run_import
 
 router = APIRouter(prefix="/admin", tags=["Admin Chain"])
@@ -60,6 +61,13 @@ class AdminCreateUserInput(BaseModel):
     role: str = Field(default="MANAGER", pattern="^(USER|MANAGER|ADMIN|SHIPPER)$")
     store_id: Optional[str] = None
 
+    @field_validator("phone")
+    @classmethod
+    def check_optional_user_phone(cls, v: Optional[str]) -> Optional[str]:
+        if v is None or not v.strip():
+            return None
+        return validate_vietnamese_phone(v)
+
 
 class AdminUpdateUserRoleInput(BaseModel):
     role: Optional[str] = Field(default=None, pattern="^(USER|MANAGER|ADMIN|SHIPPER)$")
@@ -104,6 +112,7 @@ def _serialize_user(u: User) -> dict:
         "email": u.email,
         "full_name": u.full_name,
         "phone": u.phone,
+        "avatar_url": u.avatar_url,
         "role": u.role,
         "store_id": u.store_id,
         "store_code": u.store.code if u.store else None,
@@ -147,7 +156,7 @@ def list_users(
     _: User = Depends(require_admin),
 ):
     q = db.query(User).options(joinedload(User.store))
-    if role and role.upper() in {"USER", "MANAGER", "ADMIN", "SUPERADMIN"}:
+    if role and role.upper() in {"USER", "MANAGER", "ADMIN", "SUPERADMIN", "SHIPPER"}:
         q = q.filter(User.role == role.upper())
     term = (query or "").strip().lower()
     if term:
@@ -174,7 +183,19 @@ def create_user(
 ):
     email = payload.email.strip().lower()
     if db.query(User).filter(func.lower(User.email) == email).first():
-        raise AppException(code="ERR_AUTH_004", message="Email này đã tồn tại trong hệ thống", status_code=409)
+        raise AppException(
+            code="ERR_AUTH_004",
+            message="Email này đã tồn tại trong hệ thống. Mỗi email chỉ được tạo 1 tài khoản.",
+            status_code=409,
+        )
+
+    clean_phone = payload.phone.strip() if payload.phone else None
+    if clean_phone and db.query(User).filter(User.phone == clean_phone).first():
+        raise AppException(
+            code="ERR_AUTH_PHONE_EXISTS",
+            message="Số điện thoại này đã được đăng ký cho một tài khoản khác. Mỗi số điện thoại chỉ được tạo 1 tài khoản.",
+            status_code=409,
+        )
 
     base_username = email.split("@")[0]
     username = base_username
@@ -187,20 +208,42 @@ def create_user(
         username=username,
         hashed_password=get_password_hash(payload.password),
         full_name=payload.full_name.strip(),
-        phone=payload.phone.strip() if payload.phone else None,
+        phone=clean_phone,
         role=target_role,
         store_id=None,
         is_verified=True,
         is_active=True,
     )
     db.add(user)
-    db.flush()
+    try:
+        db.flush()
+    except IntegrityError:
+        db.rollback()
+        raise AppException(
+            code="ERR_AUTH_DUPLICATE",
+            message="Email hoặc số điện thoại này đã tồn tại trong hệ thống.",
+            status_code=409,
+        )
 
     displaced = None
     if target_role == "MANAGER" and payload.store_id:
         displaced = _assign_manager_to_store(db, user, payload.store_id)
+    elif target_role == "SHIPPER" and payload.store_id:
+        st = db.query(Store).filter(Store.id == payload.store_id).first()
+        if not st:
+            db.rollback()
+            raise AppException(code="ERR_STORE_001", message="Không tìm thấy chi nhánh/kho hàng", status_code=404)
+        user.store_id = st.id
 
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise AppException(
+            code="ERR_AUTH_DUPLICATE",
+            message="Email hoặc số điện thoại này đã tồn tại trong hệ thống.",
+            status_code=409,
+        )
     user = db.query(User).options(joinedload(User.store)).filter(User.id == user.id).first()
     res = _serialize_user(user)
     if displaced:
@@ -240,8 +283,21 @@ def update_user_role_and_store(
             target.store_id = None
         elif payload.store_id is not None:
             displaced = _assign_manager_to_store(db, target, payload.store_id or None)
+    elif next_role == "SHIPPER":
+        # Only Admin can assign or reassign a Shipper's store branch (multiple shippers allowed per store)
+        if payload.clear_store or payload.store_id == "":
+            target.store_id = None
+        elif payload.store_id is not None:
+            st = db.query(Store).filter(Store.id == payload.store_id).first()
+            if not st:
+                raise AppException(code="ERR_STORE_001", message="Không tìm thấy chi nhánh/kho hàng", status_code=404)
+            target.store_id = st.id
+            # Sync ShipperApplication.store_id so Shipper profile always reflects Admin's latest assignment
+            app_row = db.query(ShipperApplication).filter(ShipperApplication.user_id == target.id).first()
+            if app_row:
+                app_row.store_id = st.id
     else:
-        # USER / ADMIN does not hold a branch manager slot
+        # USER / ADMIN does not hold a branch slot
         target.store_id = None
 
     db.commit()

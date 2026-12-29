@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session, joinedload
 from core.database import get_db
 from core.envelope import ApiResponse
 from core.exceptions import AppException
-from core.security import ADMIN_ROLES, require_admin, require_user
+from core.security import ADMIN_ROLES, ROLE_MANAGER, ROLE_SHIPPER, require_admin, require_user
 from models.entities import CartItem, Order, OrderItem, Product, Promotion, ShippingCarrier, Store, StoreInventory, User
 from schemas.dtos import CancelOrderRequest, CheckoutInput, OrderDTO, OrderItemDTO
 from services.email_service import send_order_confirmation
@@ -49,6 +49,8 @@ def format_order_dto(order: Order) -> OrderDTO:
                 product_id=i.product_id,
                 product_title=i.product_title,
                 product_sku=i.product_sku,
+                product_slug=i.product.slug if i.product else None,
+                product_thumbnail=i.product.thumbnail if i.product else None,
                 unit_price=i.unit_price,
                 quantity=i.quantity,
                 subtotal=i.subtotal,
@@ -231,7 +233,7 @@ def checkout(payload: CheckoutInput, db: Session = Depends(get_db), user: User =
     db.commit()
     order = (
         db.query(Order)
-        .options(joinedload(Order.items), joinedload(Order.store), joinedload(Order.shipper))
+        .options(joinedload(Order.items).joinedload(OrderItem.product), joinedload(Order.store), joinedload(Order.shipper))
         .filter(Order.id == order.id)
         .first()
     )
@@ -248,7 +250,7 @@ def cancel_order(
 ):
     order = (
         db.query(Order)
-        .options(joinedload(Order.items), joinedload(Order.store))
+        .options(joinedload(Order.items).joinedload(OrderItem.product), joinedload(Order.store), joinedload(Order.shipper))
         .filter(Order.id == order_id)
         .with_for_update()
         .first()
@@ -303,7 +305,7 @@ def request_return_order(
 ):
     order = (
         db.query(Order)
-        .options(joinedload(Order.items), joinedload(Order.store), joinedload(Order.shipper))
+        .options(joinedload(Order.items).joinedload(OrderItem.product), joinedload(Order.store), joinedload(Order.shipper))
         .filter(Order.id == order_id)
         .first()
     )
@@ -324,7 +326,7 @@ def request_return_order(
 def my_orders(db: Session = Depends(get_db), user: User = Depends(require_user)):
     rows = (
         db.query(Order)
-        .options(joinedload(Order.items), joinedload(Order.store), joinedload(Order.shipper))
+        .options(joinedload(Order.items).joinedload(OrderItem.product), joinedload(Order.store), joinedload(Order.shipper))
         .filter(Order.user_id == user.id)
         .order_by(Order.created_at.desc())
         .all()
@@ -333,15 +335,45 @@ def my_orders(db: Session = Depends(get_db), user: User = Depends(require_user))
 
 
 @router.get("/track/{order_code}", response_model=ApiResponse[OrderDTO])
-def track_order(order_code: str, db: Session = Depends(get_db)):
+def track_order(
+    order_code: str,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_user),
+):
     order = (
         db.query(Order)
-        .options(joinedload(Order.items), joinedload(Order.store))
+        .options(joinedload(Order.items).joinedload(OrderItem.product), joinedload(Order.store), joinedload(Order.shipper))
         .filter(Order.order_code == order_code.strip().upper())
         .first()
     )
     if not order:
         raise AppException(code="ERR_ORD_001", message="Không tìm thấy đơn hàng", status_code=404)
+
+    # Anti-IDOR ownership & branch isolation check
+    is_owner = (
+        order.user_id == user.id
+        or (order.customer_email or "").strip().lower() == (user.email or "").strip().lower()
+    )
+    if user.role in ADMIN_ROLES:
+        allowed = True
+    elif user.role == ROLE_MANAGER:
+        allowed = is_owner or (bool(user.store_id) and order.store_id == user.store_id)
+    elif user.role == ROLE_SHIPPER:
+        allowed = is_owner or order.shipper_id == user.id
+    else:
+        allowed = is_owner
+
+    if not allowed:
+        raise AppException(
+            code="ERR_AUTH_003",
+            message=(
+                "Bạn chỉ được tra cứu đơn hàng thuộc chi nhánh mình quản lý hoặc đơn do bạn đặt."
+                if user.role == ROLE_MANAGER
+                else "Bạn không có quyền xem đơn hàng của tài khoản khác."
+            ),
+            status_code=403,
+        )
+
     return ApiResponse.ok(data=format_order_dto(order))
 
 
@@ -349,7 +381,7 @@ def track_order(order_code: str, db: Session = Depends(get_db)):
 def list_orders(limit: int = 10, db: Session = Depends(get_db), _: User = Depends(require_admin)):
     rows = (
         db.query(Order)
-        .options(joinedload(Order.items), joinedload(Order.store))
+        .options(joinedload(Order.items).joinedload(OrderItem.product), joinedload(Order.store), joinedload(Order.shipper))
         .order_by(Order.created_at.desc())
         .limit(limit)
         .all()

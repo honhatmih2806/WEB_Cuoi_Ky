@@ -13,7 +13,7 @@ from core.envelope import ApiResponse
 from core.exceptions import AppException
 from routers import (
     products, categories, bundles, orders, advisor, admin, auth,
-    manager, chain_admin, stores, locations, analytics,
+    manager, chain_admin, stores, locations, analytics, reviews,
     user_features, operations, shipper,
 )
 
@@ -24,10 +24,9 @@ def migrate_legacy_schema():
     from sqlalchemy import inspect, text
     tables = set(inspect(engine).get_table_names())
     additions = {
-        "users": {"username": "VARCHAR(100)", "phone": "VARCHAR(30)", "store_id": "VARCHAR(36)", "is_verified": "BOOLEAN DEFAULT 0", "otp_code": "VARCHAR(6)", "otp_expires_at": "DATETIME"},
+        "users": {"username": "VARCHAR(100)", "phone": "VARCHAR(30)", "avatar_url": "VARCHAR(500)", "store_id": "VARCHAR(36)", "is_verified": "BOOLEAN DEFAULT 0", "otp_code": "VARCHAR(6)", "otp_expires_at": "DATETIME"},
         "stores": {"latitude": "FLOAT", "longitude": "FLOAT"},
         "products": {"business_status": "VARCHAR(20) DEFAULT 'ACTIVE'", "sold_count": "INTEGER DEFAULT 0"},
-        "reviews": {"media_urls": "JSON DEFAULT '[]'"},
         "orders": {
             "user_id": "VARCHAR(36)",
             "store_id": "VARCHAR(36)",
@@ -42,6 +41,20 @@ def migrate_legacy_schema():
             "cancel_reason": "TEXT",
             "return_reason": "TEXT",
         },
+        "reviews": {
+            "store_id": "VARCHAR(36)",
+            "user_id": "VARCHAR(36)",
+            "review_type": "VARCHAR(20) DEFAULT 'REVIEW'",
+            "media_urls": "JSON",
+            "is_comment_deleted": "BOOLEAN DEFAULT 0",
+            "comment_deleted_by": "VARCHAR(120)",
+            "comment_deleted_at": "DATETIME",
+            "reply_content": "TEXT",
+            "replied_by_id": "VARCHAR(36)",
+            "replied_by_name": "VARCHAR(120)",
+            "replied_by_role": "VARCHAR(20)",
+            "replied_at": "DATETIME",
+        },
     }
     with engine.begin() as conn:
         for table, columns in additions.items():
@@ -52,6 +65,25 @@ def migrate_legacy_schema():
                     conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {definition}"))
         if engine.dialect.name == "mysql" and "order_items" in tables:
             conn.execute(text("ALTER TABLE order_items MODIFY COLUMN product_title VARCHAR(512) NOT NULL"))
+        if engine.dialect.name == "mysql" and "reviews" in tables:
+            conn.execute(text("ALTER TABLE reviews MODIFY COLUMN rating INT NULL"))
+            conn.execute(text("ALTER TABLE reviews MODIFY COLUMN comment TEXT NULL"))
+        if "users" in tables:
+            # Normalize blank phones to NULL so unique index allows legacy accounts without a phone number
+            conn.execute(text("UPDATE users SET phone = NULL WHERE phone IS NOT NULL AND TRIM(phone) = ''"))
+            user_indexes = inspect(conn).get_indexes("users")
+            has_unique_phone = any(
+                idx.get("unique") and idx.get("column_names") == ["phone"]
+                for idx in user_indexes
+            )
+            if not has_unique_phone:
+                dups = conn.execute(
+                    text("SELECT phone, COUNT(*) AS cnt FROM users WHERE phone IS NOT NULL GROUP BY phone HAVING cnt > 1")
+                ).fetchall()
+                if not dups:
+                    conn.execute(text("CREATE UNIQUE INDEX uq_users_phone ON users (phone)"))
+                else:
+                    print("[MIGRATION WARNING] Existing duplicate phones found, skipping uq_users_phone:", dups)
 
     # Backfill store coordinates for existing branches that do not yet have lat/lng
     from core.database import SessionLocal
@@ -84,7 +116,7 @@ def migrate_legacy_schema():
                 Promotion(code="FREESHIP50", name="Giảm 50% phí vận chuyển", discount_type="SHIPPING_PERCENT", discount_value=50.0, app_commission_rate=4.0, min_order_amount=0, max_discount=50000),
                 Promotion(code="TECH10", name="Khuyến mãi công nghệ (-10% đơn từ 10Tr)", discount_type="PRODUCT_PERCENT", discount_value=10.0, app_commission_rate=6.0, min_order_amount=10000000, max_discount=5000000),
             ])
-        if not db.query(User).filter(User.email == "shipper@utetechstore.com").first():
+        if not db.query(User).filter((User.email == "shipper@utetechstore.com") | (User.phone == "0909888777")).first():
             db.add(User(
                 email="shipper@utetechstore.com",
                 username="shipper",
@@ -165,6 +197,9 @@ FIELD_LABELS_VI = {
     "identifier": "Tên đăng nhập / Email",
     "title": "Tên sản phẩm",
     "sku": "Mã SKU",
+    "comment": "Nội dung bình luận",
+    "reply_content": "Nội dung trả lời",
+    "store_id": "Chi nhánh",
     "price": "Giá bán",
     "stock": "Tồn kho",
     "quantity": "Số lượng",
@@ -174,6 +209,11 @@ FIELD_LABELS_VI = {
     "shipping_priority": "Mức độ ưu tiên giao hàng",
     "code": "Mã chi nhánh",
     "name": "Tên chi nhánh",
+    "national_id": "Số CCCD",
+    "vehicle_plate": "Biển số xe",
+    "permanent_address": "Địa chỉ thường trú",
+    "date_of_birth": "Ngày sinh",
+    "portrait_url": "Ảnh chân dung",
 }
 
 
@@ -257,9 +297,15 @@ app.include_router(chain_admin.router, prefix=settings.API_V1_STR)
 app.include_router(stores.router, prefix=settings.API_V1_STR)
 app.include_router(locations.router, prefix=settings.API_V1_STR)
 app.include_router(analytics.router, prefix=settings.API_V1_STR)
+app.include_router(reviews.router, prefix=settings.API_V1_STR)
 app.include_router(user_features.router, prefix=settings.API_V1_STR)
 app.include_router(operations.router, prefix=settings.API_V1_STR)
 app.include_router(shipper.router, prefix=settings.API_V1_STR)
+
+UPLOADS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "uploads")
+os.makedirs(os.path.join(UPLOADS_DIR, "avatars"), exist_ok=True)
+os.makedirs(os.path.join(UPLOADS_DIR, "shippers"), exist_ok=True)
+app.mount("/uploads", StaticFiles(directory=UPLOADS_DIR), name="uploads")
 
 static_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 os.makedirs(os.path.join(static_dir, "review_media"), exist_ok=True)

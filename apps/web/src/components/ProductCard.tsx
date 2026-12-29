@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Product } from '../types';
+import { ProductImage } from './ProductImage';
 
 interface ProductCardProps {
   product: Product;
@@ -89,7 +90,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           </span>
         </button>
 
-        <img
+        <ProductImage
           src={product.thumbnail}
           alt={product.title}
           className={`h-full w-full object-contain group-hover:scale-105 transition-transform duration-300 ${
@@ -123,6 +124,17 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           >
             {product.title}
           </h3>
+
+          {/* Per-store Gold Star Rating Indicator */}
+          {product.review_count > 0 && (
+            <div className="mt-1.5 flex items-center gap-1.5 text-[11px]">
+              <span className="inline-flex items-center gap-0.5 text-amber-500 font-bold">
+                <span>★</span>
+                <span className="text-brand-dark">{product.rating.toFixed(1)}</span>
+              </span>
+              <span className="text-brand-slate">({product.review_count} đánh giá)</span>
+            </div>
+          )}
 
           {/* Key Specs Highlights */}
           {product.key_specs && Object.keys(product.key_specs).length > 0 && (

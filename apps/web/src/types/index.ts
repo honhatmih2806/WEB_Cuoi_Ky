@@ -8,12 +8,33 @@ export interface Specification {
 
 export interface Review {
   id: string;
+  product_id?: string;
+  store_id?: string | null;
+  store_code?: string | null;
+  store_name?: string | null;
   author_name: string;
-  rating: number;
-  comment: string;
+  review_type?: 'REVIEW' | 'QA' | string;
+  rating: number | null;
+  comment: string | null;
   media_urls?: string[];
+  is_comment_deleted?: boolean;
+  comment_deleted_by?: string | null;
+  comment_deleted_at?: string | null;
   verified_purchase: boolean;
+  reply_content?: string | null;
+  replied_by_name?: string | null;
+  replied_by_role?: string | null;
+  replied_at?: string | null;
   created_at: string;
+}
+
+export interface StoreRatingSummary {
+  store_id: string;
+  store_code: string;
+  store_name: string;
+  avg_rating: number;
+  rating_count: number;
+  qa_count: number;
 }
 
 export interface Product {
@@ -88,6 +109,8 @@ export interface OrderItem {
   product_id?: string;
   product_title: string;
   product_sku: string;
+  product_slug?: string | null;
+  product_thumbnail?: string | null;
   unit_price: number;
   quantity: number;
   subtotal: number;
@@ -108,6 +131,7 @@ export interface UserProfile {
   email: string;
   full_name: string;
   phone?: string | null;
+  avatar_url?: string | null;
   role: 'SUPERADMIN' | 'ADMIN' | 'MANAGER' | 'SHIPPER' | 'USER';
   store_id?: string | null;
   is_verified: boolean;

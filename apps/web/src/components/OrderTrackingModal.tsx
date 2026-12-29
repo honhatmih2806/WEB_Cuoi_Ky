@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { X, Search } from 'lucide-react';
+import { Lock, X, Search } from 'lucide-react';
 import { Order } from '../types';
 import { formatCurrency } from './ProductCard';
+import { ProductImage } from './ProductImage';
 import { AuthUser, cancelMyOrder, fetchMyOrders, trackOrder } from '../services/api';
 import { getOrderStatusMeta, OrderStatusProgress } from './OrderStatusProgress';
 
@@ -11,9 +12,17 @@ interface OrderTrackingModalProps {
   isOpen: boolean;
   onClose: () => void;
   authUser?: AuthUser | null;
+  onOpenLogin?: () => void;
+  onSelectProductSlug?: (slug: string, storeId?: string | null) => void;
 }
 
-export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({ isOpen, onClose, authUser }) => {
+export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
+  isOpen,
+  onClose,
+  authUser,
+  onOpenLogin,
+  onSelectProductSlug,
+}) => {
   const [orderCode, setOrderCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [order, setOrder] = useState<Order | null>(null);
@@ -22,15 +31,17 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({ isOpen, 
   const [cancelling, setCancelling] = useState(false);
 
   useEffect(() => {
-    if (!isOpen) return;
-    setErrorMsg('');
-    if (authUser) {
-      fetchMyOrders()
-        .then(setMyOrders)
-        .catch(() => setMyOrders([]));
-    } else {
+    if (!isOpen || !authUser) {
+      setOrder(null);
+      setOrderCode('');
       setMyOrders([]);
+      setErrorMsg('');
+      return;
     }
+    setErrorMsg('');
+    fetchMyOrders()
+      .then(setMyOrders)
+      .catch(() => setMyOrders([]));
   }, [isOpen, authUser]);
 
   if (!isOpen) return null;
@@ -86,8 +97,8 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({ isOpen, 
             </h2>
             <p className="text-[11px] text-brand-light/75">
               {authUser
-                ? 'Chọn đơn hàng gần đây của bạn hoặc nhập mã vận đơn'
-                : 'Nhập mã đơn hàng để kiểm tra tiến độ giao vận'}
+                ? 'Chọn đơn hàng gần đây của bạn hoặc nhập mã vận đơn của bạn'
+                : 'Yêu cầu đăng nhập để bảo vệ thông tin cá nhân và đơn hàng'}
             </p>
           </div>
           <button
@@ -102,6 +113,41 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({ isOpen, 
 
         {/* Modal Body */}
         <div className="p-5 sm:p-7 space-y-5 overflow-y-auto flex-1">
+          {!authUser ? (
+            <div className="py-6 text-center space-y-4">
+              <div className="w-12 h-12 rounded-2xl bg-brand-light border border-brand-slate/20 mx-auto flex items-center justify-center text-brand-dark">
+                <Lock className="w-6 h-6 text-brand-accent" />
+              </div>
+              <div className="space-y-1.5 max-w-sm mx-auto">
+                <h3 className="text-sm font-bold text-brand-dark">
+                  Vui lòng đăng nhập để tra cứu đơn hàng
+                </h3>
+                <p className="text-xs text-brand-slate leading-relaxed">
+                  Để bảo vệ thông tin cá nhân (Họ tên, Số điện thoại, Địa chỉ giao hàng), hệ thống chỉ cho phép tài khoản chủ đơn hàng xem chi tiết vận đơn.
+                </p>
+              </div>
+              <div className="flex items-center justify-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="px-4 py-2 rounded-lg border border-brand-slate/25 text-xs font-semibold text-brand-slate hover:bg-brand-light transition"
+                >
+                  Đóng
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    if (onOpenLogin) onOpenLogin();
+                  }}
+                  className="px-5 py-2 rounded-lg bg-brand-accent hover:bg-brand-accentHover text-brand-dark text-xs font-bold transition"
+                >
+                  Đăng nhập ngay
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
           <form onSubmit={handleTrack} className="flex gap-2">
             <div className="relative flex-1">
               <Search className="w-4 h-4 text-brand-slate/70 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -210,12 +256,38 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({ isOpen, 
                 <span className="text-[11px] font-bold text-brand-dark uppercase">Sản Phẩm Trong Đơn</span>
                 <div className="space-y-1.5">
                   {order.items?.map((it, idx) => (
-                    <div key={idx} className="flex justify-between items-center text-xs py-1 border-b border-brand-slate/10 last:border-0">
-                      <div>
-                        <div className="font-semibold text-brand-dark">{it.product_title}</div>
-                        <div className="text-[10px] text-brand-slate">Số lượng: {it.quantity}</div>
+                    <div key={idx} className="flex justify-between items-center gap-3 text-xs py-1.5 border-b border-brand-slate/10 last:border-0">
+                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                        {it.product_thumbnail && (
+                          <ProductImage
+                            src={it.product_thumbnail}
+                            alt={it.product_title}
+                            className="w-9 h-9 rounded-md bg-white border border-brand-slate/15 p-0.5 object-contain shrink-0"
+                          />
+                        )}
+                        <div className="min-w-0">
+                          {it.product_slug ? (
+                            <a
+                              href={`/?product=${encodeURIComponent(it.product_slug)}`}
+                              onClick={(e) => {
+                                if (onSelectProductSlug && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
+                                  e.preventDefault();
+                                  onSelectProductSlug(it.product_slug!, order.store_id);
+                                }
+                              }}
+                              className="font-semibold text-brand-dark hover:text-brand-accent hover:underline underline-offset-2 transition inline-flex items-center gap-1"
+                              title="Bấm để xem chi tiết mặt hàng đã đặt"
+                            >
+                              <span>{it.product_title}</span>
+                              <span className="text-[11px] text-brand-accent shrink-0">↗</span>
+                            </a>
+                          ) : (
+                            <div className="font-semibold text-brand-dark">{it.product_title}</div>
+                          )}
+                          <div className="text-[10px] text-brand-slate">Số lượng: {it.quantity}</div>
+                        </div>
                       </div>
-                      <div className="font-bold text-brand-dark">{formatCurrency(it.subtotal)}</div>
+                      <div className="font-bold text-brand-dark shrink-0">{formatCurrency(it.subtotal)}</div>
                     </div>
                   ))}
                 </div>
@@ -247,6 +319,8 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({ isOpen, 
                 </div>
               )}
             </div>
+          )}
+            </>
           )}
         </div>
       </div>

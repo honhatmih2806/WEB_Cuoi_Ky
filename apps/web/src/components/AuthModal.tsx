@@ -127,7 +127,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
         const user = await loginUser(email, password);
         onSuccess(user);
       } else if (mode === 'register') {
-        const response = await registerUser(email, password, name, phone.trim() || undefined);
+        const phoneCheck = validateVietnamesePhone(phone);
+        if (!phoneCheck.valid) {
+          throw new Error(phoneCheck.error || 'Số điện thoại không hợp lệ');
+        }
+        const response = await registerUser(email, password, name, phone.trim());
         setDevOtp(response.dev_otp || '');
         setInfo(
           response.email_sent
@@ -212,17 +216,21 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
                 className="w-full rounded-lg border border-brand-slate/25 bg-brand-light px-3 py-2.5 text-sm text-brand-dark focus:bg-white focus:border-brand-accent focus:outline-none"
               />
               <input
+                required
                 type="tel"
                 inputMode="numeric"
                 maxLength={10}
                 value={phone}
                 onChange={(e) => setPhone(sanitizePhoneInput(e.target.value))}
-                placeholder="Số điện thoại 10 số (tùy chọn, VD: 0912345678)"
+                placeholder="Số điện thoại 10 số * (VD: 0912345678)"
                 className="w-full rounded-lg border border-brand-slate/25 bg-brand-light px-3 py-2.5 text-sm font-mono text-brand-dark focus:bg-white focus:border-brand-accent focus:outline-none"
               />
               {phone.length > 0 && !validateVietnamesePhone(phone).valid && (
                 <p className="text-xs text-rose-600 -mt-2">{validateVietnamesePhone(phone).error}</p>
               )}
+              <p className="text-[11px] text-brand-slate -mt-1">
+                Lưu ý: Mỗi email và mỗi số điện thoại chỉ được đăng ký 1 tài khoản duy nhất.
+              </p>
             </>
           )}
 
