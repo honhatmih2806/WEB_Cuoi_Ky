@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import { Product } from '../types';
 import { formatCurrency } from './ProductCard';
-import { fetchProductBySlug } from '../services/api';
+import { API_ORIGIN, fetchProductBySlug } from '../services/api';
 import { LayerShell } from './LayerShell';
 
 interface ProductDetailModalProps {
@@ -510,6 +510,30 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                         </div>
                         <div className="text-brand-dark font-semibold">Đánh giá: {rev.rating}/5 sao</div>
                         <p className="text-brand-slate leading-relaxed">{rev.comment}</p>
+                        {rev.media_urls && rev.media_urls.length > 0 && (
+                          <div className="flex flex-wrap gap-2 pt-2">
+                            {rev.media_urls.map((url, idx) => {
+                              const fullUrl = url.startsWith('http') ? url : `${API_ORIGIN}${url}`;
+                              const isVideo = /\.(mp4|webm|mov|ogg)$/i.test(url);
+                              return isVideo ? (
+                                <video
+                                  key={idx}
+                                  src={fullUrl}
+                                  controls
+                                  className="w-36 h-24 rounded-lg border border-brand-slate/20 object-cover bg-black"
+                                />
+                              ) : (
+                                <a key={idx} href={fullUrl} target="_blank" rel="noreferrer">
+                                  <img
+                                    src={fullUrl}
+                                    alt={`Ảnh đánh giá ${idx + 1}`}
+                                    className="w-20 h-20 rounded-lg border border-brand-slate/20 object-cover hover:opacity-90"
+                                  />
+                                </a>
+                              );
+                            })}
+                          </div>
+                        )}
                       </div>
                     ))
                   ) : (

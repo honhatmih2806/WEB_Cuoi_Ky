@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
+import { OpsManagementPanel } from '../../components/OpsManagementPanel';
+import { opsAssignShipper, opsFetchShippers } from '../../services/api';
 import { formatCurrency } from '../../components/ProductCard';
 import { ForgotPasswordModal } from '../../components/ForgotPasswordModal';
 import { getOrderStatusMeta, OrderStatusProgress } from '../../components/OrderStatusProgress';
@@ -90,7 +92,8 @@ export default function ManagerPage() {
   const [forbiddenRole, setForbiddenRole] = useState<string>('');
   const [managedStoreId, setManagedStoreId] = useState<string>('');
   const [adminStores, setAdminStores] = useState<{ id: string; code: string; name: string; address: string; manager_name?: string | null }[]>([]);
-  const [activeTab, setActiveTab] = useState<'orders' | 'inventory' | 'restocks' | 'customers'>('orders');
+  const [activeTab, setActiveTab] = useState<'orders' | 'inventory' | 'restocks' | 'customers' | 'ops'>('orders');
+  const [shippers, setShippers] = useState<{ id: string; full_name: string; email: string }[]>([]);
   const [rows, setRows] = useState<ManagerInventoryItem[]>([]);
   const [invPage, setInvPage] = useState<number>(1);
   const [invTotal, setInvTotal] = useState<number>(0);
@@ -315,6 +318,11 @@ export default function ManagerPage() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, orderStatusFilter, orderPriorityFilter, appliedOrderSearch, isAdminMode, managedStoreId]);
+
+  useEffect(() => {
+    if (!token) return;
+    opsFetchShippers(token).then((list) => setShippers(list)).catch(() => {});
+  }, [token]);
 
   const handleUpdateOrderStatus = async (order: ManagerOrder, nextStatus: string, reason?: string) => {
     setUpdatingOrderId(order.id);
@@ -599,6 +607,12 @@ export default function ManagerPage() {
               badge: String(customers.length),
               alert: false,
             },
+            {
+              id: 'ops' as const,
+              label: '05. Danh Mục · KM · Vận Chuyển',
+              badge: 'CRUD',
+              alert: false,
+            },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -862,10 +876,45 @@ export default function ManagerPage() {
                           {ord.order_status === 'DELIVERED' && (
                             <span className="text-xs font-semibold text-emerald-700">✓ Đã giao thành công</span>
                           )}
+                          {ord.order_status === 'RETURN_REQUESTED' && (
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => handleUpdateOrderStatus(ord, 'RETURNED')}
+                              className="px-3.5 py-2 bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold rounded-lg transition disabled:opacity-50"
+                            >
+                              {isBusy ? 'Đang xử lý...' : '✓ Duyệt Trả Hàng - Hoàn Tiền'}
+                            </button>
+                          )}
+                          {ord.order_status === 'RETURNED' && (
+                            <span className="text-xs font-semibold text-purple-700">✓ Đã trả hàng - Hoàn tiền</span>
+                          )}
                           {ord.order_status === 'CANCELLED' && (
                             <span className="text-xs font-semibold text-rose-700">
                               Đã hủy{ord.cancelled_at ? ` (${ord.cancelled_at})` : ''}
                             </span>
+                          )}
+                          {shippers.length > 0 && ord.order_status !== 'CANCELLED' && ord.order_status !== 'RETURNED' && (
+                            <select
+                              value={(ord as any).shipper_id || ''}
+                              onChange={async (e) => {
+                                try {
+                                  await opsAssignShipper(token, ord.id, e.target.value || null);
+                                  notify(`Đã phân công Shipper cho đơn ${ord.order_code}`);
+                                  loadOrders(token);
+                                } catch (err: any) {
+                                  notify(err.message || 'Lỗi phân công shipper', true);
+                                }
+                              }}
+                              className="px-2.5 py-1.5 rounded-lg border border-teal-200 bg-teal-50/50 text-[11px] font-semibold text-teal-900"
+                            >
+                              <option value="">-- Giao Shipper --</option>
+                              {shippers.map((sp) => (
+                                <option key={sp.id} value={sp.id}>
+                                  🚚 {sp.full_name}
+                                </option>
+                              ))}
+                            </select>
                           )}
                         </div>
                       </div>
@@ -1161,6 +1210,11 @@ export default function ManagerPage() {
               </table>
             </div>
           </div>
+        )}
+
+        {/* TAB 05: DANH MỤC, KHUYẾN MÃI & VẬN CHUYỂN */}
+        {activeTab === 'ops' && (
+          <OpsManagementPanel token={token} onNotify={notify} />
         )}
 
         {/* TAB 04: KHÁCH HÀNG CHI NHÁNH */}

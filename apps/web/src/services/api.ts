@@ -590,7 +590,7 @@ export interface AuthUser {
   user_id: string;
   email: string;
   full_name: string;
-  role: 'SUPERADMIN' | 'ADMIN' | 'MANAGER' | 'USER';
+  role: 'SUPERADMIN' | 'ADMIN' | 'MANAGER' | 'SHIPPER' | 'USER';
   store_id?: string | null;
   requires_verification?: boolean;
   email_sent?: boolean;
@@ -785,5 +785,346 @@ export async function fetchAdminCrawlStatus(token: string) {
   });
   const json = await res.json();
   if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Lỗi tải tiến độ cào');
+  return json.data;
+}
+
+// ==================== USER FEATURES: ADDRESSES, DB CART, WISHLIST, RECENTLY VIEWED, RETURNS ====================
+
+export interface UserAddressDTO {
+  id: string;
+  recipient_name: string;
+  phone: string;
+  province_name?: string | null;
+  district_name?: string | null;
+  ward_name?: string | null;
+  street_detail?: string | null;
+  full_address: string;
+  is_default: boolean;
+  created_at?: string | null;
+}
+
+export interface PromotionDTO {
+  id: string;
+  code: string;
+  name: string;
+  discount_type: 'PRODUCT_PERCENT' | 'SHIPPING_PERCENT' | 'FIXED_AMOUNT';
+  discount_value: number;
+  app_commission_rate: number;
+  min_order_amount: number;
+  max_discount: number;
+  store_id?: string | null;
+  is_active?: boolean;
+}
+
+export interface ShippingCarrierDTO {
+  id: string;
+  code: string;
+  name: string;
+  base_fee: number;
+  express_fee: number;
+  estimated_days: string;
+  is_active?: boolean;
+}
+
+export const API_ORIGIN = API_BASE_URL.replace(/\/api\/v1\/?$/, '');
+
+export async function fetchUserAddresses(): Promise<UserAddressDTO[]> {
+  const res = await fetch(`${API_BASE_URL}/user/addresses`, { headers: getAuthHeader(), cache: 'no-store' });
+  const json = await res.json();
+  return json?.success ? (json.data || []) : [];
+}
+
+export async function createUserAddress(payload: Omit<UserAddressDTO, 'id' | 'created_at'>): Promise<UserAddressDTO> {
+  const res = await fetch(`${API_BASE_URL}/user/addresses`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+    body: JSON.stringify(payload),
+  });
+  const json = await res.json();
+  if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Không thể lưu địa chỉ');
+  return json.data;
+}
+
+export async function setDefaultUserAddress(addressId: string) {
+  const res = await fetch(`${API_BASE_URL}/user/addresses/${addressId}/default`, {
+    method: 'PATCH',
+    headers: getAuthHeader(),
+  });
+  const json = await res.json();
+  if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Không thể đặt mặc định');
+  return json.data;
+}
+
+export async function deleteUserAddress(addressId: string) {
+  const res = await fetch(`${API_BASE_URL}/user/addresses/${addressId}`, {
+    method: 'DELETE',
+    headers: getAuthHeader(),
+  });
+  const json = await res.json();
+  if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Không thể xóa địa chỉ');
+  return json.data;
+}
+
+export async function fetchDbCart(): Promise<{ id: string; product: Product; quantity: number }[]> {
+  const res = await fetch(`${API_BASE_URL}/user/cart`, { headers: getAuthHeader(), cache: 'no-store' });
+  if (!res.ok) return [];
+  const json = await res.json();
+  return json?.success ? (json.data || []) : [];
+}
+
+export async function syncDbCart(items: { product_id: string; quantity: number }[]) {
+  const res = await fetch(`${API_BASE_URL}/user/cart/sync`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+    body: JSON.stringify({ items }),
+  });
+  if (!res.ok) return [];
+  const json = await res.json();
+  return json?.success ? (json.data || []) : [];
+}
+
+export async function upsertDbCartItem(product_id: string, quantity: number) {
+  const res = await fetch(`${API_BASE_URL}/user/cart/items`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+    body: JSON.stringify({ product_id, quantity }),
+  });
+  if (!res.ok) return null;
+  const json = await res.json();
+  return json?.success ? json.data : null;
+}
+
+export async function removeDbCartItem(product_id: string) {
+  const res = await fetch(`${API_BASE_URL}/user/cart/items/${product_id}`, {
+    method: 'DELETE',
+    headers: getAuthHeader(),
+  });
+  if (!res.ok) return null;
+  const json = await res.json();
+  return json?.success ? json.data : null;
+}
+
+export async function clearDbCart() {
+  await fetch(`${API_BASE_URL}/user/cart`, { method: 'DELETE', headers: getAuthHeader() });
+}
+
+export async function fetchWishlist(): Promise<{ ids: string[]; products: Product[] }> {
+  const res = await fetch(`${API_BASE_URL}/user/wishlist`, { headers: getAuthHeader(), cache: 'no-store' });
+  if (!res.ok) return { ids: [], products: [] };
+  const json = await res.json();
+  return json?.success ? json.data : { ids: [], products: [] };
+}
+
+export async function toggleWishlistProduct(productId: string): Promise<{ product_id: string; liked: boolean }> {
+  const res = await fetch(`${API_BASE_URL}/user/wishlist/toggle/${productId}`, {
+    method: 'POST',
+    headers: getAuthHeader(),
+  });
+  const json = await res.json();
+  if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Vui lòng đăng nhập để yêu thích sản phẩm');
+  return json.data;
+}
+
+export async function fetchRecentlyViewed(): Promise<Product[]> {
+  const res = await fetch(`${API_BASE_URL}/user/recently-viewed`, { headers: getAuthHeader(), cache: 'no-store' });
+  if (!res.ok) return [];
+  const json = await res.json();
+  return json?.success ? (json.data || []) : [];
+}
+
+export async function recordRecentlyViewed(productId: string) {
+  try {
+    await fetch(`${API_BASE_URL}/user/recently-viewed/${productId}`, {
+      method: 'POST',
+      headers: getAuthHeader(),
+    });
+  } catch {}
+}
+
+export async function uploadReviewMedia(file: File): Promise<{ url: string; content_type: string }> {
+  const fd = new FormData();
+  fd.append('file', file);
+  const res = await fetch(`${API_BASE_URL}/products/reviews/upload-media`, {
+    method: 'POST',
+    headers: getAuthHeader(),
+    body: fd,
+  });
+  const json = await res.json();
+  if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Không thể tải tệp lên');
+  return json.data;
+}
+
+export async function requestOrderReturn(orderId: string, reason: string) {
+  const res = await fetch(`${API_BASE_URL}/orders/${orderId}/return-request`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+    body: JSON.stringify({ reason }),
+  });
+  const json = await res.json();
+  if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Không thể gửi yêu cầu trả hàng');
+  return json.data;
+}
+
+export async function fetchActivePromotions(): Promise<PromotionDTO[]> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/promotions/active`, { cache: 'no-store' });
+    const json = await res.json();
+    return json?.success ? (json.data || []) : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchActiveCarriers(): Promise<ShippingCarrierDTO[]> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/carriers/active`, { cache: 'no-store' });
+    const json = await res.json();
+    return json?.success ? (json.data || []) : [];
+  } catch {
+    return [];
+  }
+}
+
+// ==================== OPS CRUD (CATEGORIES, PROMOTIONS, CARRIERS, SHIPPERS) ====================
+
+export async function opsFetchCategories(token: string) {
+  const res = await fetch(`${API_BASE_URL}/ops/categories`, { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
+  const json = await res.json();
+  return json?.success ? (json.data || []) : [];
+}
+export async function opsCreateCategory(token: string, payload: { name: string; slug?: string; description?: string; icon?: string }) {
+  const res = await fetch(`${API_BASE_URL}/ops/categories`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify(payload),
+  });
+  const json = await res.json();
+  if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Không thể tạo danh mục');
+  return json.data;
+}
+export async function opsUpdateCategory(token: string, id: string, payload: { name?: string; description?: string; icon?: string }) {
+  const res = await fetch(`${API_BASE_URL}/ops/categories/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify(payload),
+  });
+  const json = await res.json();
+  if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Không thể cập nhật danh mục');
+  return json.data;
+}
+export async function opsDeleteCategory(token: string, id: string) {
+  const res = await fetch(`${API_BASE_URL}/ops/categories/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+  const json = await res.json();
+  if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Không thể xóa danh mục');
+  return json.data;
+}
+
+export async function opsFetchPromotions(token: string): Promise<PromotionDTO[]> {
+  const res = await fetch(`${API_BASE_URL}/ops/promotions`, { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
+  const json = await res.json();
+  return json?.success ? (json.data || []) : [];
+}
+export async function opsCreatePromotion(token: string, payload: any) {
+  const res = await fetch(`${API_BASE_URL}/ops/promotions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify(payload),
+  });
+  const json = await res.json();
+  if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Không thể tạo khuyến mãi');
+  return json.data;
+}
+export async function opsUpdatePromotion(token: string, id: string, payload: any) {
+  const res = await fetch(`${API_BASE_URL}/ops/promotions/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify(payload),
+  });
+  const json = await res.json();
+  if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Không thể cập nhật khuyến mãi');
+  return json.data;
+}
+export async function opsDeletePromotion(token: string, id: string) {
+  const res = await fetch(`${API_BASE_URL}/ops/promotions/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+  const json = await res.json();
+  if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Không thể xóa khuyến mãi');
+  return json.data;
+}
+
+export async function opsFetchCarriers(token: string): Promise<ShippingCarrierDTO[]> {
+  const res = await fetch(`${API_BASE_URL}/ops/carriers`, { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
+  const json = await res.json();
+  return json?.success ? (json.data || []) : [];
+}
+export async function opsCreateCarrier(token: string, payload: any) {
+  const res = await fetch(`${API_BASE_URL}/ops/carriers`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify(payload),
+  });
+  const json = await res.json();
+  if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Không thể tạo nhà vận chuyển');
+  return json.data;
+}
+export async function opsUpdateCarrier(token: string, id: string, payload: any) {
+  const res = await fetch(`${API_BASE_URL}/ops/carriers/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify(payload),
+  });
+  const json = await res.json();
+  if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Không thể cập nhật nhà vận chuyển');
+  return json.data;
+}
+export async function opsDeleteCarrier(token: string, id: string) {
+  const res = await fetch(`${API_BASE_URL}/ops/carriers/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+  const json = await res.json();
+  if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Không thể xóa nhà vận chuyển');
+  return json.data;
+}
+
+export async function opsFetchShippers(token: string): Promise<{ id: string; full_name: string; email: string; phone?: string }[]> {
+  const res = await fetch(`${API_BASE_URL}/ops/shippers`, { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
+  const json = await res.json();
+  return json?.success ? (json.data || []) : [];
+}
+
+export async function opsAssignShipper(token: string, orderId: string, shipperId: string | null) {
+  const res = await fetch(`${API_BASE_URL}/ops/orders/${orderId}/assign-shipper`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ shipper_id: shipperId }),
+  });
+  const json = await res.json();
+  if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Không thể phân công shipper');
+  return json.data;
+}
+
+// ==================== SHIPPER PORTAL ====================
+
+export async function fetchShipperOrders(token: string, status?: string): Promise<Order[]> {
+  const url = new URL(`${API_BASE_URL}/shipper/orders`);
+  if (status) url.searchParams.set('status', status);
+  const res = await fetch(url.toString(), { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
+  const json = await res.json();
+  if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Không thể tải danh sách đơn giao');
+  return json.data || [];
+}
+
+export async function fetchShipperStats(token: string) {
+  const res = await fetch(`${API_BASE_URL}/shipper/stats`, { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
+  const json = await res.json();
+  if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Không thể tải thống kê shipper');
+  return json.data;
+}
+
+export async function updateShipperOrderStatus(token: string, orderId: string, order_status: string, note?: string) {
+  const res = await fetch(`${API_BASE_URL}/shipper/orders/${orderId}/status`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ order_status, note }),
+  });
+  const json = await res.json();
+  if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Không thể cập nhật trạng thái giao hàng');
   return json.data;
 }

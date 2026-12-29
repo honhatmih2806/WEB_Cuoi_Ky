@@ -47,7 +47,7 @@ class ProductStockPriceUpdate(BaseModel):
 
 
 class OrderStatusUpdate(BaseModel):
-    order_status: str = Field(..., pattern="^(PENDING|PROCESSING|SHIPPED|DELIVERED|CANCELLED)$")
+    order_status: str = Field(..., pattern="^(PENDING|PROCESSING|SHIPPED|DELIVERED|CANCELLED|RETURN_REQUESTED|RETURNED)$")
 
 
 def _slugify(text: str) -> str:
@@ -295,8 +295,14 @@ def list_all_orders(db: Session = Depends(get_db), _: User = Depends(require_adm
             "shipping_priority": o.shipping_priority or "NORMAL",
             "total_amount": o.total_amount,
             "discount_amount": o.discount_amount,
+            "shipping_fee": int(o.shipping_fee or 0),
             "final_amount": o.final_amount,
+            "app_commission_amount": int(o.app_commission_amount or 0),
             "voucher_code": o.voucher_code,
+            "carrier_name": o.carrier_name,
+            "shipper_id": o.shipper_id,
+            "shipper_name": o.shipper.full_name if o.shipper else None,
+            "return_reason": o.return_reason,
             "created_at": o.created_at.strftime("%d/%m/%Y %H:%M"),
             "items": [
                 {

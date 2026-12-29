@@ -22,6 +22,8 @@ import {
   validateStreetAddress,
   validateVietnamesePhone,
 } from '../../services/validation';
+import { OpsManagementPanel } from '../../components/OpsManagementPanel';
+import { opsAssignShipper, opsFetchShippers } from '../../services/api';
 import { formatCurrency } from '../../components/ProductCard';
 import { ForgotPasswordModal } from '../../components/ForgotPasswordModal';
 
@@ -102,8 +104,9 @@ export default function AdminWarehousePage() {
   const [loginSuccess, setLoginSuccess] = useState<string>('');
   const [showForgotModal, setShowForgotModal] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<
-    'overview' | 'warehouse' | 'orders' | 'stores' | 'imports' | 'restocks' | 'users'
+    'overview' | 'warehouse' | 'orders' | 'stores' | 'imports' | 'restocks' | 'users' | 'ops'
   >('overview');
+  const [shippers, setShippers] = useState<{ id: string; full_name: string; email: string }[]>([]);
   const [stores, setStores] = useState<any[]>([]);
   const [showCreateStoreModal, setShowCreateStoreModal] = useState<boolean>(false);
   const [newStore, setNewStore] = useState({
@@ -785,6 +788,11 @@ export default function AdminWarehousePage() {
     }
   };
 
+  useEffect(() => {
+    if (!token) return;
+    opsFetchShippers(token).then((list) => setShippers(list)).catch(() => {});
+  }, [token]);
+
   const handleOrderStatusChange = async (orderId: string, newStatus: string) => {
     try {
       await updateAdminOrderStatus(token, orderId, newStatus);
@@ -979,6 +987,7 @@ export default function AdminWarehousePage() {
               { id: 'imports', label: `05. Lịch Sử Nhập Kho (${imports.length})` },
               { id: 'restocks', label: `06. Duyệt Nhập Hàng (${restocks.filter((r) => r.status === 'PENDING').length})` },
               { id: 'users', label: `07. Quản Lý User & Manager (${users.length})` },
+              { id: 'ops', label: '08. Danh Mục · KM · Vận Chuyển' },
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -1406,18 +1415,42 @@ export default function AdminWarehousePage() {
                         <td className="px-4 py-3 text-right font-bold text-gray-950">
                           {formatCurrency(ord.final_amount)}
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-3 space-y-1.5">
                           <select
                             value={ord.order_status}
                             onChange={(e) => handleOrderStatusChange(ord.id, e.target.value)}
-                            className="px-2.5 py-1 border border-gray-300 rounded text-xs bg-white font-semibold"
+                            className="w-full px-2.5 py-1 border border-gray-300 rounded text-xs bg-white font-semibold"
                           >
                             <option value="PENDING">PENDING (Chờ xác nhận)</option>
                             <option value="PROCESSING">PROCESSING (Đang đóng gói)</option>
                             <option value="SHIPPED">SHIPPED (Đang giao)</option>
                             <option value="DELIVERED">DELIVERED (Đã giao)</option>
+                            <option value="RETURN_REQUESTED">RETURN_REQUESTED (Yêu cầu trả hàng)</option>
+                            <option value="RETURNED">RETURNED (Đã trả hàng - Hoàn tiền)</option>
                             <option value="CANCELLED">CANCELLED (Đã hủy)</option>
                           </select>
+                          {shippers.length > 0 && (
+                            <select
+                              value={(ord as any).shipper_id || ''}
+                              onChange={async (e) => {
+                                try {
+                                  await opsAssignShipper(token, ord.id, e.target.value || null);
+                                  notify('Đã cập nhật phân công Shipper cho đơn ' + ord.order_code);
+                                  loadAll(token);
+                                } catch (err: any) {
+                                  notify(err.message || 'Lỗi phân công shipper');
+                                }
+                              }}
+                              className="w-full px-2 py-1 border border-teal-200 bg-teal-50/40 rounded text-[11px] font-medium text-teal-900"
+                            >
+                              <option value="">-- Phân công Shipper --</option>
+                              {shippers.map((sp) => (
+                                <option key={sp.id} value={sp.id}>
+                                  🚚 {sp.full_name}
+                                </option>
+                              ))}
+                            </select>
+                          )}
                         </td>
                       </tr>
                     ))
@@ -1427,6 +1460,11 @@ export default function AdminWarehousePage() {
             </div>
           </div>
         )}
+        {/* TAB 8: CATEGORIES, PROMOTIONS & SHIPPING CARRIERS */}
+        {activeTab === 'ops' && (
+          <OpsManagementPanel token={token} onNotify={(msg) => notify(msg)} />
+        )}
+
         {/* TAB 4: STORES CHAIN */}
         {activeTab === 'stores' && (
           <div className="space-y-6">
@@ -1941,6 +1979,7 @@ export default function AdminWarehousePage() {
                                 >
                                   {isSuper && <option value="SUPERADMIN">SUPERADMIN</option>}
                                   <option value="USER">USER</option>
+                                  <option value="SHIPPER">SHIPPER</option>
                                   <option value="MANAGER">MANAGER</option>
                                   <option value="ADMIN">ADMIN</option>
                                 </select>

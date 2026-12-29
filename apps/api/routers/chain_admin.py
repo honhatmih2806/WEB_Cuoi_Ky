@@ -57,12 +57,12 @@ class AdminCreateUserInput(BaseModel):
     password: str = Field(..., min_length=8, max_length=128)
     full_name: str = Field(..., min_length=2, max_length=150)
     phone: Optional[str] = Field(default=None, max_length=30)
-    role: str = Field(default="MANAGER", pattern="^(USER|MANAGER|ADMIN)$")
+    role: str = Field(default="MANAGER", pattern="^(USER|MANAGER|ADMIN|SHIPPER)$")
     store_id: Optional[str] = None
 
 
 class AdminUpdateUserRoleInput(BaseModel):
-    role: Optional[str] = Field(default=None, pattern="^(USER|MANAGER|ADMIN)$")
+    role: Optional[str] = Field(default=None, pattern="^(USER|MANAGER|ADMIN|SHIPPER)$")
     store_id: Optional[str] = None
     clear_store: bool = False
     is_active: Optional[bool] = None
@@ -161,7 +161,7 @@ def list_users(
             )
         )
     users = q.order_by(User.created_at.desc()).all()
-    role_rank = {"SUPERADMIN": 0, "ADMIN": 1, "MANAGER": 2, "USER": 3}
+    role_rank = {"SUPERADMIN": 0, "ADMIN": 1, "MANAGER": 2, "SHIPPER": 3, "USER": 4}
     users.sort(key=lambda u: role_rank.get(u.role, 9))
     return ApiResponse.ok(data=[_serialize_user(u) for u in users], meta={"total": len(users)})
 

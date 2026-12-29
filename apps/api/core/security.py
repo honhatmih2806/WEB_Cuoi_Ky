@@ -12,6 +12,7 @@ ROLE_USER = "USER"
 ROLE_ADMIN = "ADMIN"
 ROLE_SUPERADMIN = "SUPERADMIN"
 ROLE_MANAGER = "MANAGER"
+ROLE_SHIPPER = "SHIPPER"
 ADMIN_ROLES = {ROLE_ADMIN, ROLE_SUPERADMIN}
 pwd_context = CryptContext(schemes=["pbkdf2_sha256"], deprecated="auto")
 
@@ -29,7 +30,10 @@ def current_user(authorization: str | None = Header(default=None), db: Session =
     if not user or not user.is_active: raise AppException(code="ERR_AUTH_005", message="Tài khoản không còn hoạt động", status_code=403)
     return user
 def require_user(user: User = Depends(current_user)) -> User:
-    if user.role not in {ROLE_USER, ROLE_MANAGER, *ADMIN_ROLES}: raise AppException(code="ERR_AUTH_003", message="Không có quyền truy cập", status_code=403)
+    if user.role not in {ROLE_USER, ROLE_MANAGER, ROLE_SHIPPER, *ADMIN_ROLES}: raise AppException(code="ERR_AUTH_003", message="Không có quyền truy cập", status_code=403)
+    return user
+def require_shipper(user: User = Depends(current_user)) -> User:
+    if user.role not in {ROLE_SHIPPER, ROLE_MANAGER, *ADMIN_ROLES}: raise AppException(code="ERR_AUTH_003", message="Chỉ Shipper, Manager hoặc Admin được phép", status_code=403)
     return user
 def require_manager(user: User = Depends(current_user)) -> User:
     if user.role not in {ROLE_MANAGER, *ADMIN_ROLES}: raise AppException(code="ERR_AUTH_003", message="Chỉ Manager hoặc Admin được phép", status_code=403)

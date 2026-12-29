@@ -7,6 +7,8 @@ interface ProductCardProps {
   product: Product;
   onSelectProduct: (product: Product) => void;
   onAddToCart: (product: Product) => void;
+  isLiked?: boolean;
+  onToggleWishlist?: (product: Product) => void;
 }
 
 export const formatCurrency = (amount: number): string => {
@@ -21,6 +23,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   product,
   onSelectProduct,
   onAddToCart,
+  isLiked = false,
+  onToggleWishlist,
 }) => {
   const isAvailableToBuy =
     product.stock > 0 &&
@@ -54,6 +58,25 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             </span>
           )}
         </div>
+
+        {/* Wishlist Heart Button */}
+        {onToggleWishlist && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleWishlist(product);
+            }}
+            title={isLiked ? 'Bỏ yêu thích' : 'Thêm vào yêu thích'}
+            className={`absolute top-3 right-3 z-20 w-8 h-8 rounded-full flex items-center justify-center border shadow-sm transition ${
+              isLiked
+                ? 'bg-rose-500 text-white border-rose-500'
+                : 'bg-white/90 text-brand-slate border-brand-slate/20 hover:text-rose-500 hover:border-rose-300'
+            }`}
+          >
+            <span className="text-sm leading-none">{isLiked ? '♥' : '♡'}</span>
+          </button>
+        )}
 
         {/* Quick View Overlay on Hover */}
         <button
@@ -130,6 +153,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             </div>
 
             <div className="text-right">
+              {(product.sold_count ?? 0) > 0 && (
+                <div className="text-[10px] text-brand-slate font-medium">
+                  Đã bán {product.sold_count}
+                </div>
+              )}
               {product.business_status === 'DISCONTINUED' ? (
                 <span className="text-[11px] font-bold text-rose-700">Ngừng kinh doanh</span>
               ) : product.business_status === 'PAUSED' ? (

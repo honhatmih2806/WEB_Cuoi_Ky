@@ -1,12 +1,14 @@
+import os
+import uuid
 from typing import Optional, List
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, UploadFile, File
 from sqlalchemy.orm import Session
-from sqlalchemy import or_
+from sqlalchemy import or_, func
 
 from core.database import get_db
 from core.envelope import ApiResponse, MetaPagination
 from core.exceptions import AppException
-from models.entities import Product, Brand, Category, ProductSpecification, StoreInventory
+from models.entities import Product, Brand, Category, ProductSpecification, StoreInventory, Wishlist
 from schemas.dtos import ProductListItemDTO, ProductDetailDTO, SpecificationDTO, ReviewDTO
 
 router = APIRouter(prefix="/products", tags=["Products"])
@@ -36,6 +38,7 @@ def format_product_list_item(p: Product, store_inv: Optional[StoreInventory] = N
         thumbnail=p.thumbnail,
         brief_desc=p.brief_desc,
         stock=effective_stock,
+        sold_count=int(p.sold_count or 0),
         rating=p.rating,
         review_count=p.review_count,
         is_featured=p.is_featured,
@@ -63,7 +66,8 @@ def get_products(
     is_bundle: Optional[bool] = Query(None, description="Filter synergy bundles"),
     min_price: Optional[int] = Query(None, description="Minimum price VND"),
     max_price: Optional[int] = Query(None, description="Maximum price VND"),
-    sort_by: str = Query("price_desc", description="Sort: price_asc, price_desc, rating, newest"),
+    min_sold: Optional[int] = Query(None, description="Filter products with sold_count > min_sold"),
+    sort_by: str = Query("price_desc", description="Sort: price_asc, price_desc, rating, newest, bestseller, most_liked"),
     page: int = Query(1, ge=1),
     page_size: int = Query(24, ge=1, le=100),
     db: Session = Depends(get_db)
@@ -88,6 +92,9 @@ def get_products(
     if max_price is not None:
         q = q.filter(Product.price <= max_price)
 
+    if min_sold is not None:
+        q = q.filter(Product.sold_count > min_sold)
+
     if query:
         for word in query.strip().split():
             search = f"%{word}%"
@@ -100,6 +107,19 @@ def get_products(
         q = q.order_by(Product.price.desc(), Product.id.desc())
     elif sort_by == "rating":
         q = q.order_by(Product.rating.desc(), Product.review_count.desc())
+    elif sort_by == "bestseller":
+        q = q.filter(Product.sold_count > 10).order_by(Product.sold_count.desc(), Product.rating.desc())
+    elif sort_by == "most_liked":
+        wish_sub = (
+            db.query(Wishlist.product_id, func.count(Wishlist.id).label("w_cnt"))
+            .group_by(Wishlist.product_id)
+            .subquery()
+        )
+        q = q.outerjoin(wish_sub, Product.id == wish_sub.c.product_id).order_by(
+            func.coalesce(wish_sub.c.w_cnt, 0).desc(),
+            Product.rating.desc(),
+            Product.sold_count.desc(),
+        )
     else:
         q = q.order_by(Product.created_at.desc())
 
@@ -164,6 +184,7 @@ def get_product_by_slug(
             author_name=r.author_name,
             rating=r.rating,
             comment=r.comment,
+            media_urls=list(r.media_urls or []),
             verified_purchase=r.verified_purchase,
             created_at=r.created_at.strftime("%d/%m/%Y")
         ) for r in p.reviews
@@ -190,6 +211,7 @@ def get_product_by_slug(
         brief_desc=p.brief_desc,
         full_desc=p.full_desc,
         stock=effective_stock,
+        sold_count=int(p.sold_count or 0),
         rating=p.rating,
         review_count=p.review_count,
         is_featured=p.is_featured,
@@ -219,7 +241,32 @@ from models.entities import Order, OrderItem, Review, User
 
 class ProductReviewInput(BaseModel):
     rating: int = Field(..., ge=1, le=5)
-    comment: str = Field(..., min_length=3, max_length=1000)
+    comment: str = Field(..., min_length=50, max_length=2000)
+    media_urls: List[str] = Field(default_factory=list)
+
+
+UPLOAD_MEDIA_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "static", "review_media")
+os.makedirs(UPLOAD_MEDIA_DIR, exist_ok=True)
+
+
+@router.post("/reviews/upload-media")
+async def upload_review_media(
+    file: UploadFile = File(...),
+    user: User = Depends(get_current_user),
+):
+    allowed_prefixes = ("image/", "video/")
+    ctype = (file.content_type or "").lower()
+    if not any(ctype.startswith(p) for p in allowed_prefixes):
+        raise AppException(code="ERR_MEDIA_TYPE", message="Chỉ hỗ trợ tải lên tệp hình ảnh hoặc video", status_code=400)
+    content = await file.read()
+    if len(content) > 15 * 1024 * 1024:
+        raise AppException(code="ERR_MEDIA_SIZE", message="Dung lượng tệp tối đa 15MB", status_code=400)
+    ext = os.path.splitext(file.filename or "")[1].lower() or (".mp4" if ctype.startswith("video/") else ".jpg")
+    fname = f"{uuid.uuid4().hex}{ext}"
+    fpath = os.path.join(UPLOAD_MEDIA_DIR, fname)
+    with open(fpath, "wb") as f:
+        f.write(content)
+    return ApiResponse.ok(data={"url": f"/static/review_media/{fname}", "content_type": ctype})
 
 
 @router.post("/{product_id}/reviews", status_code=201)
@@ -232,6 +279,10 @@ def create_product_review(
     product = db.query(Product).filter(Product.id == product_id).first()
     if not product:
         raise AppException(code="ERR_NOT_FOUND", message="Không tìm thấy sản phẩm để đánh giá", status_code=404)
+
+    clean_comment = payload.comment.strip()
+    if len(clean_comment) < 50:
+        raise AppException(code="ERR_REVIEW_LEN", message="Bình luận đánh giá phải có tối thiểu 50 ký tự", status_code=422)
 
     has_purchased = (
         db.query(OrderItem)
@@ -249,7 +300,8 @@ def create_product_review(
         product_id=product.id,
         author_name=user.full_name or user.email,
         rating=int(payload.rating),
-        comment=payload.comment.strip(),
+        comment=clean_comment,
+        media_urls=[u for u in payload.media_urls if u][:5],
         verified_purchase=has_purchased,
     )
     db.add(review)

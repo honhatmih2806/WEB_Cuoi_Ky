@@ -82,6 +82,17 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <span className="text-brand-slate">•</span>
               </>
             )}
+            {authUser?.role === 'SHIPPER' && (
+              <>
+                <a
+                  href="/shipper"
+                  className="text-brand-accent hover:text-white transition font-semibold"
+                >
+                  Cổng Giao Hàng (Shipper)
+                </a>
+                <span className="text-brand-slate">•</span>
+              </>
+            )}
             <button
               onClick={onOpenTracking}
               className="text-brand-accent hover:text-white transition underline underline-offset-2 font-medium"
