@@ -1,10 +1,11 @@
 from collections import defaultdict
-from typing import List
+from typing import List, Optional
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 from core.database import get_db
 from core.envelope import ApiResponse
+from core.geo import haversine_km, resolve_location_coords, resolve_store_coords
 from models.entities import Product, Store, StoreInventory
 
 router = APIRouter(prefix="/stores", tags=["Stores"])
@@ -17,6 +18,8 @@ class AvailabilityCartItem(BaseModel):
 
 class StoreAvailabilityRequest(BaseModel):
     items: List[AvailabilityCartItem] = Field(default_factory=list)
+    province_name: Optional[str] = None
+    district_name: Optional[str] = None
 
 
 @router.get("")
@@ -29,6 +32,8 @@ def list_stores(db: Session = Depends(get_db)):
                 "name": s.name,
                 "address": s.address,
                 "phone": s.phone,
+                "latitude": s.latitude,
+                "longitude": s.longitude,
                 "is_active": s.is_active,
             }
             for s in db.query(Store).filter(Store.is_active == True).order_by(Store.name.asc()).all()
@@ -36,27 +41,99 @@ def list_stores(db: Session = Depends(get_db)):
     )
 
 
+def _format_km(km: Optional[float]) -> str:
+    if km is None:
+        return ""
+    if km < 1:
+        return "< 1 km"
+    if km >= 100:
+        return f"~{int(round(km)):,} km".replace(",", ".")
+    return f"~{km:.1f} km"
+
+
+def _apply_geo_routing(
+    store_results: list[dict],
+    store_obj_map: dict[str, Store],
+    province_name: Optional[str],
+    district_name: Optional[str],
+) -> tuple[list[dict], Optional[str], Optional[str], bool]:
+    customer_coords = resolve_location_coords(province_name, district_name)
+    for row in store_results:
+        s_obj = store_obj_map.get(row["id"])
+        s_coords = resolve_store_coords(s_obj) if s_obj else None
+        if customer_coords and s_coords:
+            row["distance_km"] = haversine_km(customer_coords[0], customer_coords[1], s_coords[0], s_coords[1])
+        else:
+            row["distance_km"] = None
+        row["is_recommended"] = False
+
+    if customer_coords:
+        store_results.sort(
+            key=lambda r: (
+                0 if r["can_fulfill"] else 1,
+                r["distance_km"] if r["distance_km"] is not None else 999999.0,
+                r["name"],
+            )
+        )
+    else:
+        store_results.sort(key=lambda r: (0 if r["can_fulfill"] else 1, r["name"]))
+
+    eligible = [r for r in store_results if r["can_fulfill"]]
+    recommended = eligible[0] if eligible else None
+    recommended_id = recommended["id"] if recommended else None
+    routing_note: Optional[str] = None
+
+    if recommended and customer_coords:
+        recommended["is_recommended"] = True
+        with_dist = [r for r in store_results if r["distance_km"] is not None]
+        nearest_overall = min(with_dist, key=lambda r: r["distance_km"]) if with_dist else None
+        rec_dist_str = _format_km(recommended["distance_km"])
+        if nearest_overall and nearest_overall["id"] != recommended["id"] and not nearest_overall["can_fulfill"]:
+            near_dist_str = _format_km(nearest_overall["distance_km"])
+            routing_note = (
+                f"Chi nhánh gần nhất ({nearest_overall['name']} · {near_dist_str}) hiện "
+                f"{nearest_overall['status_label'].lower()} → Đã tự động đề xuất chi nhánh gần kế tiếp còn đủ hàng: "
+                f"{recommended['name']} ({rec_dist_str})."
+            )
+        elif recommended["distance_km"] is not None:
+            routing_note = (
+                f"Đề xuất chi nhánh gần vị trí giao hàng nhất còn đủ hàng: "
+                f"{recommended['name']} ({rec_dist_str})."
+            )
+
+    return store_results, recommended_id, routing_note, bool(customer_coords)
+
+
 @router.post("/availability")
 def check_stores_availability(payload: StoreAvailabilityRequest, db: Session = Depends(get_db)):
     stores = db.query(Store).filter(Store.is_active == True).order_by(Store.name.asc()).all()
+    store_obj_map = {s.id: s for s in stores}
+
     if not payload.items:
+        base_rows = [
+            {
+                "id": s.id,
+                "code": s.code,
+                "name": s.name,
+                "address": s.address,
+                "phone": s.phone,
+                "can_fulfill": True,
+                "status_label": "Còn đủ hàng",
+                "shortages": [],
+            }
+            for s in stores
+        ]
+        routed, rec_id, note, matched = _apply_geo_routing(
+            base_rows, store_obj_map, payload.province_name, payload.district_name
+        )
         return ApiResponse.ok(
             data={
-                "any_store_available": len(stores) > 0,
+                "any_store_available": len(routed) > 0,
+                "recommended_store_id": rec_id,
+                "routing_note": note,
+                "location_matched": matched,
                 "globally_unavailable_products": [],
-                "stores": [
-                    {
-                        "id": s.id,
-                        "code": s.code,
-                        "name": s.name,
-                        "address": s.address,
-                        "phone": s.phone,
-                        "can_fulfill": True,
-                        "status_label": "Còn đủ hàng",
-                        "shortages": [],
-                    }
-                    for s in stores
-                ],
+                "stores": routed,
             }
         )
 
@@ -205,9 +282,16 @@ def check_stores_availability(payload: StoreAvailabilityRequest, db: Session = D
                 }
             )
 
+    store_results, rec_id, routing_note, location_matched = _apply_geo_routing(
+        store_results, store_obj_map, payload.province_name, payload.district_name
+    )
+
     return ApiResponse.ok(
         data={
             "any_store_available": any(s["can_fulfill"] for s in store_results),
+            "recommended_store_id": rec_id,
+            "routing_note": routing_note,
+            "location_matched": location_matched,
             "globally_unavailable_products": globally_unavailable,
             "stores": store_results,
         }

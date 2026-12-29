@@ -137,6 +137,8 @@ export interface StoreAvailabilityItem {
   phone?: string;
   can_fulfill: boolean;
   status_label: string;
+  distance_km?: number | null;
+  is_recommended?: boolean;
   shortages: StoreShortageItem[];
 }
 
@@ -150,6 +152,9 @@ export interface GloballyUnavailableProduct {
 
 export interface StoreAvailabilityResponse {
   any_store_available: boolean;
+  recommended_store_id?: string | null;
+  routing_note?: string | null;
+  location_matched?: boolean;
   globally_unavailable_products: GloballyUnavailableProduct[];
   stores: StoreAvailabilityItem[];
 }
@@ -204,13 +209,18 @@ export async function fetchStores(): Promise<StoreInfo[]> {
 }
 
 export async function checkStoreAvailability(
-  items: { product_id: string; quantity: number }[]
+  items: { product_id: string; quantity: number }[],
+  location?: { province_name?: string; district_name?: string }
 ): Promise<StoreAvailabilityResponse | null> {
   try {
     const res = await fetch(`${API_BASE_URL}/stores/availability`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ items }),
+      body: JSON.stringify({
+        items,
+        province_name: location?.province_name || undefined,
+        district_name: location?.district_name || undefined,
+      }),
       cache: 'no-store',
     });
     if (!res.ok) return null;
