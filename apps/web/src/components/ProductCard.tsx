@@ -109,7 +109,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             </div>
 
             <div className="text-right">
-              {product.stock > 0 ? (
+              {product.business_status === 'DISCONTINUED' ? (
+                <span className="text-[11px] font-bold text-rose-700">Ngừng kinh doanh</span>
+              ) : product.business_status === 'PAUSED' ? (
+                <span className="text-[11px] font-bold text-amber-700">Tạm ngưng bán</span>
+              ) : product.stock > 0 ? (
                 <span className="text-[11px] font-medium text-emerald-700">
                   Còn hàng ({product.stock})
                 </span>
@@ -118,7 +122,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               ) : product.availability === 'preorder' ? (
                 <span className="text-[11px] font-medium text-amber-700">Hàng đặt trước</span>
               ) : (
-                <span className="text-[11px] font-medium text-gray-500">Chưa xác minh tồn kho</span>
+                <span className="text-[11px] font-medium text-gray-500">Hết hàng tại chi nhánh</span>
               )}
             </div>
           </div>
@@ -126,14 +130,22 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           {/* Action Button */}
           <button
             onClick={() => onAddToCart(product)}
-            disabled={product.stock <= 0 || product.business_status === 'DISCONTINUED'}
+            disabled={product.stock <= 0 || product.business_status === 'DISCONTINUED' || product.business_status === 'PAUSED'}
             className={`w-full py-2.5 px-3 rounded-lg text-xs font-semibold transition-colors ${
-              product.stock > 0 && product.business_status !== 'DISCONTINUED'
+              product.stock > 0 && product.business_status !== 'DISCONTINUED' && product.business_status !== 'PAUSED'
                 ? 'bg-gray-950 hover:bg-black text-white'
                 : 'bg-gray-100 text-gray-400 cursor-not-allowed'
             }`}
           >
-            {product.stock > 0 ? 'Thêm vào giỏ hàng' : product.availability === 'preorder' ? 'Liên hệ đặt trước' : 'Chưa thể đặt online'}
+            {product.business_status === 'DISCONTINUED'
+              ? 'Ngừng kinh doanh'
+              : product.business_status === 'PAUSED'
+              ? 'Tạm ngưng bán'
+              : product.stock > 0
+              ? 'Thêm vào giỏ hàng'
+              : product.availability === 'preorder'
+              ? 'Liên hệ đặt trước'
+              : 'Hết hàng'}
           </button>
         </div>
       </div>

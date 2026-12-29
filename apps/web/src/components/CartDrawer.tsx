@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { X, Trash2, ShoppingBag } from 'lucide-react';
 import { CartItem } from '../types';
 import { formatCurrency } from './ProductCard';
+import { calculateVoucherDiscount } from '../services/api';
 
 interface CartDrawerProps {
   isOpen: boolean;
@@ -30,16 +31,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
   const subtotal = items.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
 
-  // Voucher discount calculation
-  let discount = 0;
-  if (appliedVoucher === 'UTEVIP' || appliedVoucher === 'TITANVIP') {
-    discount = Math.min(Math.round(subtotal * 0.05), 3000000);
-  } else if (appliedVoucher === 'LUXURY' || appliedVoucher === 'SYNERGY') {
-    discount = Math.min(Math.round(subtotal * 0.10), 6000000);
-  } else if ((appliedVoucher === 'UTETECHSTORE' || appliedVoucher === 'TECHSTORE') && subtotal >= 20000000) {
-    discount = 1000000;
-  }
-
+  // Unified voucher discount calculation (synced 1:1 with Backend orders.py)
+  const voucherCalc = calculateVoucherDiscount(appliedVoucher, subtotal);
+  const discount = voucherCalc.valid ? voucherCalc.discount : 0;
   const finalTotal = Math.max(0, subtotal - discount);
 
   const handleApplyVoucher = () => {
@@ -49,10 +43,12 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
       setAppliedVoucher('');
       return;
     }
-    if (code === 'UTEVIP' || code === 'TITANVIP' || code === 'LUXURY' || code === 'SYNERGY' || code === 'UTETECHSTORE' || code === 'TECHSTORE') {
-      setAppliedVoucher(code);
+    const res = calculateVoucherDiscount(code, subtotal);
+    if (res.valid) {
+      setAppliedVoucher(res.code);
     } else {
-      setVoucherError('Mã không hợp lệ. Gợi ý: UTEVIP (giảm 5%), LUXURY (giảm 10%), UTETECHSTORE (giảm 1.000.000đ)');
+      setAppliedVoucher('');
+      setVoucherError(res.error || 'Mã không hợp lệ.');
     }
   };
 

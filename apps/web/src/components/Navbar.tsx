@@ -38,14 +38,13 @@ export const Navbar: React.FC<NavbarProps> = ({
   const categoriesList = [
     { slug: 'all', name: 'Tất cả sản phẩm' },
     { slug: 'laptops', name: 'Máy tính xách tay' },
+    { slug: 'pc-components', name: 'Linh kiện & AI' },
+    { slug: 'memory', name: 'RAM & Bộ nhớ' },
+    { slug: 'monitors', name: 'Màn hình' },
     { slug: 'smartphones', name: 'Điện thoại' },
     { slug: 'tablets', name: 'Máy tính bảng' },
     { slug: 'audio', name: 'Âm thanh Hi-Fi' },
-    { slug: 'monitors', name: 'Màn hình' },
-    { slug: 'pc-components', name: 'Linh kiện & AI' },
-    { slug: 'consoles', name: 'Máy chơi game' },
     { slug: 'accessories', name: 'Phụ kiện cao cấp' },
-    { slug: 'bundles', name: 'Combo ưu đãi' },
   ];
 
   return (
@@ -61,13 +60,28 @@ export const Navbar: React.FC<NavbarProps> = ({
             <span className="hidden sm:inline">Bảo hành 1 đổi 1 trong 30 ngày</span>
           </div>
           <div className="flex items-center gap-4 text-[11px]">
-            <a
-              href={authUser?.role === 'MANAGER' ? '/manager' : '/admin'}
-              className="text-gray-900 hover:text-black transition font-semibold"
-            >
-              Quản lý Kho &amp; Đơn hàng
-            </a>
-            <span className="text-gray-300">•</span>
+            {(authUser?.role === 'ADMIN' || authUser?.role === 'SUPERADMIN') && (
+              <>
+                <a
+                  href="/admin"
+                  className="text-gray-900 hover:text-black transition font-semibold"
+                >
+                  Quản trị Hệ thống
+                </a>
+                <span className="text-gray-300">•</span>
+              </>
+            )}
+            {authUser?.role === 'MANAGER' && (
+              <>
+                <a
+                  href="/manager"
+                  className="text-gray-900 hover:text-black transition font-semibold"
+                >
+                  Quản lý Chi nhánh
+                </a>
+                <span className="text-gray-300">•</span>
+              </>
+            )}
             <button
               onClick={onOpenTracking}
               className="text-gray-600 hover:text-black transition underline underline-offset-2 font-medium"
@@ -125,9 +139,25 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* Action Controls */}
         <div className="flex items-center gap-2.5 sm:gap-3">
           {authUser ? (
-            <button onClick={onLogout} className="hidden sm:block max-w-[150px] truncate rounded-lg border border-gray-300 px-3.5 py-2 text-xs font-semibold text-gray-800 hover:border-gray-950" title="Đăng xuất">
-              {authUser.full_name} · {authUser.role}
-            </button>
+            <div className="flex items-center gap-1.5">
+              <a
+                href="/profile"
+                className="hidden sm:inline-flex items-center gap-1.5 max-w-[180px] truncate rounded-lg border border-gray-300 px-3 py-2 text-xs font-semibold text-gray-800 hover:border-gray-950 hover:bg-gray-50 transition"
+                title="Hồ sơ & Đơn hàng của tôi"
+              >
+                <span className="truncate">{authUser.full_name}</span>
+                <span className="text-[10px] px-1.5 py-0.5 rounded bg-gray-100 text-gray-600 font-bold">
+                  {authUser.role}
+                </span>
+              </a>
+              <button
+                onClick={onLogout}
+                className="rounded-lg border border-gray-200 px-2.5 py-2 text-xs font-medium text-gray-600 hover:border-gray-950 hover:text-gray-950 transition"
+                title="Đăng xuất"
+              >
+                Thoát
+              </button>
+            </div>
           ) : (
             <button onClick={onOpenLogin} className="rounded-lg border border-gray-300 px-3.5 py-2 text-xs font-semibold text-gray-800 hover:border-gray-950 hover:bg-gray-50">Đăng nhập / Đăng ký</button>
           )}

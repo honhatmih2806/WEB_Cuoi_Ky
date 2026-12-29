@@ -1,66 +1,716 @@
-import json, os, subprocess, sys, uuid
+import random
 from datetime import datetime
-from typing import Optional
+from typing import List, Optional
 from fastapi import APIRouter, Depends, BackgroundTasks
-from pydantic import BaseModel, Field
-from sqlalchemy.orm import Session
-from sqlalchemy import func
+from pydantic import BaseModel, EmailStr, Field
+from sqlalchemy import func, or_
+from sqlalchemy.orm import Session, joinedload
 from core.database import get_db
 from core.envelope import ApiResponse
-from core.security import require_admin
+from core.exceptions import AppException
+from core.security import ADMIN_ROLES, get_password_hash, require_admin
 from models.entities import Store, Order, ImportBatch, ImportItem, RestockRequest, StoreInventory, User, Product
 from services.import_service import run_import
 
 router = APIRouter(prefix="/admin", tags=["Admin Chain"])
+
+
 class StoreInput(BaseModel):
     code: str = Field(..., min_length=2)
-    name: str
+    name: str = Field(..., min_length=2)
     address: str = ""
     phone: Optional[str] = None
     is_active: bool = True
+    manager_id: Optional[str] = None
+
+
+class StoreUpdateInput(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=2)
+    address: Optional[str] = None
+    phone: Optional[str] = None
+    is_active: Optional[bool] = None
+
+
+class AssignStoreManagerInput(BaseModel):
+    manager_id: Optional[str] = None
+    auto_promote: bool = True
+
+
+class AdminCreateUserInput(BaseModel):
+    email: EmailStr
+    password: str = Field(..., min_length=8, max_length=128)
+    full_name: str = Field(..., min_length=2, max_length=150)
+    phone: Optional[str] = Field(default=None, max_length=30)
+    role: str = Field(default="MANAGER", pattern="^(USER|MANAGER|ADMIN)$")
+    store_id: Optional[str] = None
+
+
+class AdminUpdateUserRoleInput(BaseModel):
+    role: Optional[str] = Field(default=None, pattern="^(USER|MANAGER|ADMIN)$")
+    store_id: Optional[str] = None
+    clear_store: bool = False
+    is_active: Optional[bool] = None
+
+
 class RestockDecision(BaseModel):
     status: str
 
+
+class StoreAllocationItem(BaseModel):
+    store_id: str
+    assigned: bool = True
+    stock: int = Field(default=0, ge=0)
+    business_status: str = Field(default="ACTIVE", pattern="^(ACTIVE|PAUSED|DISCONTINUED)$")
+
+
+class ProductStoreAllocationInput(BaseModel):
+    allocations: List[StoreAllocationItem] = Field(default_factory=list)
+    deduct_from_central: bool = True
+
+
+class BulkAssignStoreProductsInput(BaseModel):
+    product_ids: List[str] = Field(..., min_length=1)
+    stock: int = Field(default=5, ge=0)
+    business_status: str = Field(default="ACTIVE", pattern="^(ACTIVE|PAUSED|DISCONTINUED)$")
+    mode: str = Field(default="set", pattern="^(set|add)$")
+    deduct_from_central: bool = True
+
+
+class BulkUnassignStoreProductsInput(BaseModel):
+    product_ids: List[str] = Field(..., min_length=1)
+    store_id: Optional[str] = None
+
+
+def _serialize_user(u: User) -> dict:
+    return {
+        "id": u.id,
+        "username": u.username,
+        "email": u.email,
+        "full_name": u.full_name,
+        "phone": u.phone,
+        "role": u.role,
+        "store_id": u.store_id,
+        "store_code": u.store.code if u.store else None,
+        "store_name": u.store.name if u.store else None,
+        "is_active": u.is_active,
+        "is_verified": u.is_verified,
+        "created_at": u.created_at.strftime("%d/%m/%Y %H:%M") if u.created_at else None,
+    }
+
+
+def _assign_manager_to_store(db: Session, manager: User, store_id: Optional[str]) -> Optional[str]:
+    """Assign a MANAGER to a store enforcing 1 Store <-> 1 Manager. Returns displaced manager email if any."""
+    displaced_email: Optional[str] = None
+    if not store_id:
+        manager.store_id = None
+        return None
+
+    store = db.query(Store).filter(Store.id == store_id).first()
+    if not store:
+        raise AppException(code="ERR_STORE_001", message="Không tìm thấy chi nhánh/kho hàng", status_code=404)
+
+    # Free the target store from any previous manager so each store has at most 1 manager
+    previous_managers = (
+        db.query(User)
+        .filter(User.store_id == store.id, User.role == "MANAGER", User.id != manager.id)
+        .all()
+    )
+    for prev in previous_managers:
+        displaced_email = prev.email
+        prev.store_id = None
+
+    manager.store_id = store.id
+    return displaced_email
+
+
+@router.get("/users")
+def list_users(
+    role: Optional[str] = None,
+    query: Optional[str] = None,
+    db: Session = Depends(get_db),
+    _: User = Depends(require_admin),
+):
+    q = db.query(User).options(joinedload(User.store))
+    if role and role.upper() in {"USER", "MANAGER", "ADMIN", "SUPERADMIN"}:
+        q = q.filter(User.role == role.upper())
+    term = (query or "").strip().lower()
+    if term:
+        like = f"%{term}%"
+        q = q.filter(
+            or_(
+                func.lower(User.email).like(like),
+                func.lower(User.full_name).like(like),
+                func.lower(func.coalesce(User.username, "")).like(like),
+                func.lower(func.coalesce(User.phone, "")).like(like),
+            )
+        )
+    users = q.order_by(User.created_at.desc()).all()
+    role_rank = {"SUPERADMIN": 0, "ADMIN": 1, "MANAGER": 2, "USER": 3}
+    users.sort(key=lambda u: role_rank.get(u.role, 9))
+    return ApiResponse.ok(data=[_serialize_user(u) for u in users], meta={"total": len(users)})
+
+
+@router.post("/users", status_code=201)
+def create_user(
+    payload: AdminCreateUserInput,
+    db: Session = Depends(get_db),
+    _: User = Depends(require_admin),
+):
+    email = payload.email.strip().lower()
+    if db.query(User).filter(func.lower(User.email) == email).first():
+        raise AppException(code="ERR_AUTH_004", message="Email này đã tồn tại trong hệ thống", status_code=409)
+
+    base_username = email.split("@")[0]
+    username = base_username
+    if db.query(User).filter(func.lower(User.username) == username.lower()).first():
+        username = f"{base_username}_{random.randint(1000, 9999)}"
+
+    target_role = payload.role.upper()
+    user = User(
+        email=email,
+        username=username,
+        hashed_password=get_password_hash(payload.password),
+        full_name=payload.full_name.strip(),
+        phone=payload.phone.strip() if payload.phone else None,
+        role=target_role,
+        store_id=None,
+        is_verified=True,
+        is_active=True,
+    )
+    db.add(user)
+    db.flush()
+
+    displaced = None
+    if target_role == "MANAGER" and payload.store_id:
+        displaced = _assign_manager_to_store(db, user, payload.store_id)
+
+    db.commit()
+    user = db.query(User).options(joinedload(User.store)).filter(User.id == user.id).first()
+    res = _serialize_user(user)
+    if displaced:
+        res["note"] = f"Đã chuyển quyền quản lý chi nhánh từ {displaced} sang {user.email}"
+    return ApiResponse.ok(data=res)
+
+
+@router.patch("/users/{user_id}/role")
+def update_user_role_and_store(
+    user_id: str,
+    payload: AdminUpdateUserRoleInput,
+    db: Session = Depends(get_db),
+    current_admin: User = Depends(require_admin),
+):
+    target = db.query(User).options(joinedload(User.store)).filter(User.id == user_id).first()
+    if not target:
+        raise AppException(code="ERR_AUTH_007", message="Không tìm thấy tài khoản", status_code=404)
+
+    if target.id == current_admin.id:
+        if payload.is_active is False:
+            raise AppException(code="ERR_AUTH_010", message="Không thể tự khóa tài khoản đang đăng nhập", status_code=400)
+        if payload.role and payload.role.upper() != target.role:
+            raise AppException(code="ERR_AUTH_010", message="Không thể tự hạ quyền tài khoản đang đăng nhập", status_code=400)
+
+    if target.role == "SUPERADMIN" and current_admin.role != "SUPERADMIN":
+        raise AppException(code="ERR_AUTH_003", message="Không có quyền chỉnh sửa tài khoản SUPERADMIN", status_code=403)
+
+    if payload.is_active is not None:
+        target.is_active = payload.is_active
+
+    next_role = payload.role.upper() if payload.role else target.role
+    target.role = next_role
+
+    displaced = None
+    if next_role == "MANAGER":
+        if payload.clear_store:
+            target.store_id = None
+        elif payload.store_id is not None:
+            displaced = _assign_manager_to_store(db, target, payload.store_id or None)
+    else:
+        # USER / ADMIN does not hold a branch manager slot
+        target.store_id = None
+
+    db.commit()
+    target = db.query(User).options(joinedload(User.store)).filter(User.id == target.id).first()
+    res = _serialize_user(target)
+    if displaced:
+        res["note"] = f"Đã chuyển quyền quản lý chi nhánh từ {displaced} sang {target.email}"
+    return ApiResponse.ok(data=res)
+
+
 @router.get("/stores")
 def stores(db: Session = Depends(get_db), _: User = Depends(require_admin)):
-    rows = db.query(Store).all(); data=[]
+    rows = db.query(Store).options(joinedload(Store.users)).order_by(Store.name.asc()).all()
+    data = []
     for s in rows:
         orders = db.query(Order).filter(Order.store_id == s.id, Order.order_status != "CANCELLED").all()
-        data.append({"id": s.id, "code": s.code, "name": s.name, "address": s.address, "phone": s.phone, "is_active": s.is_active, "total_orders": len(orders), "total_revenue": sum(o.final_amount for o in orders)})
+        mgr = next((u for u in s.users if u.role == "MANAGER" and u.is_active), None) or next(
+            (u for u in s.users if u.role == "MANAGER"), None
+        )
+        data.append({
+            "id": s.id,
+            "code": s.code,
+            "name": s.name,
+            "address": s.address,
+            "phone": s.phone,
+            "is_active": s.is_active,
+            "manager_id": mgr.id if mgr else None,
+            "manager_name": mgr.full_name if mgr else None,
+            "manager_email": mgr.email if mgr else None,
+            "total_orders": len(orders),
+            "total_revenue": sum(o.final_amount for o in orders),
+        })
     return ApiResponse.ok(data=data)
+
 
 @router.post("/stores", status_code=201)
 def create_store(payload: StoreInput, db: Session = Depends(get_db), _: User = Depends(require_admin)):
-    if db.query(Store).filter(Store.code == payload.code.upper()).first(): return ApiResponse.ok(data={"message": "Chi nhánh đã tồn tại"})
-    row=Store(code=payload.code.upper(), name=payload.name, address=payload.address, phone=payload.phone, is_active=payload.is_active); db.add(row); db.commit(); db.refresh(row)
-    return ApiResponse.ok(data={"id": row.id, "code": row.code})
+    code = payload.code.strip().upper()
+    if db.query(Store).filter(Store.code == code).first():
+        raise AppException(code="ERR_STORE_DUP", message=f"Mã chi nhánh '{code}' đã tồn tại", status_code=409)
+    row = Store(
+        code=code,
+        name=payload.name.strip(),
+        address=payload.address.strip(),
+        phone=payload.phone.strip() if payload.phone else None,
+        is_active=payload.is_active,
+    )
+    db.add(row)
+    db.flush()
+
+    if payload.manager_id:
+        mgr = db.query(User).filter(User.id == payload.manager_id).first()
+        if mgr and mgr.role not in ADMIN_ROLES:
+            mgr.role = "MANAGER"
+            _assign_manager_to_store(db, mgr, row.id)
+
+    db.commit()
+    db.refresh(row)
+    return ApiResponse.ok(data={"id": row.id, "code": row.code, "name": row.name})
+
+
+@router.patch("/stores/{store_id}")
+def update_store(store_id: str, payload: StoreUpdateInput, db: Session = Depends(get_db), _: User = Depends(require_admin)):
+    row = db.query(Store).filter(Store.id == store_id).first()
+    if not row:
+        raise AppException(code="ERR_STORE_001", message="Không tìm thấy chi nhánh/kho hàng", status_code=404)
+    if payload.name is not None:
+        row.name = payload.name.strip()
+    if payload.address is not None:
+        row.address = payload.address.strip()
+    if payload.phone is not None:
+        row.phone = payload.phone.strip() or None
+    if payload.is_active is not None:
+        row.is_active = payload.is_active
+    db.commit()
+    return ApiResponse.ok(data={"id": row.id, "code": row.code, "name": row.name, "is_active": row.is_active})
+
+
+@router.patch("/stores/{store_id}/assign-manager")
+def assign_store_manager(
+    store_id: str,
+    payload: AssignStoreManagerInput,
+    db: Session = Depends(get_db),
+    _: User = Depends(require_admin),
+):
+    store = db.query(Store).filter(Store.id == store_id).first()
+    if not store:
+        raise AppException(code="ERR_STORE_001", message="Không tìm thấy chi nhánh/kho hàng", status_code=404)
+
+    if not payload.manager_id:
+        for prev in db.query(User).filter(User.store_id == store.id, User.role == "MANAGER").all():
+            prev.store_id = None
+        db.commit()
+        return ApiResponse.ok(data={"store_id": store.id, "store_name": store.name, "manager_id": None, "message": f"Đã gỡ Manager khỏi {store.name}"})
+
+    target = db.query(User).filter(User.id == payload.manager_id).first()
+    if not target:
+        raise AppException(code="ERR_AUTH_007", message="Không tìm thấy tài khoản được chọn", status_code=404)
+    if not target.is_active:
+        raise AppException(code="ERR_AUTH_005", message="Tài khoản này đang bị khóa, không thể gán quản lý kho", status_code=400)
+    if target.role in ADMIN_ROLES:
+        raise AppException(code="ERR_AUTH_011", message="Không thể gán tài khoản ADMIN làm Manager chi nhánh", status_code=400)
+
+    promoted = False
+    if target.role == "USER":
+        if not payload.auto_promote:
+            raise AppException(code="ERR_AUTH_012", message="Tài khoản này chưa có quyền MANAGER", status_code=400)
+        target.role = "MANAGER"
+        promoted = True
+
+    displaced = _assign_manager_to_store(db, target, store.id)
+    db.commit()
+
+    msg = f"Đã gán {target.full_name} ({target.email}) quản lý {store.name}"
+    if promoted:
+        msg += " (đã tự động nâng quyền USER → MANAGER)"
+    if displaced:
+        msg += f" · đã gỡ khỏi {displaced}"
+    return ApiResponse.ok(
+        data={
+            "store_id": store.id,
+            "store_name": store.name,
+            "manager_id": target.id,
+            "manager_name": target.full_name,
+            "manager_email": target.email,
+            "promoted": promoted,
+            "message": msg,
+        }
+    )
+
 
 @router.get("/imports")
 def imports(db: Session = Depends(get_db), _: User = Depends(require_admin)):
     return ApiResponse.ok(data=[{"id": b.id, "batch_code": b.batch_code, "source_name": b.source_name, "total_items": b.total_items, "category_summary": b.category_summary, "status": b.status, "created_at": b.created_at.isoformat(), "alerts": sum(1 for i in b.items if (i.price_diff_percent or 0) > 10)} for b in db.query(ImportBatch).order_by(ImportBatch.created_at.desc()).all()])
 
+
 @router.get("/imports/{batch_id}")
 def import_detail(batch_id: str, db: Session = Depends(get_db), _: User = Depends(require_admin)):
-    b=db.query(ImportBatch).filter(ImportBatch.id == batch_id).first()
-    if not b: return ApiResponse.ok(data=[])
+    b = db.query(ImportBatch).filter(ImportBatch.id == batch_id).first()
+    if not b:
+        return ApiResponse.ok(data=[])
     return ApiResponse.ok(data=[{"sku": i.sku, "product_title": i.product_title, "category_name": i.category_name, "previous_price": i.previous_price, "new_price": i.new_price, "price_diff": i.price_diff, "price_diff_percent": i.price_diff_percent, "alert": (i.price_diff_percent or 0) > 10, "quantity_added": i.quantity_added} for i in b.items])
+
 
 @router.post("/imports/auto")
 def auto_import(background_tasks: BackgroundTasks, db: Session = Depends(get_db), _: User = Depends(require_admin)):
     background_tasks.add_task(run_import)
     return ApiResponse.ok(data={"status": "QUEUED", "message": "Đã xếp hàng tiến trình nhập tự động"})
 
+
 @router.get("/restock-requests")
 def restocks(db: Session = Depends(get_db), _: User = Depends(require_admin)):
-    rows=db.query(RestockRequest).order_by(RestockRequest.created_at.desc()).all()
-    return ApiResponse.ok(data=[{"id":r.id,"store_id":r.store_id,"product_id":r.product_id,"requested_qty":r.requested_qty,"status":r.status,"note":r.note,"created_at":r.created_at.isoformat()} for r in rows])
+    rows = (
+        db.query(RestockRequest, Store.code, Store.name, Product.sku, Product.title, Product.stock)
+        .outerjoin(Store, RestockRequest.store_id == Store.id)
+        .outerjoin(Product, RestockRequest.product_id == Product.id)
+        .order_by(RestockRequest.created_at.desc())
+        .all()
+    )
+    return ApiResponse.ok(
+        data=[
+            {
+                "id": r.id,
+                "store_id": r.store_id,
+                "store_code": st_code,
+                "store_name": st_name,
+                "product_id": r.product_id,
+                "product_sku": p_sku,
+                "product_title": p_title,
+                "warehouse_stock": p_stock,
+                "requested_qty": r.requested_qty,
+                "status": r.status,
+                "note": r.note,
+                "created_at": r.created_at.isoformat(),
+            }
+            for r, st_code, st_name, p_sku, p_title, p_stock in rows
+        ]
+    )
+
 
 @router.patch("/restock-requests/{request_id}")
 def decide_restock(request_id: str, payload: RestockDecision, db: Session = Depends(get_db), _: User = Depends(require_admin)):
-    row=db.query(RestockRequest).filter(RestockRequest.id == request_id).first()
-    if not row or payload.status not in {"APPROVED","REJECTED"}: return ApiResponse.ok(data={"updated": False})
-    row.status=payload.status
+    if payload.status not in {"APPROVED", "REJECTED"}:
+        raise AppException(code="ERR_RESTOCK_001", message="Trạng thái duyệt không hợp lệ", status_code=400)
+    row = db.query(RestockRequest).filter(RestockRequest.id == request_id).with_for_update().first()
+    if not row:
+        raise AppException(code="ERR_RESTOCK_002", message="Không tìm thấy phiếu yêu cầu nhập hàng", status_code=404)
+    if row.status != "PENDING":
+        raise AppException(code="ERR_RESTOCK_003", message=f"Phiếu yêu cầu này đã được xử lý ({row.status})", status_code=400)
+
     if payload.status == "APPROVED":
-        inv=db.query(StoreInventory).filter(StoreInventory.store_id==row.store_id, StoreInventory.product_id==row.product_id).first()
-        if inv: inv.stock += row.requested_qty
-    db.commit(); return ApiResponse.ok(data={"updated": True, "status": row.status})
+        product = db.query(Product).filter(Product.id == row.product_id).with_for_update().first()
+        if not product:
+            db.rollback()
+            raise AppException(code="ERR_PROD_001", message="Không tìm thấy sản phẩm trong Kho Tổng", status_code=404)
+        if product.stock < row.requested_qty:
+            db.rollback()
+            raise AppException(
+                code="ERR_WAREHOUSE_STOCK",
+                message=f"Kho tổng không đủ hàng để duyệt (còn {product.stock}, yêu cầu {row.requested_qty})",
+                status_code=409,
+            )
+        inv = (
+            db.query(StoreInventory)
+            .filter(StoreInventory.store_id == row.store_id, StoreInventory.product_id == row.product_id)
+            .with_for_update()
+            .first()
+        )
+        now = datetime.utcnow()
+        if inv:
+            inv.stock += row.requested_qty
+            inv.updated_at = now
+        else:
+            db.add(
+                StoreInventory(
+                    store_id=row.store_id,
+                    product_id=row.product_id,
+                    stock=row.requested_qty,
+                    business_status="ACTIVE",
+                    updated_at=now,
+                )
+            )
+        product.stock -= row.requested_qty
+
+    row.status = payload.status
+    db.commit()
+    return ApiResponse.ok(data={"updated": True, "status": row.status})
+
+
+@router.get("/products/{product_id}/stores")
+def get_product_store_allocations(
+    product_id: str,
+    db: Session = Depends(get_db),
+    _: User = Depends(require_admin),
+):
+    product = db.query(Product).filter(Product.id == product_id).first()
+    if not product:
+        raise AppException(code="ERR_PROD_001", message="Không tìm thấy sản phẩm", status_code=404)
+
+    all_stores = db.query(Store).options(joinedload(Store.users)).order_by(Store.name.asc()).all()
+    invs = db.query(StoreInventory).filter(StoreInventory.product_id == product_id).all()
+    inv_by_store = {inv.store_id: inv for inv in invs}
+
+    store_rows = []
+    for s in all_stores:
+        mgr = next((u for u in s.users if u.role == "MANAGER" and u.is_active), None) or next(
+            (u for u in s.users if u.role == "MANAGER"), None
+        )
+        inv = inv_by_store.get(s.id)
+        store_rows.append(
+            {
+                "store_id": s.id,
+                "store_code": s.code,
+                "store_name": s.name,
+                "address": s.address,
+                "is_active": s.is_active,
+                "manager_name": mgr.full_name if mgr else None,
+                "manager_email": mgr.email if mgr else None,
+                "assigned": inv is not None,
+                "stock": inv.stock if inv else 0,
+                "business_status": inv.business_status if inv else "ACTIVE",
+            }
+        )
+
+    return ApiResponse.ok(
+        data={
+            "product": {
+                "id": product.id,
+                "sku": product.sku,
+                "title": product.title,
+                "price": product.price,
+                "central_stock": product.stock,
+            },
+            "stores": store_rows,
+        }
+    )
+
+
+@router.put("/products/{product_id}/stores")
+def save_product_store_allocations(
+    product_id: str,
+    payload: ProductStoreAllocationInput,
+    db: Session = Depends(get_db),
+    _: User = Depends(require_admin),
+):
+    product = db.query(Product).filter(Product.id == product_id).with_for_update().first()
+    if not product:
+        raise AppException(code="ERR_PROD_001", message="Không tìm thấy sản phẩm", status_code=404)
+
+    valid_stores = {s.id: s for s in db.query(Store).all()}
+    existing_invs = (
+        db.query(StoreInventory)
+        .filter(StoreInventory.product_id == product_id)
+        .with_for_update()
+        .all()
+    )
+    inv_by_store = {inv.store_id: inv for inv in existing_invs}
+
+    total_delta = 0
+    for alloc in payload.allocations:
+        if alloc.store_id not in valid_stores:
+            continue
+        inv = inv_by_store.get(alloc.store_id)
+        old_stock = inv.stock if inv else 0
+        if alloc.assigned:
+            total_delta += alloc.stock - old_stock
+        else:
+            total_delta -= old_stock
+
+    if payload.deduct_from_central and total_delta > product.stock:
+        db.rollback()
+        raise AppException(
+            code="ERR_WAREHOUSE_STOCK",
+            message=f"Kho tổng không đủ tồn kho để phân bổ (kho tổng còn {product.stock}, cần trích thêm {total_delta})",
+            status_code=409,
+        )
+
+    now = datetime.utcnow()
+    assigned_count = 0
+    for alloc in payload.allocations:
+        if alloc.store_id not in valid_stores:
+            continue
+        inv = inv_by_store.get(alloc.store_id)
+        if alloc.assigned:
+            assigned_count += 1
+            if inv:
+                inv.stock = alloc.stock
+                inv.business_status = alloc.business_status
+                inv.updated_at = now
+            else:
+                db.add(
+                    StoreInventory(
+                        store_id=alloc.store_id,
+                        product_id=product_id,
+                        stock=alloc.stock,
+                        business_status=alloc.business_status,
+                        updated_at=now,
+                    )
+                )
+        else:
+            if inv:
+                db.delete(inv)
+
+    if payload.deduct_from_central:
+        product.stock = max(0, product.stock - total_delta)
+
+    db.commit()
+    return ApiResponse.ok(
+        data={
+            "product_id": product.id,
+            "central_stock": product.stock,
+            "assigned_store_count": assigned_count,
+            "delta_from_central": total_delta if payload.deduct_from_central else 0,
+        }
+    )
+
+
+@router.post("/stores/{store_id}/assign-products")
+def bulk_assign_products_to_store(
+    store_id: str,
+    payload: BulkAssignStoreProductsInput,
+    db: Session = Depends(get_db),
+    _: User = Depends(require_admin),
+):
+    store = db.query(Store).filter(Store.id == store_id).first()
+    if not store:
+        raise AppException(code="ERR_STORE_001", message="Không tìm thấy chi nhánh/cơ sở", status_code=404)
+
+    pids = sorted(set(payload.product_ids))
+    products = (
+        db.query(Product)
+        .filter(Product.id.in_(pids))
+        .order_by(Product.id.asc())
+        .with_for_update()
+        .all()
+    )
+    if not products:
+        raise AppException(code="ERR_PROD_001", message="Không tìm thấy sản phẩm hợp lệ để gán", status_code=404)
+    product_map = {p.id: p for p in products}
+
+    existing_invs = (
+        db.query(StoreInventory)
+        .filter(StoreInventory.store_id == store_id, StoreInventory.product_id.in_(list(product_map.keys())))
+        .with_for_update()
+        .all()
+    )
+    inv_map = {inv.product_id: inv for inv in existing_invs}
+
+    now = datetime.utcnow()
+    created_count = 0
+    updated_count = 0
+    for pid, product in product_map.items():
+        inv = inv_map.get(pid)
+        old_stock = inv.stock if inv else 0
+        target_stock = (old_stock + payload.stock) if (payload.mode == "add" and inv) else payload.stock
+        delta = target_stock - old_stock
+
+        if payload.deduct_from_central and delta > product.stock:
+            db.rollback()
+            raise AppException(
+                code="ERR_WAREHOUSE_STOCK",
+                message=f"Kho tổng không đủ tồn kho cho '{product.sku}' (còn {product.stock}, cần trích thêm {delta})",
+                status_code=409,
+            )
+
+        if inv:
+            inv.stock = target_stock
+            inv.business_status = payload.business_status
+            inv.updated_at = now
+            updated_count += 1
+        else:
+            db.add(
+                StoreInventory(
+                    store_id=store_id,
+                    product_id=pid,
+                    stock=target_stock,
+                    business_status=payload.business_status,
+                    updated_at=now,
+                )
+            )
+            created_count += 1
+
+        if payload.deduct_from_central:
+            product.stock = max(0, product.stock - delta)
+
+    db.commit()
+    return ApiResponse.ok(
+        data={
+            "store_id": store.id,
+            "store_code": store.code,
+            "store_name": store.name,
+            "created_count": created_count,
+            "updated_count": updated_count,
+            "total_processed": created_count + updated_count,
+        }
+    )
+
+
+@router.post("/stores/unassign-products")
+def bulk_unassign_products_from_stores(
+    payload: BulkUnassignStoreProductsInput,
+    db: Session = Depends(get_db),
+    _: User = Depends(require_admin),
+):
+    target_store = None
+    if payload.store_id:
+        target_store = db.query(Store).filter(Store.id == payload.store_id).first()
+        if not target_store:
+            raise AppException(code="ERR_STORE_001", message="Không tìm thấy chi nhánh/cơ sở", status_code=404)
+
+    pids = sorted(set(payload.product_ids))
+    products = (
+        db.query(Product)
+        .filter(Product.id.in_(pids))
+        .order_by(Product.id.asc())
+        .with_for_update()
+        .all()
+    )
+    if not products:
+        raise AppException(code="ERR_PROD_001", message="Không tìm thấy sản phẩm hợp lệ", status_code=404)
+    product_map = {p.id: p for p in products}
+
+    inv_q = db.query(StoreInventory).filter(StoreInventory.product_id.in_(list(product_map.keys())))
+    if target_store:
+        inv_q = inv_q.filter(StoreInventory.store_id == target_store.id)
+    invs = inv_q.with_for_update().all()
+
+    removed_rows = 0
+    refunded_units = 0
+    affected_products: set[str] = set()
+    for inv in invs:
+        qty = max(0, int(inv.stock or 0))
+        if inv.product_id in product_map:
+            product_map[inv.product_id].stock += qty
+            refunded_units += qty
+            affected_products.add(inv.product_id)
+        db.delete(inv)
+        removed_rows += 1
+
+    db.commit()
+    return ApiResponse.ok(
+        data={
+            "scope": f"{target_store.name} ({target_store.code})" if target_store else "toàn bộ cơ sở",
+            "removed_rows": removed_rows,
+            "affected_products": len(affected_products),
+            "refunded_units": refunded_units,
+        }
+    )

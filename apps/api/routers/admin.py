@@ -2,31 +2,27 @@ import os
 import json
 import uuid
 import re
-from datetime import datetime, timedelta
-from typing import Optional, List
-from fastapi import APIRouter, Depends, Header
+from datetime import datetime
+from typing import List, Optional
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
-from jose import jwt, JWTError
 
-from core.config import settings
 from core.database import get_db
 from core.envelope import ApiResponse
 from core.exceptions import AppException
-from core.security import ADMIN_ROLES, decode_access_token
-from models.entities import Product, Brand, Category, Order, OrderItem, User
-from sqlalchemy import or_
+from core.security import require_admin
+from models.entities import Product, Brand, Category, Order, OrderItem, Store, StoreInventory, User
+from sqlalchemy import func, or_
 from sqlalchemy.orm import joinedload
 
 router = APIRouter(prefix="/admin", tags=["Admin & Warehouse"])
 
-ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "admin")
-ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "utetech2026")
 
-
-class AdminLoginInput(BaseModel):
-    username: str
-    password: str
+class ProductInitialStoreAllocation(BaseModel):
+    store_id: str
+    stock: int = Field(default=5, ge=0)
+    business_status: str = Field(default="ACTIVE", pattern="^(ACTIVE|PAUSED|DISCONTINUED)$")
 
 
 class ProductCreateInput(BaseModel):
@@ -41,6 +37,7 @@ class ProductCreateInput(BaseModel):
     brief_desc: Optional[str] = ""
     full_desc: Optional[str] = ""
     badge: Optional[str] = "MỚI VỀ"
+    store_allocations: Optional[List[ProductInitialStoreAllocation]] = None
 
 
 class ProductStockPriceUpdate(BaseModel):
@@ -53,35 +50,13 @@ class OrderStatusUpdate(BaseModel):
     order_status: str = Field(..., pattern="^(PENDING|PROCESSING|SHIPPED|DELIVERED|CANCELLED)$")
 
 
-def verify_admin_token(authorization: Optional[str] = Header(None)) -> str:
-    if not authorization or not authorization.startswith("Bearer "):
-        raise AppException(code="ERR_AUTH_001", message="Yêu cầu đăng nhập quyền Quản trị viên", status_code=401)
-    token = authorization.replace("Bearer ", "").strip()
-    try:
-        payload = decode_access_token(token)
-        if payload.get("role") not in ADMIN_ROLES:
-            raise AppException(code="ERR_AUTH_003", message="Không có quyền truy cập", status_code=403)
-        return payload.get("sub", "admin")
-    except JWTError:
-        raise AppException(code="ERR_AUTH_002", message="Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại", status_code=401)
-
-
 def _slugify(text: str) -> str:
     s = re.sub(r"[^a-zA-Z0-9]+", "-", text.lower()).strip("-")
     return f"{s}-{uuid.uuid4().hex[:6]}"
 
 
-@router.post("/login")
-def admin_login(payload: AdminLoginInput):
-    if payload.username.strip() != ADMIN_USERNAME or payload.password != ADMIN_PASSWORD:
-        raise AppException(code="ERR_AUTH_004", message="Sai tài khoản hoặc mật khẩu quản trị", status_code=401)
-    exp = datetime.utcnow() + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
-    token = jwt.encode({"sub": ADMIN_USERNAME, "role": "ADMIN", "exp": exp}, settings.JWT_SECRET, algorithm=settings.JWT_ALGORITHM)
-    return ApiResponse.ok(data={"access_token": token, "username": ADMIN_USERNAME, "role": "ADMIN"})
-
-
 @router.get("/dashboard")
-def get_admin_dashboard(db: Session = Depends(get_db), _: str = Depends(verify_admin_token)):
+def get_admin_dashboard(db: Session = Depends(get_db), _: User = Depends(require_admin)):
     products = db.query(Product).all()
     orders = db.query(Order).all()
 
@@ -121,13 +96,15 @@ def get_admin_dashboard(db: Session = Depends(get_db), _: str = Depends(verify_a
 def get_warehouse_inventory(
     query: Optional[str] = None,
     sort_by: str = "price_desc",
+    page: int = Query(1, ge=1),
+    page_size: int = Query(50, ge=1, le=200),
     db: Session = Depends(get_db),
-    _: str = Depends(verify_admin_token),
+    _: User = Depends(require_admin),
 ):
     products = db.query(Product).options(joinedload(Product.brand), joinedload(Product.category))
     term = (query or "").strip()
     if term:
-        exact = products.filter(Product.sku == term.upper()).first()
+        exact = db.query(Product).filter(Product.sku == term.upper()).first()
         if exact:
             products = products.filter(Product.id == exact.id)
         else:
@@ -142,7 +119,18 @@ def get_warehouse_inventory(
         "price_asc": Product.price.asc(), "price_desc": Product.price.desc(),
         "sku_asc": Product.sku.asc(),
     }
-    products = products.order_by(ordering.get(sort_by, Product.price.desc()))
+    total = products.order_by(None).count()
+    products = products.order_by(ordering.get(sort_by, Product.price.desc())).offset((page - 1) * page_size).limit(page_size).all()
+    pids = [p.id for p in products]
+    store_counts = {}
+    if pids:
+        rows_cnt = (
+            db.query(StoreInventory.product_id, func.count(StoreInventory.id))
+            .filter(StoreInventory.product_id.in_(pids))
+            .group_by(StoreInventory.product_id)
+            .all()
+        )
+        store_counts = {pid: int(cnt) for pid, cnt in rows_cnt}
     items = []
     for p in products:
         items.append({
@@ -157,13 +145,14 @@ def get_warehouse_inventory(
             "inventory_value": p.stock * p.price,
             "thumbnail": p.thumbnail,
             "badge": p.badge,
+            "assigned_store_count": store_counts.get(p.id, 0),
         })
 
-    return ApiResponse.ok(data=items, meta={"total": len(items)})
+    return ApiResponse.ok(data=items, meta={"total": total, "page": page, "page_size": page_size})
 
 
 @router.post("/products", status_code=201)
-def create_product(payload: ProductCreateInput, db: Session = Depends(get_db), _: str = Depends(verify_admin_token)):
+def create_product(payload: ProductCreateInput, db: Session = Depends(get_db), _: User = Depends(require_admin)):
     if db.query(Product).filter(Product.sku == payload.sku.strip()).first():
         raise AppException(code="ERR_PROD_DUP", message=f"Mã SKU '{payload.sku}' đã tồn tại trong kho", status_code=400)
 
@@ -196,9 +185,51 @@ def create_product(payload: ProductCreateInput, db: Session = Depends(get_db), _
         created_at=datetime.utcnow(),
     )
     db.add(new_p)
+    db.flush()
+
+    assigned_stores = 0
+    total_allocated = 0
+    if payload.store_allocations:
+        valid_store_ids = {s.id for s in db.query(Store.id).all()}
+        seen: set[str] = set()
+        valid_allocs = []
+        for alloc in payload.store_allocations:
+            if alloc.store_id in valid_store_ids and alloc.store_id not in seen:
+                seen.add(alloc.store_id)
+                valid_allocs.append(alloc)
+                total_allocated += alloc.stock
+        if total_allocated > new_p.stock:
+            db.rollback()
+            raise AppException(
+                code="ERR_WAREHOUSE_STOCK",
+                message=f"Tổng số lượng phân bổ cho các cơ sở ({total_allocated}) vượt quá tồn Kho Tổng nhập vào ({new_p.stock})",
+                status_code=409,
+            )
+        for alloc in valid_allocs:
+            db.add(
+                StoreInventory(
+                    store_id=alloc.store_id,
+                    product_id=new_p.id,
+                    stock=alloc.stock,
+                    business_status=alloc.business_status,
+                    updated_at=datetime.utcnow(),
+                )
+            )
+            assigned_stores += 1
+        new_p.stock -= total_allocated
+
     db.commit()
     db.refresh(new_p)
-    return ApiResponse.ok(data={"id": new_p.id, "sku": new_p.sku, "title": new_p.title, "stock": new_p.stock, "price": new_p.price})
+    return ApiResponse.ok(
+        data={
+            "id": new_p.id,
+            "sku": new_p.sku,
+            "title": new_p.title,
+            "stock": new_p.stock,
+            "price": new_p.price,
+            "assigned_store_count": assigned_stores,
+        }
+    )
 
 
 @router.patch("/products/{product_id}/stock")
@@ -206,7 +237,7 @@ def update_product_stock_price(
     product_id: str,
     payload: ProductStockPriceUpdate,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_admin_token),
+    _: User = Depends(require_admin),
 ):
     product = db.query(Product).filter(Product.id == product_id).first()
     if not product:
@@ -231,7 +262,7 @@ def update_product_stock_price(
 
 
 @router.delete("/products/{product_id}")
-def delete_product(product_id: str, db: Session = Depends(get_db), _: str = Depends(verify_admin_token)):
+def delete_product(product_id: str, db: Session = Depends(get_db), _: User = Depends(require_admin)):
     product = db.query(Product).filter(Product.id == product_id).first()
     if not product:
         raise AppException(code="ERR_PROD_001", message="Không tìm thấy sản phẩm", status_code=404)
@@ -241,19 +272,27 @@ def delete_product(product_id: str, db: Session = Depends(get_db), _: str = Depe
 
 
 @router.get("/orders")
-def list_all_orders(db: Session = Depends(get_db), _: str = Depends(verify_admin_token)):
-    orders = db.query(Order).order_by(Order.created_at.desc()).all()
+def list_all_orders(db: Session = Depends(get_db), _: User = Depends(require_admin)):
+    orders = (
+        db.query(Order)
+        .options(joinedload(Order.items), joinedload(Order.store))
+        .order_by(Order.created_at.desc())
+        .all()
+    )
     data = []
     for o in orders:
         data.append({
             "id": o.id,
             "order_code": o.order_code,
+            "store_id": o.store_id,
+            "store_name": o.store.name if o.store else None,
             "customer_name": o.customer_name,
             "customer_email": o.customer_email,
             "customer_phone": o.customer_phone,
             "shipping_address": o.shipping_address,
             "payment_method": o.payment_method,
             "order_status": o.order_status,
+            "shipping_priority": o.shipping_priority or "NORMAL",
             "total_amount": o.total_amount,
             "discount_amount": o.discount_amount,
             "final_amount": o.final_amount,
@@ -278,18 +317,45 @@ def update_order_status(
     order_id: str,
     payload: OrderStatusUpdate,
     db: Session = Depends(get_db),
-    _: str = Depends(verify_admin_token),
+    _: User = Depends(require_admin),
 ):
-    order = db.query(Order).filter(Order.id == order_id).first()
+    order = (
+        db.query(Order)
+        .options(joinedload(Order.items))
+        .filter(Order.id == order_id)
+        .with_for_update()
+        .first()
+    )
     if not order:
         raise AppException(code="ERR_ORD_001", message="Không tìm thấy đơn hàng", status_code=404)
+
+    prev_status = order.order_status
+    if prev_status != "CANCELLED" and payload.order_status == "CANCELLED":
+        if order.store_id and order.items:
+            pids = sorted({i.product_id for i in order.items if i.product_id})
+            if pids:
+                invs = (
+                    db.query(StoreInventory)
+                    .filter(StoreInventory.store_id == order.store_id, StoreInventory.product_id.in_(pids))
+                    .order_by(StoreInventory.product_id.asc())
+                    .with_for_update()
+                    .all()
+                )
+                inv_map = {inv.product_id: inv for inv in invs}
+                for item in order.items:
+                    if item.product_id and item.product_id in inv_map:
+                        inv_map[item.product_id].stock += item.quantity
+                        inv_map[item.product_id].updated_at = datetime.utcnow()
+        order.cancelled_at = datetime.utcnow()
+        order.cancel_reason = order.cancel_reason or "Quản trị viên hủy đơn"
+
     order.order_status = payload.order_status
     db.commit()
     return ApiResponse.ok(data={"id": order.id, "order_code": order.order_code, "order_status": order.order_status})
 
 
 @router.get("/crawl-status")
-def get_crawl_status(_: str = Depends(verify_admin_token)):
+def get_crawl_status(_: User = Depends(require_admin)):
     status_file = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "data", "crawl_status.json")
     if not os.path.exists(status_file):
         # Fallback check repo root

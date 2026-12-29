@@ -91,20 +91,46 @@ export interface OrderItem {
   subtotal: number;
 }
 
+export interface StoreInfo {
+  id: string;
+  code: string;
+  name: string;
+  address: string;
+  phone?: string | null;
+  is_active: boolean;
+}
+
+export interface UserProfile {
+  id: string;
+  username?: string | null;
+  email: string;
+  full_name: string;
+  phone?: string | null;
+  role: 'SUPERADMIN' | 'ADMIN' | 'MANAGER' | 'USER';
+  store_id?: string | null;
+  is_verified: boolean;
+  created_at?: string | null;
+}
+
 export interface Order {
   id: string;
   order_code: string;
+  store_id?: string | null;
+  store_name?: string | null;
   customer_name: string;
   customer_email: string;
   customer_phone: string;
   shipping_address: string;
   payment_method: string;
   order_status: string;
+  shipping_priority?: 'NORMAL' | 'EXPRESS' | string;
   total_amount: number;
   discount_amount: number;
   final_amount: number;
   voucher_code?: string;
   notes?: string;
+  cancelled_at?: string | null;
+  cancel_reason?: string | null;
   created_at: string;
   items: OrderItem[];
 }
