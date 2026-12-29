@@ -76,7 +76,7 @@ export const OpsManagementPanel: React.FC<Props> = ({ token, onNotify }) => {
   return (
     <div className="space-y-5">
       {/* Sub-tabs */}
-      <div className="flex flex-wrap gap-2 bg-white p-3 rounded-xl border border-brand-slate/15 text-xs">
+      <div className="flex flex-wrap gap-2 bg-white p-3 rounded-xl border border-brand-slate/15 text-sm">
         {[
           { id: 'categories', label: `Quản Lý Danh Mục (${categories.length})` },
           { id: 'promotions', label: `Khuyến Mãi & Chiết Khấu App (${promotions.length})` },
@@ -97,7 +97,7 @@ export const OpsManagementPanel: React.FC<Props> = ({ token, onNotify }) => {
         ))}
       </div>
 
-      {loading && <p className="text-xs text-brand-slate">Đang đồng bộ dữ liệu...</p>}
+      {loading && <p className="text-sm text-brand-slate">Đang đồng bộ dữ liệu...</p>}
 
       {/* CATEGORIES CRUD */}
       {subTab === 'categories' && (
@@ -114,9 +114,9 @@ export const OpsManagementPanel: React.FC<Props> = ({ token, onNotify }) => {
                 onNotify(err.message, true);
               }
             }}
-            className="bg-white border border-brand-slate/15 rounded-xl p-5 space-y-3 text-xs h-fit"
+            className="bg-white border border-brand-slate/15 rounded-xl p-5 space-y-3 text-sm h-fit"
           >
-            <h3 className="text-sm font-bold text-brand-dark">Thêm Danh Mục Mới</h3>
+            <h3 className="text-base font-bold text-brand-dark">Thêm Danh Mục Mới</h3>
             <input
               required
               placeholder="Tên danh mục (VD: Gaming Gear) *"
@@ -143,8 +143,8 @@ export const OpsManagementPanel: React.FC<Props> = ({ token, onNotify }) => {
           </form>
 
           <div className="lg:col-span-2 bg-white border border-brand-slate/15 rounded-xl p-5 overflow-x-auto">
-            <h3 className="text-sm font-bold text-brand-dark mb-3">Danh Sách Danh Mục ({categories.length})</h3>
-            <table className="w-full text-xs">
+            <h3 className="text-base font-bold text-brand-dark mb-3">Danh Sách Danh Mục ({categories.length})</h3>
+            <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-brand-slate/15 text-left text-brand-slate">
                   <th className="py-2">Tên danh mục</th>
@@ -208,9 +208,9 @@ export const OpsManagementPanel: React.FC<Props> = ({ token, onNotify }) => {
                 onNotify(err.message, true);
               }
             }}
-            className="bg-white border border-brand-slate/15 rounded-xl p-5 space-y-3 text-xs h-fit"
+            className="bg-white border border-brand-slate/15 rounded-xl p-5 space-y-3 text-sm h-fit"
           >
-            <h3 className="text-sm font-bold text-brand-dark">Tạo Khuyến Mãi & Chiết Khấu App</h3>
+            <h3 className="text-base font-bold text-brand-dark">Tạo Khuyến Mãi & Chiết Khấu App</h3>
             <input
               required
               placeholder="Mã voucher (VD: SALE15) *"
@@ -236,7 +236,7 @@ export const OpsManagementPanel: React.FC<Props> = ({ token, onNotify }) => {
             </select>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="text-[10px] text-brand-slate font-semibold">Giá trị giảm (% hoặc đ)</label>
+                <label className="text-xs text-brand-slate font-semibold">Giá trị giảm (% hoặc đ)</label>
                 <input
                   type="number"
                   min={1}
@@ -247,7 +247,7 @@ export const OpsManagementPanel: React.FC<Props> = ({ token, onNotify }) => {
                 />
               </div>
               <div>
-                <label className="text-[10px] text-brand-slate font-semibold">Chiết khấu App (%)</label>
+                <label className="text-xs text-brand-slate font-semibold">Chiết khấu App (%)</label>
                 <input
                   type="number"
                   min={0}
@@ -262,7 +262,7 @@ export const OpsManagementPanel: React.FC<Props> = ({ token, onNotify }) => {
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="text-[10px] text-brand-slate font-semibold">Đơn tối thiểu (đ)</label>
+                <label className="text-xs text-brand-slate font-semibold">Đơn tối thiểu (đ)</label>
                 <input
                   type="number"
                   min={0}
@@ -272,7 +272,7 @@ export const OpsManagementPanel: React.FC<Props> = ({ token, onNotify }) => {
                 />
               </div>
               <div>
-                <label className="text-[10px] text-brand-slate font-semibold">Giảm tối đa (đ)</label>
+                <label className="text-xs text-brand-slate font-semibold">Giảm tối đa (đ)</label>
                 <input
                   type="number"
                   min={0}
@@ -288,8 +288,8 @@ export const OpsManagementPanel: React.FC<Props> = ({ token, onNotify }) => {
           </form>
 
           <div className="lg:col-span-2 bg-white border border-brand-slate/15 rounded-xl p-5 overflow-x-auto">
-            <h3 className="text-sm font-bold text-brand-dark mb-3">Danh Sách Khuyến Mãi & Chiết Khấu App</h3>
-            <table className="w-full text-xs">
+            <h3 className="text-base font-bold text-brand-dark mb-3">Danh Sách Khuyến Mãi & Chiết Khấu App</h3>
+            <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-brand-slate/15 text-left text-brand-slate">
                   <th className="py-2">Mã</th>
@@ -305,7 +305,7 @@ export const OpsManagementPanel: React.FC<Props> = ({ token, onNotify }) => {
                     <td className="py-2.5 font-mono font-bold text-brand-dark">{p.code}</td>
                     <td className="py-2.5">
                       <div className="font-semibold text-brand-dark">{p.name}</div>
-                      <div className="text-[10px] text-brand-slate">
+                      <div className="text-xs text-brand-slate">
                         Đơn tối thiểu: {formatCurrency(p.min_order_amount)} · Tối đa: {formatCurrency(p.max_discount)}
                       </div>
                     </td>
@@ -324,7 +324,7 @@ export const OpsManagementPanel: React.FC<Props> = ({ token, onNotify }) => {
                           await opsUpdatePromotion(token, p.id, { is_active: !p.is_active });
                           loadAll();
                         }}
-                        className={`px-2 py-1 rounded border text-[11px] font-semibold ${
+                        className={`px-2 py-1 rounded border text-xs font-semibold ${
                           p.is_active
                             ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
                             : 'border-gray-300 bg-gray-100 text-gray-500'
@@ -339,7 +339,7 @@ export const OpsManagementPanel: React.FC<Props> = ({ token, onNotify }) => {
                           onNotify(`Đã xóa mã ${p.code}`);
                           loadAll();
                         }}
-                        className="px-2 py-1 rounded border border-rose-300 text-rose-700 hover:bg-rose-50 text-[11px]"
+                        className="px-2 py-1 rounded border border-rose-300 text-rose-700 hover:bg-rose-50 text-xs"
                       >
                         Xóa
                       </button>
@@ -367,9 +367,9 @@ export const OpsManagementPanel: React.FC<Props> = ({ token, onNotify }) => {
                 onNotify(err.message, true);
               }
             }}
-            className="bg-white border border-brand-slate/15 rounded-xl p-5 space-y-3 text-xs h-fit"
+            className="bg-white border border-brand-slate/15 rounded-xl p-5 space-y-3 text-sm h-fit"
           >
-            <h3 className="text-sm font-bold text-brand-dark">Thêm Nhà Vận Chuyển</h3>
+            <h3 className="text-base font-bold text-brand-dark">Thêm Nhà Vận Chuyển</h3>
             <input
               required
               placeholder="Mã (VD: NINJA) *"
@@ -386,7 +386,7 @@ export const OpsManagementPanel: React.FC<Props> = ({ token, onNotify }) => {
             />
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="text-[10px] text-brand-slate font-semibold">Phí tiêu chuẩn (đ)</label>
+                <label className="text-xs text-brand-slate font-semibold">Phí tiêu chuẩn (đ)</label>
                 <input
                   type="number"
                   min={0}
@@ -397,7 +397,7 @@ export const OpsManagementPanel: React.FC<Props> = ({ token, onNotify }) => {
                 />
               </div>
               <div>
-                <label className="text-[10px] text-brand-slate font-semibold">Phí hỏa tốc (đ)</label>
+                <label className="text-xs text-brand-slate font-semibold">Phí hỏa tốc (đ)</label>
                 <input
                   type="number"
                   min={0}
@@ -421,8 +421,8 @@ export const OpsManagementPanel: React.FC<Props> = ({ token, onNotify }) => {
           </form>
 
           <div className="lg:col-span-2 bg-white border border-brand-slate/15 rounded-xl p-5 overflow-x-auto">
-            <h3 className="text-sm font-bold text-brand-dark mb-3">Danh Sách Nhà Vận Chuyển</h3>
-            <table className="w-full text-xs">
+            <h3 className="text-base font-bold text-brand-dark mb-3">Danh Sách Nhà Vận Chuyển</h3>
+            <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-brand-slate/15 text-left text-brand-slate">
                   <th className="py-2">Nhà vận chuyển</th>
@@ -437,7 +437,7 @@ export const OpsManagementPanel: React.FC<Props> = ({ token, onNotify }) => {
                   <tr key={c.id}>
                     <td className="py-2.5">
                       <span className="font-bold text-brand-dark">{c.name}</span>{' '}
-                      <span className="font-mono text-[10px] text-brand-slate">({c.code})</span>
+                      <span className="font-mono text-xs text-brand-slate">({c.code})</span>
                     </td>
                     <td className="py-2.5 text-right font-semibold">{formatCurrency(c.base_fee)}</td>
                     <td className="py-2.5 text-right font-semibold text-amber-700">{formatCurrency(c.express_fee)}</td>
@@ -449,7 +449,7 @@ export const OpsManagementPanel: React.FC<Props> = ({ token, onNotify }) => {
                           await opsUpdateCarrier(token, c.id, { is_active: !c.is_active });
                           loadAll();
                         }}
-                        className={`px-2 py-1 rounded border text-[11px] font-semibold ${
+                        className={`px-2 py-1 rounded border text-xs font-semibold ${
                           c.is_active
                             ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
                             : 'border-gray-300 bg-gray-100 text-gray-500'
@@ -464,7 +464,7 @@ export const OpsManagementPanel: React.FC<Props> = ({ token, onNotify }) => {
                           onNotify(`Đã xóa nhà vận chuyển ${c.name}`);
                           loadAll();
                         }}
-                        className="px-2 py-1 rounded border border-rose-300 text-rose-700 hover:bg-rose-50 text-[11px]"
+                        className="px-2 py-1 rounded border border-rose-300 text-rose-700 hover:bg-rose-50 text-xs"
                       >
                         Xóa
                       </button>

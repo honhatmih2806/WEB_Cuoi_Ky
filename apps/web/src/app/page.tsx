@@ -67,6 +67,9 @@ export default function StoreHomePage() {
   const [checkoutVoucher, setCheckoutVoucher] = useState<string>('');
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
+  const [authInitialMode, setAuthInitialMode] = useState<'login' | 'register'>('login');
+  const [isHotlineOpen, setIsHotlineOpen] = useState(false);
+  const [copiedHotline, setCopiedHotline] = useState(false);
 
   const getCartStorageKey = (userId: string) => `utetech_cart_${userId}`;
 
@@ -390,22 +393,31 @@ export default function StoreHomePage() {
         cartCount={totalCartCount}
         onOpenCart={() => {
           if (!authUser) {
+            setAuthInitialMode('login');
             setIsLoginOpen(true);
             showToast('Vui lòng đăng nhập để xem giỏ hàng của bạn');
             return;
           }
           setIsCartOpen(true);
         }}
-        onOpenAdvisor={() => setIsAdvisorOpen(true)}
         onOpenTracking={() => setIsTrackingOpen(true)}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
         selectedCategory={selectedCategory}
-        onSelectCategory={setSelectedCategory}
+        onSelectCategory={(cat) => {
+          setSelectedCategory(cat);
+          document.getElementById('catalog-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }}
         selectedBrand={selectedBrand}
         onSelectBrand={setSelectedBrand}
         onOpenLogin={() => {
           setPendingCheckout(false);
+          setAuthInitialMode('login');
+          setIsLoginOpen(true);
+        }}
+        onOpenRegister={() => {
+          setPendingCheckout(false);
+          setAuthInitialMode('register');
           setIsLoginOpen(true);
         }}
         authUser={authUser}
@@ -413,6 +425,7 @@ export default function StoreHomePage() {
       />
       <AuthModal
         isOpen={isLoginOpen}
+        initialMode={authInitialMode}
         onClose={() => {
           setPendingCartAdd(null);
           setIsLoginOpen(false);
@@ -451,16 +464,16 @@ export default function StoreHomePage() {
         {/* Store Branch Picker + Brand & Price Filter Bar */}
         <section
           id="catalog-section"
-          className="mb-6 scroll-mt-24 bg-white border border-brand-slate/15 rounded-xl px-4 py-3 shadow-sm space-y-2.5"
+          className="mb-6 scroll-mt-40 bg-white border border-brand-slate/15 rounded-xl px-4 py-3 shadow-sm space-y-2.5"
         >
           {stores.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 pb-2.5 border-b border-brand-slate/10">
-              <span className="text-[11px] font-bold text-brand-dark uppercase tracking-wider whitespace-nowrap mr-1">
+              <span className="text-xs font-bold text-brand-dark uppercase tracking-wider whitespace-nowrap mr-1">
                 CHI NHÁNH MUA HÀNG:
               </span>
               <button
                 onClick={() => handleSelectStore('')}
-                className={`whitespace-nowrap px-3 py-1.5 rounded-lg text-xs transition border ${
+                className={`whitespace-nowrap px-3.5 py-1.5 rounded-lg text-sm transition border ${
                   selectedStoreId === ''
                     ? 'bg-brand-dark text-brand-accent border-brand-dark font-semibold shadow-sm'
                     : 'bg-brand-light text-brand-slate border-brand-slate/20 hover:border-brand-accent hover:text-brand-dark'
@@ -475,7 +488,7 @@ export default function StoreHomePage() {
                   <button
                     key={st.id}
                     onClick={() => handleSelectStore(st.id)}
-                    className={`whitespace-nowrap px-3 py-1.5 rounded-lg text-xs transition border ${
+                    className={`whitespace-nowrap px-3.5 py-1.5 rounded-lg text-sm transition border ${
                       isSelected
                         ? 'bg-brand-dark text-brand-accent border-brand-dark font-semibold shadow-sm'
                         : 'bg-brand-light text-brand-slate border-brand-slate/20 hover:border-brand-accent hover:text-brand-dark'
@@ -490,7 +503,7 @@ export default function StoreHomePage() {
           )}
 
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 border-b border-brand-slate/10">
-            <span className="text-[11px] font-bold text-brand-slate uppercase tracking-wider whitespace-nowrap mr-2">
+            <span className="text-xs font-bold text-brand-slate uppercase tracking-wider whitespace-nowrap mr-2">
               HÃNG SẢN XUẤT:
             </span>
             {brandsList.map((b) => {
@@ -499,7 +512,7 @@ export default function StoreHomePage() {
                 <button
                   key={b.slug}
                   onClick={() => setSelectedBrand(b.slug)}
-                  className={`whitespace-nowrap px-3 py-1.5 rounded-lg text-xs transition ${
+                  className={`whitespace-nowrap px-3.5 py-1.5 rounded-lg text-sm transition ${
                     isSelected
                       ? 'bg-brand-dark text-white font-semibold'
                       : 'bg-brand-light text-brand-slate hover:text-brand-dark hover:bg-brand-slate/15'
@@ -512,7 +525,7 @@ export default function StoreHomePage() {
           </div>
 
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pt-0.5">
-            <span className="text-[11px] font-bold text-brand-slate uppercase tracking-wider whitespace-nowrap mr-2">
+            <span className="text-xs font-bold text-brand-slate uppercase tracking-wider whitespace-nowrap mr-2">
               MỨC GIÁ:
             </span>
             {[
@@ -524,7 +537,7 @@ export default function StoreHomePage() {
               <button
                 key={pr.id}
                 onClick={() => setPriceRange(pr.id)}
-                className={`whitespace-nowrap px-3 py-1.5 rounded-lg text-xs transition ${
+                className={`whitespace-nowrap px-3.5 py-1.5 rounded-lg text-sm transition ${
                   priceRange === pr.id
                     ? 'bg-brand-accent text-brand-dark font-bold'
                     : 'bg-brand-light text-brand-slate hover:text-brand-dark hover:bg-brand-slate/15'
@@ -536,7 +549,7 @@ export default function StoreHomePage() {
           </div>
           {/* Quick Showcase Tabs (20 sản phẩm/trang: Bán chạy >10, Mới nhất, Đánh giá cao, Yêu thích) */}
           <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-brand-slate/10">
-            <span className="text-[11px] font-bold text-brand-dark uppercase tracking-wider whitespace-nowrap mr-1">
+            <span className="text-xs font-bold text-brand-dark uppercase tracking-wider whitespace-nowrap mr-1">
               BỘ SƯU TẬP (20 SP/TRANG):
             </span>
             {[
@@ -550,7 +563,7 @@ export default function StoreHomePage() {
                 key={tab.id}
                 type="button"
                 onClick={() => setSortBy(tab.id)}
-                className={`whitespace-nowrap px-3 py-1.5 rounded-lg text-xs transition border ${
+                className={`whitespace-nowrap px-3.5 py-1.5 rounded-lg text-sm transition border ${
                   sortBy === tab.id
                     ? 'bg-brand-dark text-brand-accent border-brand-dark font-bold shadow-sm'
                     : 'bg-brand-light text-brand-slate border-brand-slate/20 hover:border-brand-accent hover:text-brand-dark'
@@ -565,21 +578,21 @@ export default function StoreHomePage() {
         {/* Product Catalog Controls Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <div className="flex items-center gap-3">
-            <h2 className="text-xl font-bold text-brand-dark tracking-tight">
+            <h2 className="text-2xl font-bold text-brand-dark tracking-tight">
               Danh Mục Sản Phẩm Điện Tử
             </h2>
-            <span className="text-xs bg-white border border-brand-slate/15 text-brand-dark px-2.5 py-0.5 rounded-full font-semibold">
+            <span className="text-sm bg-white border border-brand-slate/15 text-brand-dark px-3 py-0.5 rounded-full font-semibold">
               {totalProducts.toLocaleString('vi-VN')} sản phẩm
             </span>
           </div>
 
           {/* Sorting Dropdown */}
-          <div className="flex items-center gap-2 text-xs">
+          <div className="flex items-center gap-2 text-sm">
             <span className="text-brand-slate font-medium">Sắp xếp:</span>
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              className="bg-white border border-brand-slate/25 text-xs font-medium text-brand-dark rounded-lg px-3 py-1.5 focus:outline-none focus:border-brand-accent cursor-pointer"
+              className="bg-white border border-brand-slate/25 text-sm font-medium text-brand-dark rounded-lg px-3.5 py-2 focus:outline-none focus:border-brand-accent cursor-pointer"
             >
               <option value="bestseller">Bán chạy nhất (&gt;10 sản phẩm)</option>
               <option value="newest">Mới nhất 2026</option>
@@ -728,39 +741,39 @@ export default function StoreHomePage() {
 
         {/* Data transparency section */}
         <section className="mt-20 pt-12 border-t border-brand-slate/15">
-          <div className="text-center max-w-2xl mx-auto mb-10 space-y-2">
-            <span className="text-[10px] font-bold text-brand-accent bg-brand-dark px-3 py-1 rounded-full uppercase tracking-widest inline-block">
+          <div className="text-center max-w-2xl mx-auto mb-10 space-y-2.5">
+            <span className="text-xs font-bold text-brand-accent bg-brand-dark px-3.5 py-1 rounded-full uppercase tracking-widest inline-block">
               ĐỌC THÔNG TIN TRƯỚC KHI MUA
             </span>
-            <h3 className="text-2xl font-bold text-brand-dark tracking-tight">
+            <h3 className="text-2xl sm:text-3xl font-bold text-brand-dark tracking-tight">
               Mỗi sản phẩm phải trả lời được ba câu hỏi
             </h3>
-            <p className="text-xs text-brand-slate">
+            <p className="text-sm text-brand-slate">
               Dữ liệu hiển thị tách rõ thông số, nguồn tham chiếu và tình trạng kho để bạn không phải đoán ý từ các câu quảng cáo chung chung.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="p-6 rounded-xl bg-white border border-brand-slate/15 border-t-2 border-t-brand-accent space-y-3 shadow-sm">
-              <span className="text-[10px] font-bold text-brand-slate uppercase tracking-wider">01. THÔNG SỐ</span>
-              <h4 className="text-sm font-bold text-brand-dark">Thông số có ngữ cảnh</h4>
-              <p className="text-xs text-brand-slate leading-relaxed">
+              <span className="text-xs font-bold text-brand-slate uppercase tracking-wider">THÔNG SỐ</span>
+              <h4 className="text-base font-bold text-brand-dark">Thông số có ngữ cảnh</h4>
+              <p className="text-sm text-brand-slate leading-relaxed">
                 Mỗi thông số được đặt cạnh tên trường rõ ràng, đơn vị đo và cấu hình cụ thể thay vì chỉ dùng một đoạn mô tả dài.
               </p>
             </div>
 
             <div className="p-6 rounded-xl bg-white border border-brand-slate/15 border-t-2 border-t-brand-accent space-y-3 shadow-sm">
-              <span className="text-[10px] font-bold text-brand-slate uppercase tracking-wider">02. NGUỒN</span>
-              <h4 className="text-sm font-bold text-brand-dark">Có đường dẫn đối chiếu</h4>
-              <p className="text-xs text-brand-slate leading-relaxed">
+              <span className="text-xs font-bold text-brand-slate uppercase tracking-wider">NGUỒN</span>
+              <h4 className="text-base font-bold text-brand-dark">Có đường dẫn đối chiếu</h4>
+              <p className="text-sm text-brand-slate leading-relaxed">
                 Những sản phẩm đã gắn nguồn hãng sẽ có liên kết trực tiếp trong phần chi tiết. Mục nào chưa có nguồn sẽ được đánh dấu đang rà soát.
               </p>
             </div>
 
             <div className="p-6 rounded-xl bg-white border border-brand-slate/15 border-t-2 border-t-brand-accent space-y-3 shadow-sm">
-              <span className="text-[10px] font-bold text-brand-slate uppercase tracking-wider">03. QUYẾT ĐỊNH</span>
-              <h4 className="text-sm font-bold text-brand-dark">Tư vấn theo nhu cầu</h4>
-              <p className="text-xs text-brand-slate leading-relaxed">
+              <span className="text-xs font-bold text-brand-slate uppercase tracking-wider">QUYẾT ĐỊNH</span>
+              <h4 className="text-base font-bold text-brand-dark">Tư vấn theo nhu cầu</h4>
+              <p className="text-sm text-brand-slate leading-relaxed">
                 Bạn có thể dùng bộ lọc hoặc công cụ tư vấn để chọn theo công việc, ngân sách và khả năng tương thích — không chỉ theo tên sản phẩm.
               </p>
             </div>
@@ -769,25 +782,97 @@ export default function StoreHomePage() {
 
         {/* Corporate Consultation Callout Banner */}
         <section className="mt-16 p-8 sm:p-10 rounded-2xl bg-brand-dark border border-brand-navy text-white flex flex-col md:flex-row items-center justify-between gap-6 shadow-md">
-          <div className="space-y-2 max-w-2xl">
-            <span className="text-[10px] font-bold px-2.5 py-0.5 rounded bg-brand-navy text-brand-accent uppercase tracking-wider">
+          <div className="space-y-2.5 max-w-2xl">
+            <span className="text-xs font-bold px-3 py-1 rounded bg-brand-navy text-brand-accent uppercase tracking-wider inline-block">
               DÀNH CHO DOANH NGHIỆP &amp; DỰ ÁN
             </span>
-            <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
+            <h3 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
               Cần Báo Giá Cấu Hình Dự Án Hoặc Mua Số Lượng Lớn?
             </h3>
-            <p className="text-xs text-brand-light/75 leading-relaxed">
+            <p className="text-sm text-brand-light/80 leading-relaxed">
               UteTechStore cung cấp hợp đồng thương mại trọn gói: Hóa đơn điện tử VAT, chính sách chiết khấu theo khối lượng đơn hàng, và hỗ trợ bảo hành tận nơi cho doanh nghiệp trên toàn quốc.
             </p>
           </div>
 
           <button
-            onClick={() => setIsAdvisorOpen(true)}
-            className="px-6 py-3 bg-brand-accent hover:bg-brand-accentHover text-brand-dark text-xs font-bold rounded-lg transition shadow-sm flex-shrink-0"
+            type="button"
+            onClick={() => {
+              setCopiedHotline(false);
+              setIsHotlineOpen(true);
+            }}
+            className="px-6 py-3.5 bg-brand-accent hover:bg-brand-accentHover text-brand-dark text-sm font-bold rounded-xl transition shadow-sm flex-shrink-0"
           >
             Liên Hệ Tư Vấn Cấu Hình
           </button>
         </section>
+
+        {/* Corporate Hotline Modal */}
+        {isHotlineOpen && (
+          <div
+            onMouseDown={() => setIsHotlineOpen(false)}
+            className="fixed inset-0 z-[85] flex items-center justify-center bg-brand-dark/60 backdrop-blur-sm p-4"
+          >
+            <div
+              onMouseDown={(e) => e.stopPropagation()}
+              className="w-full max-w-md rounded-2xl bg-white border border-brand-slate/20 overflow-hidden shadow-2xl"
+            >
+              <div className="bg-brand-dark text-white px-6 py-4 flex items-center justify-between">
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-brand-accent">
+                    HOTLINE DOANH NGHIỆP &amp; DỰ ÁN
+                  </p>
+                  <h3 className="text-base font-bold text-white mt-0.5">Liên Hệ Tư Vấn Trực Tiếp</h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsHotlineOpen(false)}
+                  className="text-2xl leading-none text-brand-light/70 hover:text-white"
+                  aria-label="Đóng"
+                >
+                  ×
+                </button>
+              </div>
+              <div className="p-6 space-y-4 text-center">
+                <p className="text-xs text-brand-slate">
+                  Gọi ngay tổng đài miễn phí 24/7 để nhận báo giá dự án, xuất hóa đơn VAT và chiết khấu số lượng lớn:
+                </p>
+                <div className="p-4 rounded-xl bg-brand-light border border-brand-slate/15 space-y-1">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-brand-slate">
+                    Tổng đài tư vấn miễn phí (24/7)
+                  </div>
+                  <a
+                    href="tel:18008899"
+                    className="block text-3xl font-black tracking-wider text-brand-dark hover:text-brand-navy font-mono"
+                  >
+                    1800-8899
+                  </a>
+                  <div className="text-[11px] text-brand-slate">
+                    Email báo giá: <strong className="text-brand-dark">support@utetechstore.com</strong>
+                  </div>
+                </div>
+                <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                  <a
+                    href="tel:18008899"
+                    className="flex-1 py-2.5 bg-brand-accent hover:bg-brand-accentHover text-brand-dark text-xs font-bold rounded-lg transition"
+                  >
+                    Gọi Ngay 1800-8899
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText('1800-8899');
+                      setCopiedHotline(true);
+                      setTimeout(() => setCopiedHotline(false), 2000);
+                    }}
+                    className="flex-1 py-2.5 border border-brand-slate/30 hover:border-brand-dark text-brand-dark text-xs font-semibold rounded-lg transition"
+                  >
+                    {copiedHotline ? 'Đã sao chép 1800-8899' : 'Sao chép số Hotline'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </main>
 
       {/* Global Modals & Drawers */}

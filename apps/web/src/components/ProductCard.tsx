@@ -104,7 +104,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-3 bg-white">
         <div>
           {/* Brand & Data Verification Status */}
-          <div className="flex items-center justify-between gap-2 text-[11px] mb-1">
+          <div className="flex items-center justify-between gap-2 text-xs mb-1.5">
             <span className="font-semibold uppercase tracking-wider text-brand-slate truncate">
               {product.brand_name || 'CHÍNH HÃNG'}
             </span>
@@ -120,14 +120,14 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           {/* Title */}
           <h3
             onClick={() => onSelectProduct(product)}
-            className="text-sm font-semibold text-brand-dark group-hover:text-brand-navy transition-colors cursor-pointer line-clamp-2 leading-snug"
+            className="text-[15px] font-semibold text-brand-dark group-hover:text-brand-navy transition-colors cursor-pointer line-clamp-2 leading-snug"
           >
             {product.title}
           </h3>
 
           {/* Per-store Gold Star Rating Indicator */}
           {product.review_count > 0 && (
-            <div className="mt-1.5 flex items-center gap-1.5 text-[11px]">
+            <div className="mt-1.5 flex items-center gap-1.5 text-xs">
               <span className="inline-flex items-center gap-0.5 text-amber-500 font-bold">
                 <span>★</span>
                 <span className="text-brand-dark">{product.rating.toFixed(1)}</span>
@@ -138,12 +138,12 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
           {/* Key Specs Highlights */}
           {product.key_specs && Object.keys(product.key_specs).length > 0 && (
-            <div className="mt-2.5 flex flex-wrap gap-1">
+            <div className="mt-2.5 flex flex-wrap gap-1.5">
               {Object.entries(product.key_specs).slice(0, 3).map(([key, val]) => (
                 <span
                   key={key}
                   title={`${key}: ${val}`}
-                  className="max-w-full truncate px-2 py-0.5 rounded bg-brand-light text-brand-slate text-[10px] font-medium border border-brand-slate/10"
+                  className="max-w-full truncate px-2 py-0.5 rounded bg-brand-light text-brand-slate text-xs font-medium border border-brand-slate/10"
                 >
                   {val}
                 </span>
@@ -156,7 +156,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         <div className="pt-3 border-t border-brand-slate/10 space-y-2.5">
           <div className="flex items-baseline justify-between gap-2">
             <div>
-              <div className="text-base sm:text-lg font-bold text-brand-dark tracking-tight">
+              <div className="text-lg font-bold text-brand-dark tracking-tight">
                 {formatCurrency(product.price)}
               </div>
               {product.original_price > product.price && (
@@ -168,22 +168,22 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
             <div className="text-right">
               {(product.sold_count ?? 0) > 0 && (
-                <div className="text-[10px] text-brand-slate font-medium">
+                <div className="text-xs text-brand-slate font-medium">
                   Đã bán {product.sold_count}
                 </div>
               )}
               {product.business_status === 'DISCONTINUED' ? (
-                <span className="text-[11px] font-bold text-rose-700">Ngừng kinh doanh</span>
+                <span className="text-xs font-bold text-rose-700">Ngừng kinh doanh</span>
               ) : product.business_status === 'PAUSED' ? (
-                <span className="text-[11px] font-bold text-amber-700">Tạm ngưng bán</span>
+                <span className="text-xs font-bold text-amber-700">Tạm ngưng bán</span>
               ) : product.stock > 0 ? (
-                <span className="text-[11px] font-semibold text-emerald-700">
+                <span className="text-xs font-semibold text-emerald-700">
                   Còn hàng ({product.stock})
                 </span>
               ) : product.availability === 'preorder' ? (
-                <span className="text-[11px] font-medium text-amber-700">Hàng đặt trước</span>
+                <span className="text-xs font-medium text-amber-700">Hàng đặt trước</span>
               ) : (
-                <span className="text-[11px] font-bold text-rose-600">Hết hàng</span>
+                <span className="text-xs font-bold text-rose-600">Hết hàng</span>
               )}
             </div>
           </div>
@@ -192,7 +192,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           <button
             onClick={() => onAddToCart(product)}
             disabled={!isAvailableToBuy}
-            className={`w-full py-2.5 px-3 rounded-lg text-xs font-bold transition-colors ${
+            className={`w-full py-2.5 px-3 rounded-lg text-sm font-bold transition-colors ${
               isAvailableToBuy
                 ? 'bg-brand-dark hover:bg-brand-accent hover:text-brand-dark text-white'
                 : 'bg-brand-light text-brand-slate/60 border border-brand-slate/15 cursor-not-allowed'

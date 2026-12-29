@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Check, ChevronDown, MessageSquare, ShieldCheck, Star, Store as StoreIcon, X } from 'lucide-react';
+import { Check, ChevronDown, Cpu, Layers, MessageSquare, Search, ShieldCheck, Star, Store as StoreIcon, X } from 'lucide-react';
 import { Product, Review, StoreInfo, StoreRatingSummary } from '../types';
 import { formatCurrency } from './ProductCard';
 import { ProductImage } from './ProductImage';
@@ -44,6 +44,8 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   const [quantity, setQuantity] = useState<number>(1);
   const [activeTab, setActiveTab] = useState<'specs' | 'desc' | 'reviews'>('specs');
   const [isSpecsOpen, setIsSpecsOpen] = useState(false);
+  const [specSearch, setSpecSearch] = useState<string>('');
+  const [activeSpecGroup, setActiveSpecGroup] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(false);
 
   // Per-store Reviews & Q&A state
@@ -1203,48 +1205,250 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
 
       {isSpecsOpen && (
         <LayerShell
-          title="Thông số kỹ thuật"
+          title="Thông số kỹ thuật chi tiết"
           breadcrumb={`Trang chủ › ${product.category_name || 'Sản phẩm'} › ${product.title} › Thông số`}
-          onClose={closeSpecsLayer}
+          onClose={() => {
+            setSpecSearch('');
+            closeSpecsLayer();
+          }}
         >
-          <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-5 py-6 sm:px-8 lg:grid-cols-[220px_1fr] lg:py-10">
-            <aside className="hidden lg:block">
-              <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-brand-slate">Nhóm thông số</p>
-              <nav className="sticky top-6 space-y-1">
-                {Object.keys(groupedSpecs).map((groupName) => (
-                  <a
-                    key={groupName}
-                    href={`#spec-${groupName}`}
-                    className="block rounded-lg px-3 py-2 text-sm text-brand-slate hover:bg-brand-light hover:text-brand-dark"
-                  >
-                    {groupName}
-                  </a>
-                ))}
-              </nav>
-            </aside>
-            <div className="max-w-3xl space-y-8">
-              <div className="border-b border-brand-slate/15 pb-6">
-                <p className="text-xs font-medium text-brand-slate">Cấu hình đang xem</p>
-                <h3 className="mt-2 text-2xl font-bold tracking-tight text-brand-dark">{product.title}</h3>
-                <p className="mt-3 text-sm leading-6 text-brand-slate">
-                  Thông số được phân nhóm rõ ràng để tiện đối chiếu trước khi đặt hàng.
-                </p>
-              </div>
-              {Object.entries(groupedSpecs).map(([groupName, specs]) => (
-                <section key={groupName} id={`spec-${groupName}`} className="scroll-mt-24">
-                  <h4 className="mb-3 text-base font-bold text-brand-dark">{groupName}</h4>
-                  <div className="divide-y divide-brand-slate/15 border-y border-brand-slate/15">
-                    {specs.map((spec, index) => (
-                      <div key={index} className="grid grid-cols-1 gap-1 py-3.5 sm:grid-cols-[200px_1fr] sm:gap-6">
-                        <div className="text-sm text-brand-slate">{spec.key}</div>
-                        <div className="text-sm font-semibold leading-6 text-brand-dark">{spec.value}</div>
+          {(() => {
+            const allEntries = Object.entries(groupedSpecs);
+            const totalSpecsCount = allEntries.reduce((sum, [, list]) => sum + list.length, 0);
+            const keyword = specSearch.trim().toLowerCase();
+            const filteredEntries = keyword
+              ? allEntries
+                  .map(([groupName, specs]) => [
+                    groupName,
+                    specs.filter(
+                      (s) =>
+                        s.key.toLowerCase().includes(keyword) ||
+                        s.value.toLowerCase().includes(keyword) ||
+                        groupName.toLowerCase().includes(keyword),
+                    ),
+                  ] as [string, { key: string; value: string }[]])
+                  .filter(([, specs]) => specs.length > 0)
+              : allEntries;
+
+            const currentActiveGroup =
+              activeSpecGroup && filteredEntries.some(([g]) => g === activeSpecGroup)
+                ? activeSpecGroup
+                : filteredEntries[0]?.[0] || '';
+
+            const scrollToSpecGroup = (groupName: string) => {
+              setActiveSpecGroup(groupName);
+              const el = document.getElementById(`spec-${groupName}`);
+              if (el) {
+                el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }
+            };
+
+            return (
+              <div className="min-h-full bg-[#F4F7FA]">
+                <div className="mx-auto max-w-6xl space-y-6 px-5 py-6 sm:px-8 lg:py-8">
+                  {/* Product Summary & Quick Search Header Card */}
+                  <div className="rounded-2xl border border-brand-slate/15 bg-white p-5 shadow-sm sm:p-6">
+                    <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+                      <div className="flex items-start gap-4">
+                        <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-brand-slate/15 bg-[#F8FAFC] p-1.5 sm:h-20 sm:w-20">
+                          <ProductImage
+                            src={activeImage || product.thumbnail || ''}
+                            alt={product.title}
+                            className="h-full w-full object-contain"
+                          />
+                        </div>
+                        <div className="min-w-0 space-y-1.5">
+                          <div className="flex flex-wrap items-center gap-2">
+                            {product.brand_name && (
+                              <span className="rounded-md bg-brand-dark px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-white">
+                                {product.brand_name}
+                              </span>
+                            )}
+                            {product.category_name && (
+                              <span className="rounded-md border border-brand-accent/40 bg-brand-accent/10 px-2.5 py-0.5 text-xs font-semibold text-brand-navy">
+                                {product.category_name}
+                              </span>
+                            )}
+                            <span className="rounded-md bg-brand-light px-2.5 py-0.5 text-xs font-medium text-brand-slate">
+                              {allEntries.length} nhóm · {totalSpecsCount} thông số
+                            </span>
+                          </div>
+                          <h3 className="text-xl font-bold leading-snug tracking-tight text-brand-dark sm:text-2xl">
+                            {product.title}
+                          </h3>
+                          <p className="text-sm text-brand-slate">
+                            Bảng thông số được phân nhóm rõ ràng giúp bạn đối chiếu cấu hình trước khi đặt hàng.
+                          </p>
+                        </div>
                       </div>
-                    ))}
+
+                      {product.price > 0 && (
+                        <div className="shrink-0 rounded-xl border border-brand-slate/15 bg-[#F8FAFC] px-4 py-3 text-left md:text-right">
+                          <p className="text-xs font-medium text-brand-slate">Giá niêm yết</p>
+                          <p className="mt-0.5 text-xl font-extrabold text-brand-dark">
+                            {formatCurrency(product.price)}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Quick Filter Bar */}
+                    <div className="mt-5 flex flex-col gap-3 border-t border-brand-slate/10 pt-4 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="relative flex-1 sm:max-w-md">
+                        <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-brand-slate" />
+                        <input
+                          type="text"
+                          value={specSearch}
+                          onChange={(e) => setSpecSearch(e.target.value)}
+                          placeholder="Tìm nhanh thông số (VD: CPU, RAM, SSD, cổng kết nối...)"
+                          className="w-full rounded-xl border border-brand-slate/20 bg-[#F8FAFC] py-2.5 pl-10 pr-9 text-sm text-brand-dark placeholder:text-brand-slate/70 focus:border-brand-accent focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-accent/20"
+                        />
+                        {specSearch && (
+                          <button
+                            type="button"
+                            onClick={() => setSpecSearch('')}
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-brand-slate hover:bg-brand-light hover:text-brand-dark"
+                            aria-label="Xóa từ khóa tìm kiếm"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Mobile Group Pills */}
+                      <div className="flex items-center gap-2 overflow-x-auto pb-1 lg:hidden">
+                        {filteredEntries.map(([groupName, specs]) => {
+                          const isActive = currentActiveGroup === groupName;
+                          return (
+                            <button
+                              key={groupName}
+                              type="button"
+                              onClick={() => scrollToSpecGroup(groupName)}
+                              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                                isActive
+                                  ? 'bg-brand-dark text-white'
+                                  : 'border border-brand-slate/20 bg-white text-brand-slate hover:bg-brand-light hover:text-brand-dark'
+                              }`}
+                            >
+                              <span>{groupName}</span>
+                              <span
+                                className={`rounded-full px-1.5 py-0.5 text-[11px] ${
+                                  isActive ? 'bg-brand-accent/25 text-brand-accent' : 'bg-brand-light text-brand-slate'
+                                }`}
+                              >
+                                {specs.length}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
                   </div>
-                </section>
-              ))}
-            </div>
-          </div>
+
+                  {/* Main 2-Column Content */}
+                  <div className="grid grid-cols-1 gap-6 lg:grid-cols-[260px_1fr] lg:items-start">
+                    {/* Sticky Left Sidebar Navigation */}
+                    <aside className="hidden lg:sticky lg:top-6 lg:block">
+                      <div className="rounded-2xl border border-brand-slate/15 bg-white p-4 shadow-sm">
+                        <div className="mb-3 flex items-center gap-2 border-b border-brand-slate/10 pb-3">
+                          <Layers className="h-4 w-4 text-brand-accent" />
+                          <p className="text-xs font-bold uppercase tracking-wider text-brand-dark">
+                            Nhóm thông số
+                          </p>
+                        </div>
+                        <nav className="space-y-1.5">
+                          {filteredEntries.map(([groupName, specs]) => {
+                            const isActive = currentActiveGroup === groupName;
+                            return (
+                              <button
+                                key={groupName}
+                                type="button"
+                                onClick={() => scrollToSpecGroup(groupName)}
+                                className={`flex w-full items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-left text-sm font-semibold transition-all ${
+                                  isActive
+                                    ? 'bg-brand-dark text-white shadow-sm'
+                                    : 'text-brand-slate hover:bg-[#F4F7FA] hover:text-brand-dark'
+                                }`}
+                              >
+                                <span className="truncate">{groupName}</span>
+                                <span
+                                  className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${
+                                    isActive
+                                      ? 'bg-brand-accent/20 text-brand-accent'
+                                      : 'bg-[#ECEFF4] text-brand-slate'
+                                  }`}
+                                >
+                                  {specs.length}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </nav>
+                      </div>
+                    </aside>
+
+                    {/* Right Spec Cards */}
+                    <div className="space-y-6">
+                      {filteredEntries.length === 0 ? (
+                        <div className="rounded-2xl border border-brand-slate/15 bg-white p-10 text-center shadow-sm">
+                          <p className="text-base font-semibold text-brand-dark">
+                            Không tìm thấy thông số khớp với &ldquo;{specSearch}&rdquo;
+                          </p>
+                          <p className="mt-1 text-sm text-brand-slate">
+                            Thử tìm với từ khóa ngắn hơn như CPU, RAM, SSD hoặc màn hình.
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => setSpecSearch('')}
+                            className="mt-4 rounded-xl bg-brand-dark px-4 py-2 text-sm font-semibold text-white hover:bg-brand-navy"
+                          >
+                            Hiển thị lại toàn bộ thông số
+                          </button>
+                        </div>
+                      ) : (
+                        filteredEntries.map(([groupName, specs]) => (
+                          <section
+                            key={groupName}
+                            id={`spec-${groupName}`}
+                            className="scroll-mt-6 overflow-hidden rounded-2xl border border-brand-slate/15 bg-white shadow-sm"
+                          >
+                            {/* Section Card Header */}
+                            <div className="flex items-center justify-between gap-3 border-b border-brand-slate/15 bg-[#EEF2F6] px-5 py-3.5 sm:px-6">
+                              <div className="flex items-center gap-3">
+                                <span className="h-5 w-1.5 rounded-full bg-brand-accent" />
+                                <Cpu className="h-4 w-4 text-brand-navy" />
+                                <h4 className="text-base font-bold text-brand-dark">{groupName}</h4>
+                              </div>
+                              <span className="rounded-full border border-brand-slate/15 bg-white px-2.5 py-0.5 text-xs font-semibold text-brand-slate">
+                                {specs.length} mục
+                              </span>
+                            </div>
+
+                            {/* Zebra-Striped Spec Table */}
+                            <div className="divide-y divide-brand-slate/10">
+                              {specs.map((spec, index) => (
+                                <div
+                                  key={`${groupName}-${index}`}
+                                  className="grid grid-cols-1 gap-1.5 px-5 py-3.5 transition-colors odd:bg-white even:bg-[#F8FAFC] hover:bg-brand-accent/[0.06] sm:grid-cols-[240px_1fr] sm:gap-0 sm:px-6"
+                                >
+                                  <div className="pr-4 text-sm font-semibold text-brand-navy/75">
+                                    {spec.key}
+                                  </div>
+                                  <div className="break-words text-sm font-medium leading-6 text-brand-dark sm:border-l sm:border-brand-slate/10 sm:pl-6">
+                                    {spec.value}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </section>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
         </LayerShell>
       )}
     </div>

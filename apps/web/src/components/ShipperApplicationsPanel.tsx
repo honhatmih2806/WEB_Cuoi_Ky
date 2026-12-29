@@ -156,19 +156,19 @@ export const ShipperApplicationsPanel: React.FC<ShipperApplicationsPanelProps> =
       <div className="bg-white border border-brand-slate/15 rounded-2xl p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-brand-dark text-brand-accent">
+            <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-brand-dark text-brand-accent">
               TUYỂN DỤNG SHIPPER
             </span>
             {mode === 'manager' && storeLabel && (
-              <span className="text-[11px] font-semibold text-teal-800 bg-teal-50 border border-teal-200 px-2 py-0.5 rounded">
+              <span className="text-xs font-semibold text-teal-800 bg-teal-50 border border-teal-200 px-2 py-0.5 rounded">
                 Phạm vi: {storeLabel}
               </span>
             )}
           </div>
-          <h2 className="text-base font-extrabold text-brand-dark mt-1">
+          <h2 className="text-lg font-extrabold text-brand-dark mt-1">
             Duyệt Hồ Sơ Ứng Tuyển Shipper {mode === 'admin' ? '(Toàn Chuỗi)' : '(Chi Nhánh Phụ Trách)'}
           </h2>
-          <p className="text-xs text-brand-slate mt-0.5">
+          <p className="text-sm text-brand-slate mt-0.5">
             {mode === 'admin'
               ? 'Admin có quyền duyệt/từ chối hồ sơ toàn chuỗi và điều chuyển chi nhánh gán cho Shipper tại mục Quản Lý Tài Khoản.'
               : 'Manager có quyền duyệt/từ chối ứng viên đăng ký vào chi nhánh mình phụ trách. Việc đổi kho/chi nhánh cho Shipper chỉ do Admin thực hiện.'}
@@ -177,7 +177,7 @@ export const ShipperApplicationsPanel: React.FC<ShipperApplicationsPanelProps> =
         <button
           type="button"
           onClick={loadApplications}
-          className="px-3.5 py-2 border border-brand-slate/25 bg-white hover:bg-brand-light rounded-lg text-xs font-semibold text-brand-dark inline-flex items-center gap-1.5"
+          className="px-3.5 py-2 border border-brand-slate/25 bg-white hover:bg-brand-light rounded-lg text-sm font-semibold text-brand-dark inline-flex items-center gap-1.5"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           Làm mới
@@ -187,25 +187,25 @@ export const ShipperApplicationsPanel: React.FC<ShipperApplicationsPanelProps> =
       {/* KPI Row */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="bg-white border border-brand-slate/15 rounded-xl p-4 shadow-sm">
-          <span className="text-[10px] font-bold uppercase text-brand-slate">Tổng hồ sơ</span>
+          <span className="text-xs font-bold uppercase text-brand-slate">Tổng hồ sơ</span>
           <p className="text-2xl font-extrabold text-brand-dark mt-1">{summary.total}</p>
         </div>
         <div className={`border rounded-xl p-4 shadow-sm ${summary.pending > 0 ? 'bg-amber-50 border-amber-200' : 'bg-white border-brand-slate/15'}`}>
-          <span className="text-[10px] font-bold uppercase text-amber-800">Chờ xét duyệt</span>
+          <span className="text-xs font-bold uppercase text-amber-800">Chờ xét duyệt</span>
           <p className="text-2xl font-extrabold text-amber-700 mt-1">{summary.pending}</p>
         </div>
         <div className="bg-white border border-brand-slate/15 rounded-xl p-4 shadow-sm">
-          <span className="text-[10px] font-bold uppercase text-emerald-700">Đã duyệt (Hoạt động)</span>
+          <span className="text-xs font-bold uppercase text-emerald-700">Đã duyệt (Hoạt động)</span>
           <p className="text-2xl font-extrabold text-emerald-700 mt-1">{summary.approved}</p>
         </div>
         <div className="bg-white border border-brand-slate/15 rounded-xl p-4 shadow-sm">
-          <span className="text-[10px] font-bold uppercase text-rose-700">Đã từ chối</span>
+          <span className="text-xs font-bold uppercase text-rose-700">Đã từ chối</span>
           <p className="text-2xl font-extrabold text-rose-700 mt-1">{summary.rejected}</p>
         </div>
       </div>
 
       {/* Filters */}
-      <div className="bg-white border border-brand-slate/15 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div className="bg-white border border-brand-slate/15 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3 text-sm">
         <div className="flex flex-wrap gap-1.5">
           {[
             { id: 'ALL' as const, label: `Tất cả (${summary.total})` },
@@ -232,7 +232,7 @@ export const ShipperApplicationsPanel: React.FC<ShipperApplicationsPanelProps> =
           <select
             value={storeFilter}
             onChange={(e) => setStoreFilter(e.target.value)}
-            className="px-3 py-1.5 border border-brand-slate/25 rounded-lg bg-white text-xs font-semibold text-brand-dark"
+            className="px-3 py-1.5 border border-brand-slate/25 rounded-lg bg-white text-sm font-semibold text-brand-dark"
           >
             <option value="">Tất cả chi nhánh</option>
             {stores.map((s) => (
@@ -247,8 +247,8 @@ export const ShipperApplicationsPanel: React.FC<ShipperApplicationsPanelProps> =
       {/* Applications List */}
       {items.length === 0 ? (
         <div className="bg-white border border-brand-slate/15 rounded-2xl p-10 text-center space-y-2 shadow-sm">
-          <p className="text-sm font-bold text-brand-dark">Chưa có hồ sơ ứng tuyển Shipper nào</p>
-          <p className="text-xs text-brand-slate">
+          <p className="text-base font-bold text-brand-dark">Chưa có hồ sơ ứng tuyển Shipper nào</p>
+          <p className="text-sm text-brand-slate">
             Khi ứng viên đăng ký tại cổng <code>shipper.localhost:3000/shipper</code>, hồ sơ sẽ xuất hiện tại đây để bạn xét duyệt.
           </p>
         </div>
@@ -264,7 +264,7 @@ export const ShipperApplicationsPanel: React.FC<ShipperApplicationsPanelProps> =
               <div
                 key={app.id}
                 onClick={() => setSelectedApp(app)}
-                className="bg-white border border-brand-slate/15 hover:border-brand-accent/70 hover:shadow-md rounded-2xl p-5 shadow-sm space-y-4 text-xs cursor-pointer transition"
+                className="bg-white border border-brand-slate/15 hover:border-brand-accent/70 hover:shadow-md rounded-2xl p-5 shadow-sm space-y-4 text-sm cursor-pointer transition"
                 title="Bấm để xem hồ sơ chi tiết ứng viên"
               >
                 <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
@@ -280,23 +280,23 @@ export const ShipperApplicationsPanel: React.FC<ShipperApplicationsPanelProps> =
                     )}
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-sm font-extrabold text-brand-dark">{app.full_name}</h3>
+                        <h3 className="text-base font-extrabold text-brand-dark">{app.full_name}</h3>
                         {app.status === 'PENDING' && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-200 text-[10px] font-bold">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold">
                             <Clock className="w-3 h-3" /> CHỜ DUYỆT
                           </span>
                         )}
                         {app.status === 'APPROVED' && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-bold">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold">
                             <CheckCircle2 className="w-3 h-3" /> ĐÃ DUYỆT
                           </span>
                         )}
                         {app.status === 'REJECTED' && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-200 text-[10px] font-bold">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-200 text-xs font-bold">
                             <XCircle className="w-3 h-3" /> TỪ CHỐI
                           </span>
                         )}
-                        <span className="px-2 py-0.5 rounded bg-brand-light border border-brand-slate/15 text-[10px] font-semibold text-brand-navy">
+                        <span className="px-2 py-0.5 rounded bg-brand-light border border-brand-slate/15 text-xs font-semibold text-brand-navy">
                           {app.work_shift === 'PART_TIME' ? 'Bán thời gian' : 'Toàn thời gian'}
                         </span>
                       </div>
@@ -324,7 +324,7 @@ export const ShipperApplicationsPanel: React.FC<ShipperApplicationsPanelProps> =
                     <button
                       type="button"
                       onClick={() => setSelectedApp(app)}
-                      className="px-3.5 py-2 rounded-lg border border-brand-slate/25 bg-white hover:bg-brand-light text-brand-dark font-bold text-xs transition inline-flex items-center gap-1.5"
+                      className="px-3.5 py-2 rounded-lg border border-brand-slate/25 bg-white hover:bg-brand-light text-brand-dark font-bold text-sm transition inline-flex items-center gap-1.5"
                     >
                       <Eye className="w-3.5 h-3.5 text-brand-accent" />
                       Xem hồ sơ
@@ -335,7 +335,7 @@ export const ShipperApplicationsPanel: React.FC<ShipperApplicationsPanelProps> =
                           type="button"
                           disabled={busyId === app.id}
                           onClick={() => handleReview(app, 'APPROVED')}
-                          className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition disabled:opacity-50 inline-flex items-center gap-1.5"
+                          className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition disabled:opacity-50 inline-flex items-center gap-1.5"
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           {busyId === app.id ? 'Đang duyệt...' : 'Duyệt & Kích Hoạt'}
@@ -347,13 +347,13 @@ export const ShipperApplicationsPanel: React.FC<ShipperApplicationsPanelProps> =
                             setRejectTarget(app);
                             setRejectReason('');
                           }}
-                          className="px-3.5 py-2 rounded-lg border border-rose-300 text-rose-700 hover:bg-rose-50 font-bold text-xs transition disabled:opacity-50"
+                          className="px-3.5 py-2 rounded-lg border border-rose-300 text-rose-700 hover:bg-rose-50 font-bold text-sm transition disabled:opacity-50"
                         >
                           Từ chối
                         </button>
                       </>
                     ) : (
-                      <div className="text-right text-[11px] text-brand-slate pl-1">
+                      <div className="text-right text-xs text-brand-slate pl-1">
                         <div className="inline-flex items-center gap-1 font-semibold text-brand-dark">
                           <ShieldCheck className="w-3.5 h-3.5 text-teal-700" />
                           {app.reviewed_by_role === 'ADMIN' ? 'Admin' : 'Manager'}: {app.reviewed_by_name || '—'}
@@ -367,13 +367,13 @@ export const ShipperApplicationsPanel: React.FC<ShipperApplicationsPanelProps> =
                 {/* Details Grid: CCCD + Vehicle + Address */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-xl bg-brand-light/70 border border-brand-slate/10">
                   <div className="space-y-0.5">
-                    <span className="text-[10px] font-bold uppercase text-brand-slate inline-flex items-center gap-1">
+                    <span className="text-xs font-bold uppercase text-brand-slate inline-flex items-center gap-1">
                       <CreditCard className="w-3 h-3" /> Số CCCD (12 số)
                     </span>
                     <p className="font-mono font-bold text-brand-dark">{app.national_id}</p>
                   </div>
                   <div className="space-y-0.5">
-                    <span className="text-[10px] font-bold uppercase text-brand-slate inline-flex items-center gap-1">
+                    <span className="text-xs font-bold uppercase text-brand-slate inline-flex items-center gap-1">
                       {app.vehicle_type === 'TRUCK' ? <Truck className="w-3 h-3" /> : <Bike className="w-3 h-3" />}
                       Phương tiện &amp; Biển số
                     </span>
@@ -383,7 +383,7 @@ export const ShipperApplicationsPanel: React.FC<ShipperApplicationsPanelProps> =
                     </p>
                   </div>
                   <div className="space-y-0.5">
-                    <span className="text-[10px] font-bold uppercase text-brand-slate inline-flex items-center gap-1">
+                    <span className="text-xs font-bold uppercase text-brand-slate inline-flex items-center gap-1">
                       <MapPin className="w-3 h-3" /> Địa chỉ thường trú
                     </span>
                     <p className="text-brand-dark">{app.permanent_address}</p>
@@ -402,7 +402,7 @@ export const ShipperApplicationsPanel: React.FC<ShipperApplicationsPanelProps> =
                   </p>
                 )}
 
-                <div className="text-[11px] text-brand-slate flex justify-between items-center pt-1 border-t border-brand-slate/10">
+                <div className="text-xs text-brand-slate flex justify-between items-center pt-1 border-t border-brand-slate/10">
                   <span>Nộp hồ sơ lúc: {app.created_at || '—'}</span>
                   {mode === 'admin' && app.status === 'APPROVED' && (
                     <span className="text-teal-700 font-medium">
@@ -435,10 +435,10 @@ export const ShipperApplicationsPanel: React.FC<ShipperApplicationsPanelProps> =
               {/* Modal Header */}
               <div className="px-6 py-4 bg-brand-dark text-white flex items-center justify-between gap-4">
                 <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-brand-accent">
+                  <span className="text-xs font-bold uppercase tracking-wider text-brand-accent">
                     HỒ SƠ ỨNG TUYỂN SHIPPER CHI TIẾT
                   </span>
-                  <h3 className="text-base font-extrabold mt-0.5">{selectedApp.full_name}</h3>
+                  <h3 className="text-lg font-extrabold mt-0.5">{selectedApp.full_name}</h3>
                 </div>
                 <button
                   type="button"
@@ -451,7 +451,7 @@ export const ShipperApplicationsPanel: React.FC<ShipperApplicationsPanelProps> =
               </div>
 
               {/* Modal Body */}
-              <div className="p-6 space-y-5 max-h-[78vh] overflow-y-auto text-xs">
+              <div className="p-6 space-y-5 max-h-[78vh] overflow-y-auto text-sm">
                 {/* Portrait + Core Status */}
                 <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 p-4 rounded-2xl bg-brand-light/70 border border-brand-slate/15">
                   <div className="shrink-0 text-center space-y-1.5">
@@ -468,7 +468,7 @@ export const ShipperApplicationsPanel: React.FC<ShipperApplicationsPanelProps> =
                           alt={`Ảnh chân dung ${selectedApp.full_name}`}
                           className="w-28 h-28 rounded-2xl object-cover border-2 border-brand-accent shadow-md group-hover:opacity-90 transition"
                         />
-                        <span className="inline-block mt-1 text-[10px] font-semibold text-teal-700 group-hover:underline">
+                        <span className="inline-block mt-1 text-xs font-semibold text-teal-700 group-hover:underline">
                           Mở ảnh gốc ↗
                         </span>
                       </a>
@@ -480,21 +480,21 @@ export const ShipperApplicationsPanel: React.FC<ShipperApplicationsPanelProps> =
                   <div className="flex-1 min-w-0 space-y-2.5 text-center sm:text-left">
                     <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
                       {selectedApp.status === 'PENDING' && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-bold">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold">
                           <Clock className="w-3.5 h-3.5" /> CHỜ XÉT DUYỆT
                         </span>
                       )}
                       {selectedApp.status === 'APPROVED' && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-300 text-[11px] font-bold">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold">
                           <CheckCircle2 className="w-3.5 h-3.5" /> ĐÃ PHÊ DUYỆT
                         </span>
                       )}
                       {selectedApp.status === 'REJECTED' && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-rose-100 text-rose-800 border border-rose-300 text-[11px] font-bold">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-rose-100 text-rose-800 border border-rose-300 text-xs font-bold">
                           <XCircle className="w-3.5 h-3.5" /> ĐÃ TỪ CHỐI
                         </span>
                       )}
-                      <span className="px-2.5 py-1 rounded-md bg-white border border-brand-slate/20 text-[11px] font-semibold text-brand-navy">
+                      <span className="px-2.5 py-1 rounded-md bg-white border border-brand-slate/20 text-xs font-semibold text-brand-navy">
                         {selectedApp.work_shift === 'PART_TIME' ? 'Bán thời gian (Part-time)' : 'Toàn thời gian (Full-time)'}
                       </span>
                     </div>
@@ -517,14 +517,14 @@ export const ShipperApplicationsPanel: React.FC<ShipperApplicationsPanelProps> =
                     </div>
 
                     <div className="p-3 rounded-xl bg-white border border-teal-200 space-y-0.5">
-                      <div className="text-[10px] font-bold uppercase text-teal-800 inline-flex items-center gap-1">
+                      <div className="text-xs font-bold uppercase text-teal-800 inline-flex items-center gap-1">
                         <StoreIcon className="w-3.5 h-3.5" /> Chi nhánh đăng ký làm việc
                       </div>
-                      <div className="text-sm font-extrabold text-brand-dark">
+                      <div className="text-base font-extrabold text-brand-dark">
                         {selectedApp.store_name ? `${selectedApp.store_name} (${selectedApp.store_code})` : 'Chưa xác định'}
                       </div>
                       {selectedApp.store_address && (
-                        <div className="text-[11px] text-brand-slate">{selectedApp.store_address}</div>
+                        <div className="text-xs text-brand-slate">{selectedApp.store_address}</div>
                       )}
                     </div>
                   </div>
@@ -533,15 +533,15 @@ export const ShipperApplicationsPanel: React.FC<ShipperApplicationsPanelProps> =
                 {/* CCCD & Vehicle Cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div className="p-4 rounded-xl bg-white border border-brand-slate/15 space-y-1">
-                    <span className="text-[10px] font-bold uppercase text-brand-slate inline-flex items-center gap-1">
+                    <span className="text-xs font-bold uppercase text-brand-slate inline-flex items-center gap-1">
                       <CreditCard className="w-3.5 h-3.5 text-brand-accent" /> Số CCCD (12 chữ số)
                     </span>
-                    <p className="text-base font-mono font-extrabold text-brand-dark tracking-wide">
+                    <p className="text-lg font-mono font-extrabold text-brand-dark tracking-wide">
                       {selectedApp.national_id}
                     </p>
                   </div>
                   <div className="p-4 rounded-xl bg-white border border-brand-slate/15 space-y-1">
-                    <span className="text-[10px] font-bold uppercase text-brand-slate inline-flex items-center gap-1">
+                    <span className="text-xs font-bold uppercase text-brand-slate inline-flex items-center gap-1">
                       {selectedApp.vehicle_type === 'TRUCK' ? (
                         <Truck className="w-3.5 h-3.5 text-brand-accent" />
                       ) : (
@@ -549,7 +549,7 @@ export const ShipperApplicationsPanel: React.FC<ShipperApplicationsPanelProps> =
                       )}
                       Phương tiện &amp; Biển số xe
                     </span>
-                    <p className="text-base font-extrabold text-brand-dark">
+                    <p className="text-lg font-extrabold text-brand-dark">
                       {selectedApp.vehicle_type === 'TRUCK' ? 'Xe bán tải / Tải nhỏ' : 'Xe máy'} ·{' '}
                       <span className="font-mono text-teal-800">{selectedApp.vehicle_plate}</span>
                     </p>
@@ -558,22 +558,22 @@ export const ShipperApplicationsPanel: React.FC<ShipperApplicationsPanelProps> =
 
                 {/* Permanent Address */}
                 <div className="p-4 rounded-xl bg-white border border-brand-slate/15 space-y-1">
-                  <span className="text-[10px] font-bold uppercase text-brand-slate inline-flex items-center gap-1">
+                  <span className="text-xs font-bold uppercase text-brand-slate inline-flex items-center gap-1">
                     <MapPin className="w-3.5 h-3.5 text-brand-accent" /> Địa chỉ thường trú
                   </span>
-                  <p className="text-sm font-semibold text-brand-dark">{selectedApp.permanent_address}</p>
+                  <p className="text-base font-semibold text-brand-dark">{selectedApp.permanent_address}</p>
                 </div>
 
                 {/* Experience & Notes */}
                 <div className="p-4 rounded-xl bg-white border border-brand-slate/15 space-y-1">
-                  <span className="text-[10px] font-bold uppercase text-brand-slate">Kinh nghiệm giao hàng &amp; Giới thiệu</span>
+                  <span className="text-xs font-bold uppercase text-brand-slate">Kinh nghiệm giao hàng &amp; Giới thiệu</span>
                   <p className="text-brand-dark leading-relaxed whitespace-pre-line">
                     {selectedApp.experience_note || 'Ứng viên không ghi chú thêm.'}
                   </p>
                 </div>
 
                 {/* Audit / Review Trail */}
-                <div className="p-3.5 rounded-xl bg-brand-light/70 border border-brand-slate/10 flex flex-wrap items-center justify-between gap-2 text-[11px] text-brand-slate">
+                <div className="p-3.5 rounded-xl bg-brand-light/70 border border-brand-slate/10 flex flex-wrap items-center justify-between gap-2 text-xs text-brand-slate">
                   <span>Thời gian nộp hồ sơ: <strong className="text-brand-dark">{selectedApp.created_at || '—'}</strong></span>
                   {selectedApp.reviewed_by_name && (
                     <span>
@@ -595,7 +595,7 @@ export const ShipperApplicationsPanel: React.FC<ShipperApplicationsPanelProps> =
 
               {/* Modal Footer Actions */}
               <div className="px-6 py-4 bg-brand-light border-t border-brand-slate/15 flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[11px] text-brand-slate">
+                <span className="text-xs text-brand-slate">
                   {mode === 'manager'
                     ? 'Chỉ Admin mới có quyền điều chuyển kho cho Shipper sau khi duyệt.'
                     : 'Admin có thể đổi chi nhánh cho Shipper tại mục 08. Quản Lý User.'}
@@ -604,7 +604,7 @@ export const ShipperApplicationsPanel: React.FC<ShipperApplicationsPanelProps> =
                   <button
                     type="button"
                     onClick={() => setSelectedApp(null)}
-                    className="px-4 py-2 rounded-lg border border-brand-slate/25 bg-white hover:bg-gray-50 text-xs font-semibold text-brand-dark"
+                    className="px-4 py-2 rounded-lg border border-brand-slate/25 bg-white hover:bg-gray-50 text-sm font-semibold text-brand-dark"
                   >
                     Đóng
                   </button>
@@ -617,7 +617,7 @@ export const ShipperApplicationsPanel: React.FC<ShipperApplicationsPanelProps> =
                           setRejectTarget(selectedApp);
                           setRejectReason('');
                         }}
-                        className="px-4 py-2 rounded-lg border border-rose-300 bg-white text-rose-700 hover:bg-rose-50 text-xs font-bold disabled:opacity-50"
+                        className="px-4 py-2 rounded-lg border border-rose-300 bg-white text-rose-700 hover:bg-rose-50 text-sm font-bold disabled:opacity-50"
                       >
                         Từ chối
                       </button>
@@ -625,7 +625,7 @@ export const ShipperApplicationsPanel: React.FC<ShipperApplicationsPanelProps> =
                         type="button"
                         disabled={busyId === selectedApp.id}
                         onClick={() => handleReview(selectedApp, 'APPROVED')}
-                        className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold disabled:opacity-50 inline-flex items-center gap-1.5"
+                        className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold disabled:opacity-50 inline-flex items-center gap-1.5"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         {busyId === selectedApp.id ? 'Đang duyệt...' : 'Duyệt & Kích Hoạt'}
@@ -649,11 +649,11 @@ export const ShipperApplicationsPanel: React.FC<ShipperApplicationsPanelProps> =
             className="bg-white rounded-2xl border border-brand-slate/20 w-full max-w-md p-6 space-y-4 shadow-2xl"
             onMouseDown={(e) => e.stopPropagation()}
           >
-            <h3 className="text-sm font-bold text-brand-dark">Từ Chối Hồ Sơ Shipper</h3>
-            <p className="text-xs text-brand-slate">
+            <h3 className="text-base font-bold text-brand-dark">Từ Chối Hồ Sơ Shipper</h3>
+            <p className="text-sm text-brand-slate">
               Ứng viên: <strong className="text-brand-dark">{rejectTarget.full_name}</strong> ({rejectTarget.email})
             </p>
-            <div className="space-y-1 text-xs">
+            <div className="space-y-1 text-sm">
               <label className="block font-semibold text-brand-navy">Lý do từ chối (gửi email thông báo cho ứng viên)</label>
               <textarea
                 rows={3}
@@ -667,7 +667,7 @@ export const ShipperApplicationsPanel: React.FC<ShipperApplicationsPanelProps> =
               <button
                 type="button"
                 onClick={() => setRejectTarget(null)}
-                className="px-4 py-2 border border-brand-slate/25 rounded-lg text-xs font-semibold"
+                className="px-4 py-2 border border-brand-slate/25 rounded-lg text-sm font-semibold"
               >
                 Hủy
               </button>
@@ -675,7 +675,7 @@ export const ShipperApplicationsPanel: React.FC<ShipperApplicationsPanelProps> =
                 type="button"
                 disabled={busyId === rejectTarget.id}
                 onClick={() => handleReview(rejectTarget, 'REJECTED', rejectReason)}
-                className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold disabled:opacity-50"
+                className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-sm font-bold disabled:opacity-50"
               >
                 {busyId === rejectTarget.id ? 'Đang xử lý...' : 'Xác Nhận Từ Chối'}
               </button>

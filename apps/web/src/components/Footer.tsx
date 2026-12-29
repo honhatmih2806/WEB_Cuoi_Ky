@@ -102,38 +102,38 @@ export const Footer: React.FC = () => {
   const [activePolicy, setActivePolicy] = useState<PolicyKey | null>(null);
 
   return (
-    <footer className="mt-20 border-t border-brand-slate/15 bg-white text-brand-slate text-xs">
+    <footer className="mt-20 border-t border-brand-slate/15 bg-white text-brand-slate text-sm">
       {/* 4 Feature Pillars */}
       <div className="border-b border-brand-slate/15 bg-brand-light py-10 px-4">
         <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-6">
-          <div className="space-y-1.5 p-4 bg-white border border-brand-slate/15 border-t-2 border-t-brand-accent rounded-lg shadow-sm">
-            <span className="text-[10px] font-bold text-brand-slate block tracking-wider uppercase">01. CAM KẾT XUẤT XỨ</span>
-            <h4 className="font-bold text-brand-dark text-sm">100% Chính Hãng Phân Phối</h4>
-            <p className="text-brand-slate text-xs leading-relaxed">
+          <div className="space-y-2 p-5 bg-white border border-brand-slate/15 border-t-2 border-t-brand-accent rounded-lg shadow-sm">
+            <span className="text-xs font-bold text-brand-slate block tracking-wider uppercase">CAM KẾT XUẤT XỨ</span>
+            <h4 className="font-bold text-brand-dark text-base">100% Chính Hãng Phân Phối</h4>
+            <p className="text-brand-slate text-sm leading-relaxed">
               Đầy đủ thông số đối chiếu, nguồn tham chiếu minh bạch và hóa đơn VAT cho cá nhân &amp; doanh nghiệp.
             </p>
           </div>
 
-          <div className="space-y-1.5 p-4 bg-white border border-brand-slate/15 border-t-2 border-t-brand-accent rounded-lg shadow-sm">
-            <span className="text-[10px] font-bold text-brand-slate block tracking-wider uppercase">02. TIÊU CHUẨN BẢO HÀNH</span>
-            <h4 className="font-bold text-brand-dark text-sm">Bảo Hành 1 Đổi 1 Trong 30 Ngày</h4>
-            <p className="text-brand-slate text-xs leading-relaxed">
+          <div className="space-y-2 p-5 bg-white border border-brand-slate/15 border-t-2 border-t-brand-accent rounded-lg shadow-sm">
+            <span className="text-xs font-bold text-brand-slate block tracking-wider uppercase">TIÊU CHUẨN BẢO HÀNH</span>
+            <h4 className="font-bold text-brand-dark text-base">Bảo Hành 1 Đổi 1 Trong 30 Ngày</h4>
+            <p className="text-brand-slate text-sm leading-relaxed">
               Thời hạn bảo hành 12 đến 24 tháng theo tiêu chuẩn hãng, hỗ trợ tiếp nhận tại mọi chi nhánh.
             </p>
           </div>
 
-          <div className="space-y-1.5 p-4 bg-white border border-brand-slate/15 border-t-2 border-t-brand-accent rounded-lg shadow-sm">
-            <span className="text-[10px] font-bold text-brand-slate block tracking-wider uppercase">03. VẬN CHUYỂN BẢO HIỂM</span>
-            <h4 className="font-bold text-brand-dark text-sm">Giao Hỏa Tốc &amp; Đồng Kiểm</h4>
-            <p className="text-brand-slate text-xs leading-relaxed">
+          <div className="space-y-2 p-5 bg-white border border-brand-slate/15 border-t-2 border-t-brand-accent rounded-lg shadow-sm">
+            <span className="text-xs font-bold text-brand-slate block tracking-wider uppercase">VẬN CHUYỂN BẢO HIỂM</span>
+            <h4 className="font-bold text-brand-dark text-base">Giao Hỏa Tốc &amp; Đồng Kiểm</h4>
+            <p className="text-brand-slate text-sm leading-relaxed">
               Đóng thùng chống sốc 3 lớp, hỗ trợ giao hỏa tốc nội thành và miễn phí vận chuyển tiêu chuẩn toàn quốc.
             </p>
           </div>
 
-          <div className="space-y-1.5 p-4 bg-white border border-brand-slate/15 border-t-2 border-t-brand-accent rounded-lg shadow-sm">
-            <span className="text-[10px] font-bold text-brand-slate block tracking-wider uppercase">04. HỖ TRỢ KỸ THUẬT</span>
-            <h4 className="font-bold text-brand-dark text-sm">Tư Vấn Cấu Hình Thực Tế</h4>
-            <p className="text-brand-slate text-xs leading-relaxed">
+          <div className="space-y-2 p-5 bg-white border border-brand-slate/15 border-t-2 border-t-brand-accent rounded-lg shadow-sm">
+            <span className="text-xs font-bold text-brand-slate block tracking-wider uppercase">HỖ TRỢ KỸ THUẬT</span>
+            <h4 className="font-bold text-brand-dark text-base">Tư Vấn Cấu Hình Thực Tế</h4>
+            <p className="text-brand-slate text-sm leading-relaxed">
               Đề xuất bộ thiết bị khớp đúng nhu cầu học tập, lập trình, đồ họa, gaming và tầm ngân sách thực tế.
             </p>
           </div>
@@ -144,20 +144,20 @@ export const Footer: React.FC = () => {
       <div className="bg-brand-dark text-brand-light">
         <div className="max-w-7xl mx-auto px-4 py-12 grid grid-cols-1 md:grid-cols-12 gap-8">
           <div className="md:col-span-5 space-y-3">
-            <div className="flex items-center gap-2">
-              <span className="w-7 h-7 rounded bg-brand-accent text-brand-dark font-black text-xs flex items-center justify-center">
+            <div className="flex items-center gap-2.5">
+              <span className="w-8 h-8 rounded bg-brand-accent text-brand-dark font-black text-xs flex items-center justify-center">
                 UTE
               </span>
-              <span className="text-sm font-bold text-white tracking-tight">
+              <span className="text-base font-bold text-white tracking-tight">
                 UteTechStore (UTE TECH STORE VIETNAM)
               </span>
             </div>
 
-            <p className="text-brand-light/75 leading-relaxed text-xs max-w-md">
+            <p className="text-brand-light/80 leading-relaxed text-sm max-w-md">
               Hệ thống chuỗi bán lẻ thiết bị điện tử, laptop, màn hình và linh kiện PC với thông số minh bạch và tồn kho đồng bộ theo từng chi nhánh.
             </p>
 
-            <div className="space-y-1 text-[11px] text-brand-light/70 pt-1">
+            <div className="space-y-1.5 text-xs text-brand-light/75 pt-1">
               <p><strong className="text-white">Giấy phép kinh doanh:</strong> 0109887766 do Sở KH&amp;ĐT cấp</p>
               <p><strong className="text-white">Hotline kỹ thuật:</strong> 1800-8899 (Miễn phí 24/7)</p>
               <p><strong className="text-white">Email:</strong> support@utetechstore.com</p>
@@ -165,11 +165,11 @@ export const Footer: React.FC = () => {
           </div>
 
           {/* Flagship Showrooms (Synced with real DB stores) */}
-          <div className="md:col-span-4 space-y-2 text-xs">
-            <h4 className="font-bold text-brand-accent uppercase tracking-wider text-[11px]">
+          <div className="md:col-span-4 space-y-2.5 text-sm">
+            <h4 className="font-bold text-brand-accent uppercase tracking-wider text-xs">
               Hệ Thống Chi Nhánh UteTechStore
             </h4>
-            <div className="space-y-2 text-brand-light/80">
+            <div className="space-y-2.5 text-brand-light/80">
               <div>
                 <strong className="text-white block">Chi nhánh Quận 1 (CN-Q1):</strong>
                 <span>TP. Hồ Chí Minh — Trung tâm trưng bày &amp; bảo hành</span>
@@ -186,11 +186,11 @@ export const Footer: React.FC = () => {
           </div>
 
           {/* Interactive Policy Links */}
-          <div className="md:col-span-3 space-y-2 text-xs">
-            <h4 className="font-bold text-brand-accent uppercase tracking-wider text-[11px]">
+          <div className="md:col-span-3 space-y-2.5 text-sm">
+            <h4 className="font-bold text-brand-accent uppercase tracking-wider text-xs">
               Chính Sách &amp; Quy Định
             </h4>
-            <ul className="space-y-1.5 text-brand-light/80">
+            <ul className="space-y-2 text-brand-light/80">
               {[
                 { key: 'terms' as PolicyKey, label: 'Điều khoản & Điều kiện sử dụng' },
                 { key: 'privacy' as PolicyKey, label: 'Chính sách bảo mật thông tin' },

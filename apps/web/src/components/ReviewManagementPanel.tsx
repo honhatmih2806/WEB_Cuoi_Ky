@@ -211,13 +211,13 @@ export const ReviewManagementPanel: React.FC<ReviewManagementPanelProps> = ({
       {/* Header + Notice */}
       <div className="bg-white border border-brand-slate/15 rounded-2xl p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <span className="text-[10px] font-bold uppercase tracking-wider text-brand-accent">
+          <span className="text-xs font-bold uppercase tracking-wider text-brand-accent">
             {mode === 'admin' ? 'QUẢN TRỊ ĐÁNH GIÁ TOÀN CHUỖI' : 'CHĂM SÓC KHÁCH HÀNG CHI NHÁNH'}
           </span>
           <h2 className="text-lg font-extrabold text-brand-dark mt-0.5">
             Đánh Giá Sao Vàng &amp; Hỏi Đáp Khách Hàng
           </h2>
-          <p className="text-xs text-brand-slate mt-0.5">
+          <p className="text-sm text-brand-slate mt-0.5">
             {mode === 'admin'
               ? 'Theo dõi, trả lời hỏi đáp và kiểm duyệt bình luận sản phẩm trên tất cả các cửa hàng.'
               : `Chỉ hiển thị đánh giá và bình luận hỏi đáp thuộc chi nhánh ${storeLabel || 'bạn quản lý'}.`}
@@ -227,7 +227,7 @@ export const ReviewManagementPanel: React.FC<ReviewManagementPanelProps> = ({
         <button
           type="button"
           onClick={loadReviews}
-          className="px-3.5 py-2 border border-brand-slate/25 bg-white hover:bg-brand-light rounded-lg text-xs font-semibold text-brand-dark inline-flex items-center gap-1.5 self-start lg:self-auto"
+          className="px-3.5 py-2 border border-brand-slate/25 bg-white hover:bg-brand-light rounded-lg text-sm font-semibold text-brand-dark inline-flex items-center gap-1.5 self-start lg:self-auto"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           Làm mới
@@ -235,7 +235,7 @@ export const ReviewManagementPanel: React.FC<ReviewManagementPanelProps> = ({
       </div>
 
       {/* Policy Banner */}
-      <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs text-amber-950 flex items-start gap-2.5">
+      <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-sm text-amber-950 flex items-start gap-2.5">
         <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
         <p className="leading-relaxed">
           <strong>Nguyên tắc minh bạch đánh giá:</strong> Khách đã mua tại chi nhánh được đánh giá <strong>sao vàng (1–5★) + bình luận</strong>; khách chưa mua chỉ gửi <strong>bình luận hỏi đáp</strong>. Admin &amp; Manager có quyền <strong>trả lời</strong> và <strong>gỡ nội dung bình luận</strong> vi phạm, nhưng <strong>không thể xóa sao vàng</strong> của khách hàng.
@@ -244,7 +244,7 @@ export const ReviewManagementPanel: React.FC<ReviewManagementPanelProps> = ({
 
       {notice && (
         <div
-          className={`px-4 py-3 rounded-xl border text-xs font-semibold ${
+          className={`px-4 py-3 rounded-xl border text-sm font-semibold ${
             notice.isError
               ? 'bg-rose-50 border-rose-200 text-rose-800'
               : 'bg-emerald-50 border-emerald-200 text-emerald-800'
@@ -257,15 +257,15 @@ export const ReviewManagementPanel: React.FC<ReviewManagementPanelProps> = ({
       {/* KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         <div className="bg-white border border-brand-slate/15 rounded-xl p-4 shadow-sm">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-brand-slate">Tổng tương tác</span>
+          <span className="text-xs font-bold uppercase tracking-wider text-brand-slate">Tổng tương tác</span>
           <p className="text-xl font-extrabold text-brand-dark mt-1">{summary.total}</p>
         </div>
         <div className="bg-white border border-brand-slate/15 rounded-xl p-4 shadow-sm">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700">Đánh giá sao vàng</span>
+          <span className="text-xs font-bold uppercase tracking-wider text-amber-700">Đánh giá sao vàng</span>
           <p className="text-xl font-extrabold text-brand-dark mt-1">{summary.reviews_count}</p>
         </div>
         <div className="bg-white border border-brand-slate/15 rounded-xl p-4 shadow-sm">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-sky-700">Bình luận hỏi đáp</span>
+          <span className="text-xs font-bold uppercase tracking-wider text-sky-700">Bình luận hỏi đáp</span>
           <p className="text-xl font-extrabold text-brand-dark mt-1">{summary.qa_count}</p>
         </div>
         <div
@@ -275,11 +275,11 @@ export const ReviewManagementPanel: React.FC<ReviewManagementPanelProps> = ({
               : 'bg-white border-brand-slate/15'
           }`}
         >
-          <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800">Chưa trả lời</span>
+          <span className="text-xs font-bold uppercase tracking-wider text-amber-800">Chưa trả lời</span>
           <p className="text-xl font-extrabold text-amber-900 mt-1">{summary.unreplied_count}</p>
         </div>
         <div className="bg-brand-dark text-white border border-brand-navy rounded-xl p-4 shadow-sm col-span-2 lg:col-span-1">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-brand-accent">Điểm sao trung bình</span>
+          <span className="text-xs font-bold uppercase tracking-wider text-brand-accent">Điểm sao trung bình</span>
           <div className="flex items-center gap-1.5 mt-1">
             <Star className="w-5 h-5 fill-amber-400 text-amber-400" />
             <span className="text-xl font-extrabold">
@@ -290,7 +290,7 @@ export const ReviewManagementPanel: React.FC<ReviewManagementPanelProps> = ({
       </div>
 
       {/* Filters Toolbar */}
-      <div className="bg-white border border-brand-slate/15 rounded-2xl p-4 shadow-sm flex flex-wrap items-center gap-3 text-xs">
+      <div className="bg-white border border-brand-slate/15 rounded-2xl p-4 shadow-sm flex flex-wrap items-center gap-3 text-sm">
         {mode === 'admin' && (
           <select
             aria-label="Lọc đánh giá theo cửa hàng"
@@ -369,7 +369,7 @@ export const ReviewManagementPanel: React.FC<ReviewManagementPanelProps> = ({
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Tìm sản phẩm, khách hàng, nội dung..."
-              className="w-full pl-8 pr-3 py-2 border border-brand-slate/25 rounded-lg bg-white text-xs focus:outline-none focus:border-brand-accent"
+              className="w-full pl-8 pr-3 py-2 border border-brand-slate/25 rounded-lg bg-white text-sm focus:outline-none focus:border-brand-accent"
             />
           </div>
           <button
@@ -383,11 +383,11 @@ export const ReviewManagementPanel: React.FC<ReviewManagementPanelProps> = ({
 
       {/* Review & Q&A List */}
       {loading && items.length === 0 ? (
-        <div className="bg-white border border-brand-slate/15 rounded-2xl p-10 text-center text-xs text-brand-slate">
+        <div className="bg-white border border-brand-slate/15 rounded-2xl p-10 text-center text-sm text-brand-slate">
           Đang tải danh sách đánh giá &amp; hỏi đáp...
         </div>
       ) : items.length === 0 ? (
-        <div className="bg-white border border-brand-slate/15 rounded-2xl p-10 text-center text-xs text-brand-slate">
+        <div className="bg-white border border-brand-slate/15 rounded-2xl p-10 text-center text-sm text-brand-slate">
           Không tìm thấy đánh giá hoặc câu hỏi đáp nào phù hợp với bộ lọc hiện tại.
         </div>
       ) : (
@@ -399,7 +399,7 @@ export const ReviewManagementPanel: React.FC<ReviewManagementPanelProps> = ({
             return (
               <div
                 key={item.id}
-                className="bg-white border border-brand-slate/15 rounded-2xl p-5 shadow-sm space-y-3 text-xs"
+                className="bg-white border border-brand-slate/15 rounded-2xl p-5 shadow-sm space-y-3 text-sm"
               >
                 {/* Top Meta: Product + Store + Type */}
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-brand-slate/10 pb-3">
@@ -415,11 +415,11 @@ export const ReviewManagementPanel: React.FC<ReviewManagementPanelProps> = ({
                       <p className="font-bold text-brand-dark truncate">{item.product_title || item.product_id}</p>
                       <div className="flex flex-wrap items-center gap-2 mt-1">
                         {item.product_sku && (
-                          <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-brand-light text-brand-slate border border-brand-slate/15">
+                          <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-brand-light text-brand-slate border border-brand-slate/15">
                             {item.product_sku}
                           </span>
                         )}
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded bg-brand-navy/10 text-brand-dark">
+                        <span className="inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded bg-brand-navy/10 text-brand-dark">
                           <StoreIcon className="w-3 h-3 text-brand-accent" />
                           {item.store_name || 'Toàn hệ thống'}
                           {item.store_code ? ` (${item.store_code})` : ''}
@@ -430,18 +430,18 @@ export const ReviewManagementPanel: React.FC<ReviewManagementPanelProps> = ({
 
                   <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                     {isStar ? (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      <span className="inline-flex items-center gap-1 text-xs font-bold px-2 py-1 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
                         <ShieldCheck className="w-3 h-3" />
                         Đánh giá sao (Đã mua)
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded bg-sky-50 text-sky-700 border border-sky-200">
+                      <span className="inline-flex items-center gap-1 text-xs font-bold px-2 py-1 rounded bg-sky-50 text-sky-700 border border-sky-200">
                         <MessageSquare className="w-3 h-3" />
                         Hỏi đáp
                       </span>
                     )}
                     <span
-                      className={`text-[10px] font-bold px-2 py-1 rounded ${
+                      className={`text-xs font-bold px-2 py-1 rounded ${
                         item.reply_content
                           ? 'bg-teal-50 text-teal-800 border border-teal-200'
                           : 'bg-amber-50 text-amber-800 border border-amber-200'
@@ -473,11 +473,11 @@ export const ReviewManagementPanel: React.FC<ReviewManagementPanelProps> = ({
                         </span>
                       )}
                     </div>
-                    <span className="text-[11px] text-brand-slate">{item.created_at}</span>
+                    <span className="text-xs text-brand-slate">{item.created_at}</span>
                   </div>
 
                   {item.is_comment_deleted ? (
-                    <div className="px-3 py-2 rounded-lg bg-brand-light border border-dashed border-brand-slate/30 text-[11px] italic text-brand-slate">
+                    <div className="px-3 py-2 rounded-lg bg-brand-light border border-dashed border-brand-slate/30 text-xs italic text-brand-slate">
                       Nội dung bình luận đã được gỡ bỏ
                       {item.comment_deleted_by ? ` bởi ${item.comment_deleted_by}` : ''}
                       {item.comment_deleted_at ? ` lúc ${item.comment_deleted_at}` : ''}.{' '}
@@ -495,12 +495,12 @@ export const ReviewManagementPanel: React.FC<ReviewManagementPanelProps> = ({
                   <div className="ml-4 pl-3.5 border-l-2 border-brand-accent bg-teal-50/40 rounded-r-xl p-3 space-y-1">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-brand-dark text-brand-accent">
+                        <span className="text-xs font-bold uppercase px-2 py-0.5 rounded bg-brand-dark text-brand-accent">
                           {item.replied_by_role === 'ADMIN' ? 'Admin' : 'Quản lý chi nhánh'}
                         </span>
                         <span className="font-semibold text-brand-dark">{item.replied_by_name}</span>
                       </div>
-                      <span className="text-[10px] text-brand-slate">{item.replied_at}</span>
+                      <span className="text-xs text-brand-slate">{item.replied_at}</span>
                     </div>
                     <p className="text-brand-dark leading-relaxed whitespace-pre-line">{item.reply_content}</p>
                   </div>
@@ -509,7 +509,7 @@ export const ReviewManagementPanel: React.FC<ReviewManagementPanelProps> = ({
                 {/* Inline Reply Composer */}
                 {isReplying && (
                   <div className="ml-4 p-3.5 rounded-xl bg-brand-light border border-brand-accent/40 space-y-2.5">
-                    <label className="block text-[11px] font-bold text-brand-dark">
+                    <label className="block text-xs font-bold text-brand-dark">
                       Nhập câu trả lời ({mode === 'admin' ? 'Admin' : 'Quản lý chi nhánh'}):
                     </label>
                     <textarea
@@ -517,7 +517,7 @@ export const ReviewManagementPanel: React.FC<ReviewManagementPanelProps> = ({
                       value={replyDraft}
                       onChange={(e) => setReplyDraft(e.target.value)}
                       placeholder="Nhập nội dung giải đáp cho khách hàng..."
-                      className="w-full px-3 py-2 rounded-lg border border-brand-slate/25 bg-white text-xs focus:outline-none focus:border-brand-accent"
+                      className="w-full px-3 py-2 rounded-lg border border-brand-slate/25 bg-white text-sm focus:outline-none focus:border-brand-accent"
                     />
                     <div className="flex items-center justify-end gap-2">
                       <button
@@ -568,7 +568,7 @@ export const ReviewManagementPanel: React.FC<ReviewManagementPanelProps> = ({
                         {deletingId === item.id ? 'Đang gỡ...' : 'Gỡ bình luận (giữ sao)'}
                       </button>
                     ) : (
-                      <span className="px-3 py-1.5 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 text-[11px] font-semibold">
+                      <span className="px-3 py-1.5 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 text-xs font-semibold">
                         Đã gỡ bình luận · Sao được bảo toàn
                       </span>
                     )
@@ -592,7 +592,7 @@ export const ReviewManagementPanel: React.FC<ReviewManagementPanelProps> = ({
 
       {/* Pagination */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-between text-xs pt-2">
+        <div className="flex items-center justify-between text-sm pt-2">
           <span className="text-brand-slate">
             Trang <strong className="text-brand-dark">{page}</strong> / {totalPages} ({totalRecords} mục)
           </span>
