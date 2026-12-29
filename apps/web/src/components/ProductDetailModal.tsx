@@ -1,15 +1,30 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { X } from 'lucide-react';
-import { Product } from '../types';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { Check, ChevronDown, MessageSquare, ShieldCheck, Star, Store as StoreIcon, X } from 'lucide-react';
+import { Product, Review, StoreInfo, StoreRatingSummary } from '../types';
 import { formatCurrency } from './ProductCard';
-import { fetchProductBySlug } from '../services/api';
+import { ProductImage } from './ProductImage';
+import { AuthUser, fetchProductBySlug } from '../services/api';
 import { LayerShell } from './LayerShell';
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
+
+const STAR_LABELS: Record<number, string> = {
+  1: '1 sao — Rất không hài lòng',
+  2: '2 sao — Chưa hài lòng',
+  3: '3 sao — Bình thường',
+  4: '4 sao — Hài lòng',
+  5: '5 sao — Rất hài lòng',
+};
 
 interface ProductDetailModalProps {
   product: Product | null;
   storeId?: string;
+  stores?: StoreInfo[];
+  authUser?: AuthUser | null;
+  onOpenAuth?: () => void;
+  onReviewSubmitted?: () => void;
   onClose: () => void;
   onAddToCart: (product: Product, quantity: number) => void;
 }
@@ -17,6 +32,10 @@ interface ProductDetailModalProps {
 export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   product: initialProduct,
   storeId,
+  stores = [],
+  authUser = null,
+  onOpenAuth,
+  onReviewSubmitted,
   onClose,
   onAddToCart,
 }) => {
@@ -26,6 +45,159 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   const [activeTab, setActiveTab] = useState<'specs' | 'desc' | 'reviews'>('specs');
   const [isSpecsOpen, setIsSpecsOpen] = useState(false);
   const [loading, setLoading] = useState<boolean>(false);
+
+  // Per-store Reviews & Q&A state
+  const [reviewStoreId, setReviewStoreId] = useState<string>(storeId || '');
+  const [reviewItems, setReviewItems] = useState<Review[]>([]);
+  const [storeRatings, setStoreRatings] = useState<StoreRatingSummary[]>([]);
+  const [reviewSummary, setReviewSummary] = useState<{
+    avg_rating: number;
+    rating_count: number;
+    qa_count: number;
+    total_count: number;
+    distribution: Record<string, number>;
+  }>({ avg_rating: 0, rating_count: 0, qa_count: 0, total_count: 0, distribution: { '5': 0, '4': 0, '3': 0, '2': 0, '1': 0 } });
+  const [purchasedStoreIds, setPurchasedStoreIds] = useState<string[]>([]);
+  const [reviewsLoading, setReviewsLoading] = useState<boolean>(false);
+  const [reviewFilter, setReviewFilter] = useState<'ALL' | 'REVIEW' | 'QA'>('ALL');
+  const [isStoreDropdownOpen, setIsStoreDropdownOpen] = useState<boolean>(false);
+  const userPickedStoreRef = useRef<boolean>(false);
+
+  // Review / Q&A Composer state
+  const [composerMode, setComposerMode] = useState<'REVIEW' | 'QA'>('REVIEW');
+  const [selectedStars, setSelectedStars] = useState<number>(5);
+  const [hoverStars, setHoverStars] = useState<number>(0);
+  const [commentText, setCommentText] = useState<string>('');
+  const [submittingReview, setSubmittingReview] = useState<boolean>(false);
+  const [reviewError, setReviewError] = useState<string>('');
+  const [reviewNotice, setReviewNotice] = useState<string>('');
+
+  // Reset manual store pick when opening a different product
+  useEffect(() => {
+    userPickedStoreRef.current = false;
+    setIsStoreDropdownOpen(false);
+    if (storeId) {
+      setReviewStoreId(storeId);
+    } else if (stores.length > 0) {
+      setReviewStoreId(stores[0].id);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialProduct?.id, storeId]);
+
+  const loadProductReviews = useCallback(
+    async (prodId: string, targetStoreId: string) => {
+      setReviewsLoading(true);
+      try {
+        const url = new URL(`${API_BASE}/reviews/product/${prodId}`);
+        if (targetStoreId) url.searchParams.set('store_id', targetStoreId);
+        const headers: Record<string, string> = {};
+        if (authUser?.access_token) {
+          headers.Authorization = `Bearer ${authUser.access_token}`;
+        }
+        const res = await fetch(url.toString(), { headers, cache: 'no-store' });
+        const json = await res.json();
+        if (res.ok && json.success && json.data) {
+          const purchasedIds: string[] = json.data.purchased_store_ids || [];
+          const ratingsList: StoreRatingSummary[] = json.data.store_ratings || [];
+          setReviewItems(json.data.items || []);
+          setStoreRatings(ratingsList);
+          setReviewSummary(
+            json.data.summary || {
+              avg_rating: 0,
+              rating_count: 0,
+              qa_count: 0,
+              total_count: 0,
+              distribution: { '5': 0, '4': 0, '3': 0, '2': 0, '1': 0 },
+            }
+          );
+          setPurchasedStoreIds(purchasedIds);
+
+          // If the user has purchased this product at a store and hasn't manually switched stores,
+          // default directly to that purchased store so they immediately land on its star-rating view!
+          if (!userPickedStoreRef.current && purchasedIds.length > 0) {
+            const preferredPurchasedStoreId = purchasedIds[0];
+            if (targetStoreId !== preferredPurchasedStoreId) {
+              setReviewStoreId(preferredPurchasedStoreId);
+              return;
+            }
+          } else if (!targetStoreId && ratingsList.length > 0) {
+            setReviewStoreId(ratingsList[0].store_id);
+          }
+        }
+      } catch {
+        // non-blocking
+      } finally {
+        setReviewsLoading(false);
+      }
+    },
+    [authUser?.access_token]
+  );
+
+  useEffect(() => {
+    if (product?.id) {
+      loadProductReviews(product.id, reviewStoreId);
+    }
+  }, [product?.id, reviewStoreId, loadProductReviews]);
+
+  const canRateSelectedStore = Boolean(reviewStoreId && purchasedStoreIds.includes(reviewStoreId));
+
+  useEffect(() => {
+    setComposerMode(canRateSelectedStore ? 'REVIEW' : 'QA');
+    setReviewError('');
+  }, [canRateSelectedStore, reviewStoreId]);
+
+  const handleSubmitReviewOrQA = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!product) return;
+    if (!authUser?.access_token) {
+      if (onOpenAuth) onOpenAuth();
+      return;
+    }
+    if (!reviewStoreId) {
+      setReviewError('Vui lòng chọn cửa hàng trước khi gửi đánh giá hoặc hỏi đáp.');
+      return;
+    }
+    const trimmed = commentText.trim();
+    if (trimmed.length < 3) {
+      setReviewError('Nội dung bình luận tối thiểu 3 ký tự.');
+      return;
+    }
+
+    setSubmittingReview(true);
+    setReviewError('');
+    setReviewNotice('');
+    try {
+      const sendingStars = canRateSelectedStore && composerMode === 'REVIEW';
+      const res = await fetch(`${API_BASE}/reviews/product/${product.id}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${authUser.access_token}`,
+        },
+        body: JSON.stringify({
+          store_id: reviewStoreId,
+          rating: sendingStars ? selectedStars : null,
+          comment: trimmed,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json?.error?.message || 'Không thể gửi đánh giá / bình luận');
+      }
+      setCommentText('');
+      setReviewNotice(
+        sendingStars
+          ? `Đã gửi đánh giá ${selectedStars} sao vàng & bình luận cho chi nhánh!`
+          : 'Đã gửi câu hỏi đáp! Quản lý chi nhánh hoặc Admin sẽ sớm phản hồi.'
+      );
+      await loadProductReviews(product.id, reviewStoreId);
+      if (onReviewSubmitted) onReviewSubmitted();
+    } catch (err: any) {
+      setReviewError(err.message || 'Gửi không thành công');
+    } finally {
+      setSubmittingReview(false);
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -197,7 +369,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
             {/* Gallery Left Column */}
             <div className="md:col-span-5 space-y-3">
               <div className="aspect-square rounded-xl bg-brand-light border border-brand-slate/15 p-6 flex items-center justify-center overflow-hidden">
-                <img
+                <ProductImage
                   src={activeImage || product.thumbnail}
                   alt={product.title}
                   className="max-h-full max-w-full object-contain"
@@ -218,7 +390,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                           : 'border-brand-slate/20 hover:border-brand-slate'
                       }`}
                     >
-                      <img src={img} alt={`Hình ${idx + 1}`} className="w-full h-full object-contain" />
+                      <ProductImage src={img} alt={`Hình ${idx + 1}`} className="w-full h-full object-contain" />
                     </button>
                   ))}
                 </div>
@@ -235,11 +407,19 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                   {product.title}
                 </h1>
                 <div className="flex flex-wrap items-center gap-2 sm:gap-3 mt-2 text-xs text-brand-slate">
-                  <span>
-                    Đánh giá: <strong className="text-brand-dark">{product.rating.toFixed(1)}/5.0</strong>
+                  <span className="inline-flex items-center gap-1">
+                    <Star className={`w-3.5 h-3.5 ${reviewSummary.rating_count > 0 ? 'fill-amber-400 text-amber-400' : 'text-brand-slate/40'}`} />
+                    {reviewSummary.rating_count > 0 ? (
+                      <>
+                        <strong className="text-brand-dark">{reviewSummary.avg_rating.toFixed(1)}/5.0</strong>
+                        <span>({reviewSummary.rating_count} đánh giá sao)</span>
+                      </>
+                    ) : (
+                      <span>Chưa có đánh giá sao</span>
+                    )}
                   </span>
                   <span className="text-brand-slate/40">•</span>
-                  <span>{product.review_count} đánh giá trong hệ thống</span>
+                  <span>{reviewSummary.qa_count} hỏi đáp</span>
                   <span className="text-brand-slate/40">•</span>
                   <span
                     className={`font-semibold ${
@@ -392,7 +572,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                     : 'border-transparent text-brand-slate hover:text-brand-dark'
                 }`}
               >
-                Đánh giá khách hàng ({product.reviews?.length || product.review_count || 0})
+                Đánh giá &amp; Hỏi đáp ({reviewSummary.total_count})
               </button>
             </div>
 
@@ -497,28 +677,499 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                 </div>
               )}
 
-              {activeTab === 'reviews' && (
-                <div className="space-y-4">
-                  {product.reviews && product.reviews.length > 0 ? (
-                    product.reviews.map((rev) => (
-                      <div key={rev.id} className="p-4 rounded-xl border border-brand-slate/15 bg-brand-light/60 space-y-2 text-xs">
-                        <div className="flex items-center justify-between">
-                          <span className="font-bold text-brand-dark">{rev.author_name}</span>
-                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-brand-accent/20 text-brand-dark border border-brand-accent/40">
-                            Đã xác thực mua hàng chính hãng
+              {activeTab === 'reviews' && (() => {
+                const selectedStoreMeta = storeRatings.find((s) => s.store_id === reviewStoreId) || storeRatings[0];
+                const sortedStoreRatings = [...storeRatings].sort((a, b) => {
+                  const aBought = purchasedStoreIds.includes(a.store_id) ? 1 : 0;
+                  const bBought = purchasedStoreIds.includes(b.store_id) ? 1 : 0;
+                  if (aBought !== bBought) return bBought - aBought;
+                  if (a.rating_count !== b.rating_count) return b.rating_count - a.rating_count;
+                  return a.store_name.localeCompare(b.store_name);
+                });
+                const visibleItems = reviewItems.filter((item) => {
+                  if (reviewFilter === 'REVIEW') return item.rating !== null && item.rating !== undefined;
+                  if (reviewFilter === 'QA') return item.rating === null || item.rating === undefined;
+                  return true;
+                });
+
+                return (
+                  <div className="space-y-6">
+                    {/* Compact Per-store Rating Dropdown */}
+                    {storeRatings.length > 0 && (
+                      <div className="rounded-xl border border-brand-slate/15 bg-brand-light/70 p-4 space-y-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-[11px] font-bold uppercase tracking-wider text-brand-dark inline-flex items-center gap-1.5">
+                            <StoreIcon className="w-3.5 h-3.5 text-brand-accent" />
+                            Đánh giá &amp; Hỏi đáp theo cửa hàng
+                          </span>
+                          <span className="text-[11px] text-brand-slate">
+                            {purchasedStoreIds.length > 0
+                              ? 'Đã tự động chọn chi nhánh bạn đã mua · Có thể đổi sang chi nhánh khác'
+                              : `${storeRatings.length} chi nhánh · Mỗi chi nhánh có điểm sao riêng`}
                           </span>
                         </div>
-                        <div className="text-brand-dark font-semibold">Đánh giá: {rev.rating}/5 sao</div>
-                        <p className="text-brand-slate leading-relaxed">{rev.comment}</p>
+
+                        <div className="relative">
+                          <button
+                            type="button"
+                            onClick={() => setIsStoreDropdownOpen((prev) => !prev)}
+                            aria-expanded={isStoreDropdownOpen}
+                            className="w-full px-3.5 py-2.5 rounded-xl border border-brand-slate/25 bg-white hover:border-brand-accent text-xs flex items-center justify-between gap-3 shadow-sm transition"
+                          >
+                            <div className="flex flex-wrap items-center gap-2 min-w-0">
+                              <span className="font-bold text-brand-dark truncate">
+                                {selectedStoreMeta ? selectedStoreMeta.store_name : 'Chọn cửa hàng'}
+                              </span>
+                              {selectedStoreMeta?.store_code && (
+                                <span className="font-mono text-[10px] text-brand-slate">
+                                  ({selectedStoreMeta.store_code})
+                                </span>
+                              )}
+                              {selectedStoreMeta && (
+                                <span
+                                  className={`inline-flex items-center gap-0.5 text-[11px] font-bold px-2 py-0.5 rounded-md ${
+                                    selectedStoreMeta.rating_count > 0
+                                      ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                                      : 'bg-gray-100 text-brand-slate'
+                                  }`}
+                                >
+                                  {selectedStoreMeta.rating_count > 0 ? (
+                                    <>
+                                      <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                                      {selectedStoreMeta.avg_rating.toFixed(1)} ({selectedStoreMeta.rating_count})
+                                    </>
+                                  ) : (
+                                    'Chưa có sao'
+                                  )}
+                                </span>
+                              )}
+                              {selectedStoreMeta && purchasedStoreIds.includes(selectedStoreMeta.store_id) && (
+                                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                  <ShieldCheck className="w-3 h-3" />
+                                  Đã mua tại đây
+                                </span>
+                              )}
+                            </div>
+                            <ChevronDown
+                              className={`w-4 h-4 text-brand-slate shrink-0 transition-transform ${
+                                isStoreDropdownOpen ? 'rotate-180' : ''
+                              }`}
+                            />
+                          </button>
+
+                          {isStoreDropdownOpen && (
+                            <div className="absolute left-0 right-0 mt-1.5 z-30 bg-white border border-brand-slate/20 rounded-xl shadow-xl max-h-64 overflow-y-auto divide-y divide-brand-slate/10">
+                              {sortedStoreRatings.map((st) => {
+                                const active = st.store_id === reviewStoreId;
+                                const boughtHere = purchasedStoreIds.includes(st.store_id);
+                                return (
+                                  <button
+                                    key={st.store_id}
+                                    type="button"
+                                    onClick={() => {
+                                      userPickedStoreRef.current = true;
+                                      setReviewStoreId(st.store_id);
+                                      setIsStoreDropdownOpen(false);
+                                      setReviewNotice('');
+                                      setReviewError('');
+                                    }}
+                                    className={`w-full px-3.5 py-2.5 text-left text-xs flex items-center justify-between gap-2 transition ${
+                                      active ? 'bg-brand-light font-semibold' : 'hover:bg-brand-light/50'
+                                    }`}
+                                  >
+                                    <div className="flex flex-wrap items-center gap-2 min-w-0">
+                                      <span className="font-bold text-brand-dark">{st.store_name}</span>
+                                      <span className="font-mono text-[10px] text-brand-slate">({st.store_code})</span>
+                                      {boughtHere && (
+                                        <span className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                          <ShieldCheck className="w-3 h-3" />
+                                          Đã mua
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="flex items-center gap-2 shrink-0">
+                                      <span
+                                        className={`inline-flex items-center gap-0.5 text-[11px] font-bold px-2 py-0.5 rounded ${
+                                          st.rating_count > 0
+                                            ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                                            : 'bg-gray-100 text-brand-slate'
+                                        }`}
+                                      >
+                                        {st.rating_count > 0 ? (
+                                          <>
+                                            <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                                            {st.avg_rating.toFixed(1)} ({st.rating_count})
+                                          </>
+                                        ) : (
+                                          'Chưa có sao'
+                                        )}
+                                      </span>
+                                      {st.qa_count > 0 && (
+                                        <span className="text-[10px] text-brand-slate">
+                                          {st.qa_count} hỏi đáp
+                                        </span>
+                                      )}
+                                      {active && <Check className="w-4 h-4 text-brand-accent" />}
+                                    </div>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
                       </div>
-                    ))
-                  ) : (
-                    <div className="p-4 rounded-xl border border-brand-slate/15 text-xs text-brand-slate text-center">
-                      Chưa có đánh giá nào cho sản phẩm này.
+                    )}
+
+                    {/* Gold Star Summary + Composer Grid */}
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                      {/* Left: Branch Rating Summary */}
+                      <div className="lg:col-span-5 rounded-xl border border-brand-slate/15 bg-white p-5 space-y-4">
+                        <div className="flex items-center justify-between gap-3">
+                          <div>
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-brand-slate">
+                              Điểm sao tại chi nhánh
+                            </p>
+                            <p className="text-xs font-bold text-brand-dark mt-0.5">
+                              {selectedStoreMeta ? `${selectedStoreMeta.store_name} (${selectedStoreMeta.store_code})` : 'Toàn hệ thống'}
+                            </p>
+                          </div>
+                          <div className="text-right">
+                            <div className="flex items-center justify-end gap-1">
+                              <span className="text-3xl font-extrabold text-brand-dark">
+                                {reviewSummary.rating_count > 0 ? reviewSummary.avg_rating.toFixed(1) : '0.0'}
+                              </span>
+                              <span className="text-xs text-brand-slate font-semibold">/5</span>
+                            </div>
+                            <div className="flex items-center justify-end gap-0.5 mt-0.5">
+                              {[1, 2, 3, 4, 5].map((n) => (
+                                <Star
+                                  key={n}
+                                  className={`w-3.5 h-3.5 ${
+                                    reviewSummary.rating_count > 0 && n <= Math.round(reviewSummary.avg_rating)
+                                      ? 'fill-amber-400 text-amber-400'
+                                      : 'text-gray-200 fill-gray-200'
+                                  }`}
+                                />
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* 5-star to 1-star Distribution */}
+                        <div className="space-y-1.5 pt-2 border-t border-brand-slate/10">
+                          {[5, 4, 3, 2, 1].map((starNum) => {
+                            const count = reviewSummary.distribution?.[String(starNum)] || 0;
+                            const pct =
+                              reviewSummary.rating_count > 0
+                                ? Math.round((count / reviewSummary.rating_count) * 100)
+                                : 0;
+                            return (
+                              <div key={starNum} className="flex items-center gap-2 text-[11px]">
+                                <span className="w-10 font-semibold text-brand-dark inline-flex items-center gap-0.5">
+                                  {starNum} <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                                </span>
+                                <div className="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden">
+                                  <div
+                                    className="h-full bg-amber-400 rounded-full transition-all"
+                                    style={{ width: `${pct}%` }}
+                                  />
+                                </div>
+                                <span className="w-12 text-right text-brand-slate font-medium">
+                                  {count} ({pct}%)
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+
+                        <div className="flex items-center justify-between text-[11px] text-brand-slate pt-2 border-t border-brand-slate/10">
+                          <span>Đánh giá sao đã mua: <strong className="text-brand-dark">{reviewSummary.rating_count}</strong></span>
+                          <span>Bình luận hỏi đáp: <strong className="text-brand-dark">{reviewSummary.qa_count}</strong></span>
+                        </div>
+                      </div>
+
+                      {/* Right: Interactive Review / Q&A Composer */}
+                      <div className="lg:col-span-7 rounded-xl border border-brand-slate/15 bg-brand-light/40 p-5 space-y-3.5">
+                        {!authUser ? (
+                          <div className="h-full flex flex-col items-center justify-center text-center py-6 space-y-3">
+                            <MessageSquare className="w-8 h-8 text-brand-slate/60" />
+                            <div>
+                              <p className="text-xs font-bold text-brand-dark">
+                                Đăng nhập để đánh giá sao hoặc gửi câu hỏi đáp
+                              </p>
+                              <p className="text-[11px] text-brand-slate mt-1 max-w-md">
+                                Khách đã nhận hàng thành công tại chi nhánh được đánh giá sao vàng (1–5★) kèm bình luận. Khách chưa mua hoặc đang chờ giao hàng có thể đặt câu hỏi để Quản lý chi nhánh hoặc Admin tư vấn.
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => onOpenAuth && onOpenAuth()}
+                              className="px-4 py-2 rounded-lg bg-brand-dark hover:bg-brand-navy text-white text-xs font-bold transition"
+                            >
+                              Đăng nhập ngay
+                            </button>
+                          </div>
+                        ) : (
+                          <form onSubmit={handleSubmitReviewOrQA} className="space-y-3.5 text-xs">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="font-bold text-brand-dark">
+                                {canRateSelectedStore
+                                  ? `Đánh giá sản phẩm đã mua tại ${selectedStoreMeta?.store_name || 'chi nhánh'}`
+                                  : `Đặt câu hỏi tư vấn tại ${selectedStoreMeta?.store_name || 'chi nhánh'}`}
+                              </span>
+                              {canRateSelectedStore && (
+                                <div className="inline-flex rounded-lg border border-brand-slate/20 bg-white p-0.5 text-[11px]">
+                                  <button
+                                    type="button"
+                                    onClick={() => setComposerMode('REVIEW')}
+                                    className={`px-2.5 py-1 rounded-md font-semibold transition ${
+                                      composerMode === 'REVIEW'
+                                        ? 'bg-brand-dark text-white'
+                                        : 'text-brand-slate hover:text-brand-dark'
+                                    }`}
+                                  >
+                                    ★ Đánh giá sao
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setComposerMode('QA')}
+                                    className={`px-2.5 py-1 rounded-md font-semibold transition ${
+                                      composerMode === 'QA'
+                                        ? 'bg-brand-dark text-white'
+                                        : 'text-brand-slate hover:text-brand-dark'
+                                    }`}
+                                  >
+                                    Hỏi đáp
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+
+                            {canRateSelectedStore && composerMode === 'REVIEW' ? (
+                              <div className="p-3 rounded-xl bg-white border border-amber-200 space-y-1.5">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-[11px] font-semibold text-brand-dark">
+                                    Chọn mức đánh giá sao vàng (1–5 sao):
+                                  </span>
+                                  <span className="text-[11px] font-bold text-amber-600">
+                                    {STAR_LABELS[hoverStars || selectedStars]}
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-1.5">
+                                  {[1, 2, 3, 4, 5].map((starNum) => {
+                                    const lit = starNum <= (hoverStars || selectedStars);
+                                    return (
+                                      <button
+                                        key={starNum}
+                                        type="button"
+                                        aria-label={`Chọn ${starNum} sao`}
+                                        onMouseEnter={() => setHoverStars(starNum)}
+                                        onMouseLeave={() => setHoverStars(0)}
+                                        onClick={() => setSelectedStars(starNum)}
+                                        className="p-1 rounded hover:scale-110 transition-transform"
+                                      >
+                                        <Star
+                                          className={`w-7 h-7 transition-colors ${
+                                            lit
+                                              ? 'fill-amber-400 text-amber-400 drop-shadow-sm'
+                                              : 'text-gray-300 fill-gray-100'
+                                          }`}
+                                        />
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="p-3 rounded-xl bg-sky-50/80 border border-sky-200/80 text-[11px] text-sky-900 leading-relaxed">
+                                {canRateSelectedStore ? (
+                                  <span>
+                                    Bạn đang gửi ở chế độ <strong>Hỏi đáp (không chấm sao)</strong>. Quản lý chi nhánh hoặc Admin sẽ trực tiếp trả lời bình luận của bạn.
+                                  </span>
+                                ) : (
+                                  <span>
+                                    <strong>Chế độ Hỏi đáp:</strong> Chỉ khách hàng <strong>đã mua và nhận hàng thành công tại {selectedStoreMeta?.store_name || 'chi nhánh này'}</strong> mới có thể đánh giá sao vàng (1–5★). Bạn vẫn có thể bình luận đặt câu hỏi bên dưới để Quản lý chi nhánh hoặc Admin tư vấn!
+                                  </span>
+                                )}
+                              </div>
+                            )}
+
+                            <div>
+                              <textarea
+                                rows={3}
+                                required
+                                minLength={3}
+                                maxLength={1000}
+                                value={commentText}
+                                onChange={(e) => {
+                                  setCommentText(e.target.value);
+                                  setReviewError('');
+                                }}
+                                placeholder={
+                                  canRateSelectedStore && composerMode === 'REVIEW'
+                                    ? 'Chia sẻ trải nghiệm thực tế của bạn về sản phẩm và dịch vụ tại chi nhánh này...'
+                                    : 'Nhập câu hỏi của bạn về cấu hình, bảo hành, tồn kho hoặc phụ kiện đi kèm...'
+                                }
+                                className="w-full px-3.5 py-2.5 rounded-xl border border-brand-slate/25 bg-white text-xs text-brand-dark focus:outline-none focus:border-brand-accent"
+                              />
+                            </div>
+
+                            {reviewError && (
+                              <p className="text-[11px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
+                                {reviewError}
+                              </p>
+                            )}
+                            {reviewNotice && (
+                              <p className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
+                                {reviewNotice}
+                              </p>
+                            )}
+
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[11px] text-brand-slate">
+                                Gửi dưới tên: <strong className="text-brand-dark">{authUser.full_name}</strong>
+                              </span>
+                              <button
+                                type="submit"
+                                disabled={submittingReview}
+                                className="px-4 py-2 rounded-lg bg-brand-dark hover:bg-brand-navy text-white text-xs font-bold transition disabled:opacity-50"
+                              >
+                                {submittingReview
+                                  ? 'Đang gửi...'
+                                  : canRateSelectedStore && composerMode === 'REVIEW'
+                                  ? `Gửi đánh giá ${selectedStars}★ & bình luận`
+                                  : 'Gửi câu hỏi đáp'}
+                              </button>
+                            </div>
+                          </form>
+                        )}
+                      </div>
                     </div>
-                  )}
-                </div>
-              )}
+
+                    {/* Filter Pills + List */}
+                    <div className="space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5 text-xs">
+                          {[
+                            { id: 'ALL' as const, label: `Tất cả (${reviewSummary.total_count})` },
+                            { id: 'REVIEW' as const, label: `Đánh giá sao (${reviewSummary.rating_count})` },
+                            { id: 'QA' as const, label: `Hỏi đáp (${reviewSummary.qa_count})` },
+                          ].map((f) => (
+                            <button
+                              key={f.id}
+                              type="button"
+                              onClick={() => setReviewFilter(f.id)}
+                              className={`px-3 py-1.5 rounded-lg border text-[11px] font-semibold transition ${
+                                reviewFilter === f.id
+                                  ? 'bg-brand-dark text-white border-brand-dark'
+                                  : 'bg-white text-brand-slate border-brand-slate/20 hover:border-brand-accent hover:text-brand-dark'
+                              }`}
+                            >
+                              {f.label}
+                            </button>
+                          ))}
+                        </div>
+                        {reviewsLoading && (
+                          <span className="text-[11px] text-brand-slate animate-pulse">Đang đồng bộ...</span>
+                        )}
+                      </div>
+
+                      {visibleItems.length > 0 ? (
+                        <div className="space-y-3">
+                          {visibleItems.map((rev) => {
+                            const isStarReview = rev.rating !== null && rev.rating !== undefined;
+                            return (
+                              <div
+                                key={rev.id}
+                                className="p-4 rounded-xl border border-brand-slate/15 bg-white space-y-2.5 text-xs shadow-sm"
+                              >
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <span className="font-bold text-brand-dark">{rev.author_name}</span>
+                                    {isStarReview ? (
+                                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                        <ShieldCheck className="w-3 h-3" />
+                                        Đã mua tại {rev.store_name || 'chi nhánh'}
+                                      </span>
+                                    ) : (
+                                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200">
+                                        <MessageSquare className="w-3 h-3" />
+                                        Hỏi đáp · {rev.store_name || 'Chi nhánh'}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <span className="text-[11px] text-brand-slate">{rev.created_at}</span>
+                                </div>
+
+                                {/* Gold Stars for Verified Purchase Review (ALWAYS preserved even if comment was moderated) */}
+                                {isStarReview && (
+                                  <div className="flex items-center gap-1">
+                                    {[1, 2, 3, 4, 5].map((n) => (
+                                      <Star
+                                        key={n}
+                                        className={`w-4 h-4 ${
+                                          n <= (rev.rating || 0)
+                                            ? 'fill-amber-400 text-amber-400'
+                                            : 'text-gray-200 fill-gray-200'
+                                        }`}
+                                      />
+                                    ))}
+                                    <span className="ml-1 text-[11px] font-bold text-amber-700">
+                                      {rev.rating}/5 sao
+                                    </span>
+                                  </div>
+                                )}
+
+                                {/* Comment Body or Deleted Notice */}
+                                {rev.is_comment_deleted ? (
+                                  <p className="text-[11px] italic text-brand-slate/75 bg-brand-light/70 border border-dashed border-brand-slate/25 rounded-lg px-3 py-2">
+                                    Nội dung bình luận đã được quản trị viên gỡ bỏ (số sao đánh giá của khách hàng vẫn được giữ nguyên).
+                                  </p>
+                                ) : (
+                                  <p className="text-brand-dark/90 leading-relaxed whitespace-pre-line">
+                                    {rev.comment}
+                                  </p>
+                                )}
+
+                                {/* Official Reply from Manager or Admin */}
+                                {rev.reply_content && (
+                                  <div className="ml-4 pl-3.5 border-l-2 border-brand-accent bg-brand-light/80 rounded-r-xl p-3 space-y-1">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                      <div className="flex items-center gap-1.5">
+                                        <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-brand-dark text-brand-accent">
+                                          {rev.replied_by_role === 'ADMIN'
+                                            ? 'Phản hồi từ Admin'
+                                            : 'Phản hồi từ Quản lý chi nhánh'}
+                                        </span>
+                                        {rev.replied_by_name && (
+                                          <span className="text-[11px] font-semibold text-brand-dark">
+                                            {rev.replied_by_name}
+                                          </span>
+                                        )}
+                                      </div>
+                                      {rev.replied_at && (
+                                        <span className="text-[10px] text-brand-slate">{rev.replied_at}</span>
+                                      )}
+                                    </div>
+                                    <p className="text-xs text-brand-dark leading-relaxed whitespace-pre-line">
+                                      {rev.reply_content}
+                                    </p>
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <div className="p-6 rounded-xl border border-brand-slate/15 bg-brand-light/30 text-xs text-brand-slate text-center">
+                          Chưa có {reviewFilter === 'REVIEW' ? 'đánh giá sao' : reviewFilter === 'QA' ? 'câu hỏi đáp' : 'đánh giá hoặc hỏi đáp'} nào tại{' '}
+                          <strong className="text-brand-dark">{selectedStoreMeta?.store_name || 'chi nhánh này'}</strong>.
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           </div>
         </div>

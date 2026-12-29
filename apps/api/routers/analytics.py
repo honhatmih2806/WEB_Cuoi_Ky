@@ -9,12 +9,93 @@ from core.database import get_db
 from core.envelope import ApiResponse
 from core.exceptions import AppException
 from core.security import ADMIN_ROLES, ROLE_MANAGER, current_user as get_current_user
+from core.validators import strip_vietnamese_accents
 from models.entities import Order, OrderItem, Product, Review, Store, User
 
 router = APIRouter(prefix="/analytics", tags=["Revenue & Profit Analytics"])
 
 # Estimated cost ratio for retail electronics when purchase-cost table is absent
 DEFAULT_COGS_RATIO = 0.78
+
+PROVINCE_DISPLAY_AND_MACRO: list[tuple[list[str], str, str]] = [
+    (["ho chi minh", "tp hcm", "tphcm", "sai gon", "thu duc", "binh thanh", "quan 1", "quan 2", "quan 7"], "TP. Hồ Chí Minh", "Miền Nam"),
+    (["ha noi", "cau giay", "hoan kiem", "ba dinh", "dong da", "thanh xuan", "ha dong"], "TP. Hà Nội", "Miền Bắc"),
+    (["da nang", "hai chau", "son tra", "thanh khe"], "TP. Đà Nẵng", "Miền Trung"),
+    (["hai phong"], "TP. Hải Phòng", "Miền Bắc"),
+    (["can tho"], "TP. Cần Thơ", "Miền Nam"),
+    (["binh duong"], "Bình Dương", "Miền Nam"),
+    (["dong nai"], "Đồng Nai", "Miền Nam"),
+    (["ba ria vung tau", "vung tau"], "Bà Rịa - Vũng Tàu", "Miền Nam"),
+    (["long an"], "Long An", "Miền Nam"),
+    (["tien giang"], "Tiền Giang", "Miền Nam"),
+    (["ben tre"], "Bến Tre", "Miền Nam"),
+    (["an giang"], "An Giang", "Miền Nam"),
+    (["kien giang", "phu quoc"], "Kiên Giang", "Miền Nam"),
+    (["dong thap"], "Đồng Tháp", "Miền Nam"),
+    (["vinh long"], "Vĩnh Long", "Miền Nam"),
+    (["tay ninh"], "Tây Ninh", "Miền Nam"),
+    (["binh phuoc"], "Bình Phước", "Miền Nam"),
+    (["ca mau"], "Cà Mau", "Miền Nam"),
+    (["soc trang"], "Sóc Trăng", "Miền Nam"),
+    (["bac lieu"], "Bạc Liêu", "Miền Nam"),
+    (["tra vinh"], "Trà Vinh", "Miền Nam"),
+    (["hau giang"], "Hậu Giang", "Miền Nam"),
+    (["khanh hoa", "nha trang"], "Khánh Hòa", "Miền Trung"),
+    (["thua thien hue", "hue"], "Thừa Thiên Huế", "Miền Trung"),
+    (["lam dong", "da lat"], "Lâm Đồng", "Miền Trung"),
+    (["dak lak"], "Đắk Lắk", "Miền Trung"),
+    (["gia lai"], "Gia Lai", "Miền Trung"),
+    (["quang nam"], "Quảng Nam", "Miền Trung"),
+    (["quang ngai"], "Quảng Ngãi", "Miền Trung"),
+    (["binh dinh"], "Bình Định", "Miền Trung"),
+    (["phu yen"], "Phú Yên", "Miền Trung"),
+    (["binh thuan"], "Bình Thuận", "Miền Trung"),
+    (["ninh thuan"], "Ninh Thuận", "Miền Trung"),
+    (["nghe an"], "Nghệ An", "Miền Trung"),
+    (["thanh hoa"], "Thanh Hóa", "Miền Trung"),
+    (["ha tinh"], "Hà Tĩnh", "Miền Trung"),
+    (["quang binh"], "Quảng Bình", "Miền Trung"),
+    (["quang tri"], "Quảng Trị", "Miền Trung"),
+    (["kon tum"], "Kon Tum", "Miền Trung"),
+    (["dak nong"], "Đắk Nông", "Miền Trung"),
+    (["quang ninh"], "Quảng Ninh", "Miền Bắc"),
+    (["bac ninh"], "Bắc Ninh", "Miền Bắc"),
+    (["bac giang"], "Bắc Giang", "Miền Bắc"),
+    (["hai duong"], "Hải Dương", "Miền Bắc"),
+    (["hung yen"], "Hưng Yên", "Miền Bắc"),
+    (["nam dinh"], "Nam Định", "Miền Bắc"),
+    (["thai binh"], "Thái Bình", "Miền Bắc"),
+    (["ninh binh"], "Ninh Bình", "Miền Bắc"),
+    (["ha nam"], "Hà Nam", "Miền Bắc"),
+    (["vinh phuc"], "Vĩnh Phúc", "Miền Bắc"),
+    (["phu tho"], "Phú Thọ", "Miền Bắc"),
+    (["thai nguyen"], "Thái Nguyên", "Miền Bắc"),
+    (["lao cai"], "Lào Cai", "Miền Bắc"),
+    (["lang son"], "Lạng Sơn", "Miền Bắc"),
+    (["hoa binh"], "Hòa Bình", "Miền Bắc"),
+    (["son la"], "Sơn La", "Miền Bắc"),
+    (["dien bien"], "Điện Biên", "Miền Bắc"),
+    (["lai chau"], "Lai Châu", "Miền Bắc"),
+    (["yen bai"], "Yên Bái", "Miền Bắc"),
+    (["tuyen quang"], "Tuyên Quang", "Miền Bắc"),
+    (["ha giang"], "Hà Giang", "Miền Bắc"),
+    (["cao bang"], "Cao Bằng", "Miền Bắc"),
+    (["bac kan"], "Bắc Kạn", "Miền Bắc"),
+]
+
+
+def _extract_order_region(shipping_address: Optional[str], store: Optional[Store]) -> tuple[str, str]:
+    """Identify (Province/City display name, Macro region) from shipping address, falling back to store location."""
+    for candidate_text in (shipping_address or "", f"{store.name} {store.address}" if store else ""):
+        if not candidate_text:
+            continue
+        norm = " " + "".join(ch if ch.isalnum() else " " for ch in strip_vietnamese_accents(candidate_text)) + " "
+        norm = " ".join(norm.split())
+        padded = f" {norm} "
+        for keywords, display_name, macro in PROVINCE_DISPLAY_AND_MACRO:
+            if any(f" {kw} " in padded for kw in keywords):
+                return display_name, macro
+    return "Khu vực khác", "Khác"
 
 
 def require_analytics_access(user: User = Depends(get_current_user)) -> User:
@@ -72,6 +153,9 @@ def get_revenue_profit_analytics(
     cat_agg: dict[str, dict] = defaultdict(lambda: {"revenue": 0, "profit": 0, "units": 0})
     prod_agg: dict[str, dict] = {}
     status_agg: dict[str, dict] = defaultdict(lambda: {"count": 0, "amount": 0})
+    region_agg: dict[str, dict] = {}
+    macro_agg: dict[str, dict] = defaultdict(lambda: {"orders": 0, "units": 0, "revenue": 0})
+    total_units_sold = 0
 
     for o in orders:
         st_label = o.order_status or "PENDING"
@@ -111,6 +195,25 @@ def get_revenue_profit_analytics(
         store_agg[s_key]["revenue"] += rev
         store_agg[s_key]["profit"] += profit
         store_agg[s_key]["orders"] += 1
+
+        order_units = sum(int(it.quantity or 1) for it in o.items) or 1
+        total_units_sold += order_units
+        reg_name, macro_name = _extract_order_region(o.shipping_address, store_map.get(o.store_id))
+        if reg_name not in region_agg:
+            region_agg[reg_name] = {
+                "region_name": reg_name,
+                "macro_region": macro_name,
+                "orders": 0,
+                "units": 0,
+                "revenue": 0,
+            }
+        region_agg[reg_name]["orders"] += 1
+        region_agg[reg_name]["units"] += order_units
+        region_agg[reg_name]["revenue"] += rev
+
+        macro_agg[macro_name]["orders"] += 1
+        macro_agg[macro_name]["units"] += order_units
+        macro_agg[macro_name]["revenue"] += rev
 
         # Allocate discount proportionally across items for accurate category/product profit
         gross_sum = sum(int(it.subtotal or (it.unit_price * it.quantity)) for it in o.items) or 1
@@ -203,25 +306,43 @@ def get_revenue_profit_analytics(
             "share_pct": share,
         })
 
-    top_products = sorted(prod_agg.values(), key=lambda x: x["revenue"], reverse=True)[:6]
+    top_products = sorted(prod_agg.values(), key=lambda x: x["revenue"], reverse=True)[:8]
+    top_products_by_units = sorted(prod_agg.values(), key=lambda x: (x["units"], x["revenue"]), reverse=True)[:8]
+
+    by_region = sorted(region_agg.values(), key=lambda x: (x["revenue"], x["units"]), reverse=True)[:10]
+    for r in by_region:
+        r["share_pct"] = round((r["revenue"] / total_revenue) * 100, 1) if total_revenue > 0 else 0.0
+
+    by_macro_region = []
+    for m_name, agg in sorted(macro_agg.items(), key=lambda kv: kv[1]["revenue"], reverse=True):
+        by_macro_region.append({
+            "macro_region": m_name,
+            "orders": agg["orders"],
+            "units": agg["units"],
+            "revenue": agg["revenue"],
+            "share_pct": round((agg["revenue"] / total_revenue) * 100, 1) if total_revenue > 0 else 0.0,
+        })
 
     by_status = [
         {"status": st_code, "count": agg["count"], "amount": agg["amount"]}
         for st_code, agg in status_agg.items()
     ]
 
-    # Product ratings & satisfaction analytics
-    reviews_all = db.query(Review).all()
+    # Product ratings & satisfaction analytics (only verified star ratings; exclude Q&A)
+    rev_q = db.query(Review).filter(Review.rating != None)  # noqa: E711
+    if effective_store_id:
+        rev_q = rev_q.filter(Review.store_id == effective_store_id)
+    reviews_all = rev_q.all()
     dist = {"5": 0, "4": 0, "3": 0, "2": 0, "1": 0}
     review_by_prod: dict[str, list[int]] = defaultdict(list)
     for rv in reviews_all:
-        star = max(1, min(5, int(rv.rating or 5)))
+        star = max(1, min(5, int(rv.rating)))
         dist[str(star)] += 1
         review_by_prod[rv.product_id].append(star)
 
     total_reviews = len(reviews_all)
     avg_rating = (
-        round(sum(int(rv.rating or 5) for rv in reviews_all) / total_reviews, 2)
+        round(sum(int(rv.rating) for rv in reviews_all) / total_reviews, 2)
         if total_reviews > 0
         else 0.0
     )
@@ -266,11 +387,15 @@ def get_revenue_profit_analytics(
             "cancelled_orders": cancelled_orders,
             "avg_order_value": avg_order_value,
             "avg_daily_revenue": avg_daily_revenue,
+            "total_units_sold": total_units_sold,
         },
         "trend": trend_list,
         "by_store": by_store,
         "by_category": by_category,
         "top_products": top_products,
+        "top_products_by_units": top_products_by_units,
+        "by_region": by_region,
+        "by_macro_region": by_macro_region,
         "by_status": by_status,
         "review_summary": {
             "total_reviews": total_reviews,

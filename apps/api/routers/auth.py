@@ -1,7 +1,10 @@
-from fastapi import APIRouter, Depends, status
+import os
+import uuid
+from fastapi import APIRouter, Depends, File, UploadFile, status
 from datetime import datetime, timedelta
 import random
 from sqlalchemy import func, or_
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from core.database import get_db
 from core.envelope import ApiResponse
@@ -59,15 +62,31 @@ def _token_for(user: User) -> TokenResponse:
         role=user.role,
         full_name=user.full_name,
         store_id=user.store_id,
+        avatar_url=user.avatar_url,
     )
 
 
 @router.post("/register", response_model=ApiResponse[TokenResponse], status_code=status.HTTP_201_CREATED)
 def register(req: RegisterRequest, db: Session = Depends(get_db)):
     email = req.email.strip().lower()
-    existing = db.query(User).filter(User.email == email).first()
+    phone = req.phone.strip()
+
+    existing = db.query(User).filter(func.lower(User.email) == email).first()
     if existing and existing.is_verified:
-        raise AppException(code="ERR_AUTH_004", message="Email đã được đăng ký", status_code=409)
+        raise AppException(
+            code="ERR_AUTH_004",
+            message="Email này đã được đăng ký cho một tài khoản khác. Mỗi email chỉ được tạo 1 tài khoản.",
+            status_code=409,
+        )
+
+    existing_phone = db.query(User).filter(User.phone == phone).first()
+    if existing_phone and (not existing or existing_phone.id != existing.id):
+        msg = (
+            "Số điện thoại này đã được đăng ký cho một tài khoản khác. Mỗi số điện thoại chỉ được tạo 1 tài khoản."
+            if existing_phone.is_verified
+            else "Số điện thoại này đã được sử dụng cho một tài khoản đang chờ xác thực OTP. Vui lòng dùng số khác."
+        )
+        raise AppException(code="ERR_AUTH_PHONE_EXISTS", message=msg, status_code=409)
 
     otp = f"{random.randint(0, 999999):06d}"
     expires = datetime.utcnow() + timedelta(minutes=10)
@@ -75,7 +94,7 @@ def register(req: RegisterRequest, db: Session = Depends(get_db)):
     if existing and not existing.is_verified:
         existing.hashed_password = get_password_hash(req.password)
         existing.full_name = req.full_name.strip()
-        existing.phone = req.phone
+        existing.phone = phone
         existing.otp_code = otp
         existing.otp_expires_at = expires
         user = existing
@@ -89,7 +108,7 @@ def register(req: RegisterRequest, db: Session = Depends(get_db)):
             username=username,
             hashed_password=get_password_hash(req.password),
             full_name=req.full_name.strip(),
-            phone=req.phone,
+            phone=phone,
             role=ROLE_USER,
             otp_code=otp,
             otp_expires_at=expires,
@@ -97,7 +116,15 @@ def register(req: RegisterRequest, db: Session = Depends(get_db)):
         )
         db.add(user)
 
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise AppException(
+            code="ERR_AUTH_DUPLICATE",
+            message="Email hoặc số điện thoại này đã tồn tại trong hệ thống. Mỗi email và số điện thoại chỉ được tạo 1 tài khoản.",
+            status_code=409,
+        )
     db.refresh(user)
     sent = send_otp(user.email, otp)
     return ApiResponse.ok(
@@ -234,6 +261,7 @@ def me(user: User = Depends(current_user)):
             "email": user.email,
             "full_name": user.full_name,
             "phone": user.phone,
+            "avatar_url": user.avatar_url,
             "role": user.role,
             "store_id": user.store_id,
             "is_verified": user.is_verified,
@@ -244,9 +272,27 @@ def me(user: User = Depends(current_user)):
 
 @router.patch("/profile")
 def update_profile(req: UpdateProfileRequest, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    clean_phone = req.phone.strip() if req.phone else None
+    if clean_phone:
+        dup_phone = db.query(User).filter(User.phone == clean_phone, User.id != user.id).first()
+        if dup_phone:
+            raise AppException(
+                code="ERR_AUTH_PHONE_EXISTS",
+                message="Số điện thoại này đã được đăng ký cho một tài khoản khác. Mỗi số điện thoại chỉ được gắn với 1 tài khoản.",
+                status_code=409,
+            )
+
     user.full_name = req.full_name.strip()
-    user.phone = req.phone.strip() if req.phone else None
-    db.commit()
+    user.phone = clean_phone
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise AppException(
+            code="ERR_AUTH_PHONE_EXISTS",
+            message="Số điện thoại này đã được sử dụng cho một tài khoản khác.",
+            status_code=409,
+        )
     db.refresh(user)
     return ApiResponse.ok(
         data={
@@ -255,10 +301,93 @@ def update_profile(req: UpdateProfileRequest, db: Session = Depends(get_db), use
             "email": user.email,
             "full_name": user.full_name,
             "phone": user.phone,
+            "avatar_url": user.avatar_url,
             "role": user.role,
             "store_id": user.store_id,
             "is_verified": user.is_verified,
             "created_at": user.created_at.strftime("%d/%m/%Y %H:%M") if user.created_at else None,
+        }
+    )
+
+
+AVATAR_UPLOAD_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "uploads", "avatars")
+MAX_AVATAR_BYTES = 5 * 1024 * 1024  # 5 MB
+
+
+def _detect_image_ext(content: bytes) -> str | None:
+    if content.startswith(b"\x89PNG\r\n\x1a\n"):
+        return ".png"
+    if content.startswith(b"\xff\xd8\xff"):
+        return ".jpg"
+    if content.startswith((b"GIF87a", b"GIF89a")):
+        return ".gif"
+    if len(content) >= 12 and content[:4] == b"RIFF" and content[8:12] == b"WEBP":
+        return ".webp"
+    return None
+
+
+def _remove_old_avatar_file(avatar_url: str | None) -> None:
+    if not avatar_url or not avatar_url.startswith("/uploads/avatars/"):
+        return
+    fname = os.path.basename(avatar_url)
+    fpath = os.path.join(AVATAR_UPLOAD_DIR, fname)
+    try:
+        if os.path.isfile(fpath):
+            os.remove(fpath)
+    except OSError:
+        pass
+
+
+@router.post("/avatar")
+async def upload_avatar(
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    user: User = Depends(current_user),
+):
+    content = await file.read()
+    if not content:
+        raise AppException(code="ERR_AVATAR_EMPTY", message="Vui lòng chọn tệp ảnh hợp lệ", status_code=400)
+    if len(content) > MAX_AVATAR_BYTES:
+        raise AppException(code="ERR_AVATAR_SIZE", message="Ảnh đại diện tối đa 5MB. Vui lòng chọn ảnh nhẹ hơn.", status_code=400)
+
+    ext = _detect_image_ext(content)
+    if not ext:
+        raise AppException(
+            code="ERR_AVATAR_FORMAT",
+            message="Chỉ hỗ trợ định dạng ảnh JPG, PNG, WEBP hoặc GIF",
+            status_code=400,
+        )
+
+    os.makedirs(AVATAR_UPLOAD_DIR, exist_ok=True)
+    old_url = user.avatar_url
+    filename = f"{user.id}_{uuid.uuid4().hex[:10]}{ext}"
+    target_path = os.path.join(AVATAR_UPLOAD_DIR, filename)
+    with open(target_path, "wb") as out:
+        out.write(content)
+
+    user.avatar_url = f"/uploads/avatars/{filename}"
+    db.commit()
+    db.refresh(user)
+    _remove_old_avatar_file(old_url)
+
+    return ApiResponse.ok(
+        data={
+            "avatar_url": user.avatar_url,
+            "message": "Đã cập nhật ảnh đại diện thành công!",
+        }
+    )
+
+
+@router.delete("/avatar")
+def delete_avatar(db: Session = Depends(get_db), user: User = Depends(current_user)):
+    old_url = user.avatar_url
+    user.avatar_url = None
+    db.commit()
+    _remove_old_avatar_file(old_url)
+    return ApiResponse.ok(
+        data={
+            "avatar_url": None,
+            "message": "Đã gỡ ảnh đại diện.",
         }
     )
 

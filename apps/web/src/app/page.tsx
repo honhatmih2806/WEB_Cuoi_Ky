@@ -658,6 +658,10 @@ export default function StoreHomePage() {
       <ProductDetailModal
         product={selectedProduct}
         storeId={selectedStoreId || undefined}
+        stores={stores}
+        authUser={authUser}
+        onOpenAuth={() => setIsLoginOpen(true)}
+        onReviewSubmitted={() => loadData(currentPage)}
         onClose={() => setSelectedProduct(null)}
         onAddToCart={handleAddToCart}
       />
@@ -691,6 +695,17 @@ export default function StoreHomePage() {
         isOpen={isTrackingOpen}
         onClose={() => setIsTrackingOpen(false)}
         authUser={authUser}
+        onOpenLogin={() => setIsLoginOpen(true)}
+        onSelectProductSlug={(slug, orderStoreId) => {
+          setIsTrackingOpen(false);
+          fetchProductBySlug(slug, orderStoreId || selectedStoreId || undefined).then((prod) => {
+            if (prod) {
+              setSelectedProduct(prod);
+            } else {
+              window.location.href = `/?product=${encodeURIComponent(slug)}`;
+            }
+          });
+        }}
       />
 
       <SynergyAdvisorModal

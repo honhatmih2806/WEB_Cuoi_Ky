@@ -19,7 +19,8 @@ class User(Base):
     username = Column(String(100), unique=True, nullable=True, index=True)
     hashed_password = Column(String(255), nullable=False)
     full_name = Column(String(150), nullable=False)
-    phone = Column(String(30), nullable=True)
+    phone = Column(String(30), unique=True, nullable=True, index=True)
+    avatar_url = Column(String(500), nullable=True)
     role = Column(String(20), nullable=False, default="USER", index=True)
     store_id = Column(String(36), ForeignKey("stores.id", ondelete="SET NULL"), nullable=True)
     is_verified = Column(Boolean, nullable=False, default=False)
@@ -230,17 +231,30 @@ class OrderItem(Base):
     subtotal = Column(BigInteger, nullable=False)
 
     order = relationship("Order", back_populates="items")
+    product = relationship("Product")
 
 
 class Review(Base):
     __tablename__ = "reviews"
 
     id = Column(String(36), primary_key=True, default=generate_uuid)
-    product_id = Column(String(36), ForeignKey("products.id", ondelete="CASCADE"), nullable=False)
+    product_id = Column(String(36), ForeignKey("products.id", ondelete="CASCADE"), nullable=False, index=True)
+    store_id = Column(String(36), ForeignKey("stores.id", ondelete="SET NULL"), nullable=True, index=True)
+    user_id = Column(String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
     author_name = Column(String(100), nullable=False)
-    rating = Column(Integer, default=5)
-    comment = Column(Text, nullable=False)
-    verified_purchase = Column(Boolean, default=True)
+    review_type = Column(String(20), nullable=False, default="REVIEW", index=True)  # REVIEW | QA
+    rating = Column(Integer, nullable=True, default=None)  # 1..5 for verified purchase REVIEW; NULL for QA
+    comment = Column(Text, nullable=True)
+    is_comment_deleted = Column(Boolean, nullable=False, default=False)
+    comment_deleted_by = Column(String(120), nullable=True)
+    comment_deleted_at = Column(DateTime, nullable=True)
+    verified_purchase = Column(Boolean, default=False)
+    reply_content = Column(Text, nullable=True)
+    replied_by_id = Column(String(36), nullable=True)
+    replied_by_name = Column(String(120), nullable=True)
+    replied_by_role = Column(String(20), nullable=True)
+    replied_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 
     product = relationship("Product", back_populates="reviews")
+    store = relationship("Store")

@@ -1,17 +1,42 @@
-from typing import Optional, List
+from typing import Optional, List, Tuple, Dict
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
-from sqlalchemy import or_
+from sqlalchemy import func, or_
 
 from core.database import get_db
 from core.envelope import ApiResponse, MetaPagination
 from core.exceptions import AppException
-from models.entities import Product, Brand, Category, ProductSpecification, StoreInventory
+from models.entities import Product, Brand, Category, ProductSpecification, StoreInventory, Store, Review
 from schemas.dtos import ProductListItemDTO, ProductDetailDTO, SpecificationDTO, ReviewDTO
 
 router = APIRouter(prefix="/products", tags=["Products"])
 
-def format_product_list_item(p: Product, store_inv: Optional[StoreInventory] = None) -> ProductListItemDTO:
+
+def _get_rating_stats_map(
+    db: Session,
+    product_ids: List[str],
+    store_id: Optional[str] = None,
+) -> Dict[str, Tuple[float, int]]:
+    if not product_ids:
+        return {}
+    q = db.query(Review.product_id, func.avg(Review.rating), func.count(Review.id)).filter(
+        Review.product_id.in_(product_ids),
+        Review.rating != None,  # noqa: E711
+    )
+    if store_id:
+        q = q.filter(Review.store_id == store_id)
+    rows = q.group_by(Review.product_id).all()
+    return {
+        pid: (round(float(avg_val), 1) if avg_val is not None else 0.0, int(cnt or 0))
+        for pid, avg_val, cnt in rows
+    }
+
+
+def format_product_list_item(
+    p: Product,
+    store_inv: Optional[StoreInventory] = None,
+    rating_override: Optional[Tuple[float, int]] = None,
+) -> ProductListItemDTO:
     # Extract 2-3 key specs for fast badge display
     key_specs = {}
     if p.specifications:
@@ -24,6 +49,7 @@ def format_product_list_item(p: Product, store_inv: Optional[StoreInventory] = N
         if p.business_status == "DISCONTINUED"
         else (store_inv.business_status if store_inv is not None else p.business_status)
     )
+    eff_rating, eff_review_count = rating_override if rating_override is not None else (0.0, 0)
 
     return ProductListItemDTO(
         id=p.id,
@@ -36,8 +62,8 @@ def format_product_list_item(p: Product, store_inv: Optional[StoreInventory] = N
         thumbnail=p.thumbnail,
         brief_desc=p.brief_desc,
         stock=effective_stock,
-        rating=p.rating,
-        review_count=p.review_count,
+        rating=eff_rating,
+        review_count=eff_review_count,
         is_featured=p.is_featured,
         is_bundle=p.is_bundle,
         badge=p.badge,
@@ -115,7 +141,8 @@ def get_products(
         )
         inv_map = {inv.product_id: inv for inv in invs}
 
-    dto_list = [format_product_list_item(p, inv_map.get(p.id)) for p in items]
+    rating_map = _get_rating_stats_map(db, [p.id for p in items], store_id=store_id)
+    dto_list = [format_product_list_item(p, inv_map.get(p.id), rating_map.get(p.id, (0.0, 0))) for p in items]
     return ApiResponse.ok(
         data=dto_list,
         meta=MetaPagination(total=total, page=page, page_size=page_size)
@@ -124,7 +151,8 @@ def get_products(
 @router.get("/featured", response_model=ApiResponse[List[ProductListItemDTO]])
 def get_featured_products(limit: int = 8, db: Session = Depends(get_db)):
     products = db.query(Product).filter(Product.is_featured == True).order_by(Product.rating.desc()).limit(limit).all()
-    dto_list = [format_product_list_item(p) for p in products]
+    rating_map = _get_rating_stats_map(db, [p.id for p in products])
+    dto_list = [format_product_list_item(p, None, rating_map.get(p.id, (0.0, 0))) for p in products]
     return ApiResponse.ok(data=dto_list)
 
 @router.get("/{slug}", response_model=ApiResponse[ProductDetailDTO])
@@ -158,15 +186,43 @@ def get_product_by_slug(
         ) for s in p.specifications
     ]
 
+    rev_q = db.query(Review).filter(Review.product_id == p.id)
+    if store_id:
+        rev_q = rev_q.filter(Review.store_id == store_id)
+    scoped_reviews = rev_q.order_by(Review.created_at.desc()).all()
+
+    store_ids_in_revs = list({r.store_id for r in scoped_reviews if r.store_id})
+    store_lookup = (
+        {s.id: s for s in db.query(Store).filter(Store.id.in_(store_ids_in_revs)).all()}
+        if store_ids_in_revs
+        else {}
+    )
+    star_values = [int(r.rating) for r in scoped_reviews if r.rating is not None]
+    eff_rating = round(sum(star_values) / len(star_values), 1) if star_values else 0.0
+    eff_review_count = len(star_values)
+
     reviews_dto = [
         ReviewDTO(
             id=r.id,
+            product_id=r.product_id,
+            store_id=r.store_id,
+            store_code=store_lookup[r.store_id].code if r.store_id in store_lookup else None,
+            store_name=store_lookup[r.store_id].name if r.store_id in store_lookup else None,
             author_name=r.author_name,
-            rating=r.rating,
-            comment=r.comment,
-            verified_purchase=r.verified_purchase,
-            created_at=r.created_at.strftime("%d/%m/%Y")
-        ) for r in p.reviews
+            review_type="REVIEW" if r.rating is not None else "QA",
+            rating=int(r.rating) if r.rating is not None else None,
+            comment=None if r.is_comment_deleted else r.comment,
+            is_comment_deleted=bool(r.is_comment_deleted),
+            comment_deleted_by=r.comment_deleted_by,
+            comment_deleted_at=r.comment_deleted_at.strftime("%d/%m/%Y %H:%M") if r.comment_deleted_at else None,
+            verified_purchase=bool(r.verified_purchase),
+            reply_content=r.reply_content,
+            replied_by_name=r.replied_by_name,
+            replied_by_role=r.replied_by_role,
+            replied_at=r.replied_at.strftime("%d/%m/%Y %H:%M") if r.replied_at else None,
+            created_at=r.created_at.strftime("%d/%m/%Y %H:%M") if r.created_at else "",
+        )
+        for r in scoped_reviews
     ]
 
     components_dto = []
@@ -190,8 +246,8 @@ def get_product_by_slug(
         brief_desc=p.brief_desc,
         full_desc=p.full_desc,
         stock=effective_stock,
-        rating=p.rating,
-        review_count=p.review_count,
+        rating=eff_rating,
+        review_count=eff_review_count,
         is_featured=p.is_featured,
         is_bundle=p.is_bundle,
         badge=p.badge,
@@ -214,11 +270,12 @@ def get_product_by_slug(
 
 from pydantic import BaseModel, Field
 from core.security import current_user as get_current_user
-from models.entities import Order, OrderItem, Review, User
+from models.entities import Order, OrderItem, User
 
 
 class ProductReviewInput(BaseModel):
-    rating: int = Field(..., ge=1, le=5)
+    store_id: Optional[str] = None
+    rating: Optional[int] = Field(default=None, ge=1, le=5)
     comment: str = Field(..., min_length=3, max_length=1000)
 
 
@@ -233,31 +290,46 @@ def create_product_review(
     if not product:
         raise AppException(code="ERR_NOT_FOUND", message="Không tìm thấy sản phẩm để đánh giá", status_code=404)
 
-    has_purchased = (
+    order_q = (
         db.query(OrderItem)
         .join(Order, Order.id == OrderItem.order_id)
         .filter(
             OrderItem.product_id == product_id,
-            Order.order_status != "CANCELLED",
+            Order.order_status == "DELIVERED",
             or_(Order.user_id == user.id, Order.customer_email == user.email),
         )
-        .first()
-        is not None
     )
+    if payload.store_id:
+        order_q = order_q.filter(Order.store_id == payload.store_id)
+    has_delivered = order_q.first() is not None
+
+    if payload.rating is not None and not has_delivered:
+        raise AppException(
+            code="ERR_REVIEW_DELIVERY_REQUIRED",
+            message="Chỉ khách hàng có đơn hàng đã giao thành công mới được đánh giá sao vàng. Bạn vẫn có thể gửi bình luận hỏi đáp (không chấm sao).",
+            status_code=403,
+        )
 
     review = Review(
         product_id=product.id,
+        store_id=payload.store_id,
+        user_id=user.id,
         author_name=user.full_name or user.email,
-        rating=int(payload.rating),
+        review_type="REVIEW" if payload.rating is not None else "QA",
+        rating=int(payload.rating) if payload.rating is not None else None,
         comment=payload.comment.strip(),
-        verified_purchase=has_purchased,
+        is_comment_deleted=False,
+        verified_purchase=has_delivered,
     )
     db.add(review)
     db.flush()
 
-    all_ratings = [r.rating for r in db.query(Review).filter(Review.product_id == product.id).all()]
+    all_ratings = [
+        int(r.rating)
+        for r in db.query(Review).filter(Review.product_id == product.id, Review.rating != None).all()  # noqa: E711
+    ]
     product.review_count = len(all_ratings)
-    product.rating = round(sum(all_ratings) / len(all_ratings), 1) if all_ratings else 5.0
+    product.rating = round(sum(all_ratings) / len(all_ratings), 1) if all_ratings else 0.0
     db.commit()
     db.refresh(review)
 
@@ -265,7 +337,9 @@ def create_product_review(
         data={
             "id": review.id,
             "product_id": product.id,
+            "store_id": review.store_id,
             "author_name": review.author_name,
+            "review_type": review.review_type,
             "rating": review.rating,
             "comment": review.comment,
             "verified_purchase": review.verified_purchase,

@@ -6,13 +6,11 @@ class RegisterRequest(BaseModel):
     email: EmailStr
     password: str = Field(..., min_length=8)
     full_name: str = Field(..., min_length=2, max_length=150)
-    phone: Optional[str] = None
+    phone: str
 
     @field_validator("phone")
     @classmethod
-    def check_optional_phone(cls, v: Optional[str]) -> Optional[str]:
-        if v is None or not v.strip():
-            return None
+    def check_required_phone(cls, v: str) -> str:
         return validate_vietnamese_phone(v)
 
 class LoginRequest(BaseModel):
@@ -60,6 +58,7 @@ class TokenResponse(BaseModel):
     full_name: str
     role: str
     store_id: Optional[str] = None
+    avatar_url: Optional[str] = None
     requires_verification: bool = False
     email_sent: bool = False
     dev_otp: Optional[str] = None
@@ -98,10 +97,22 @@ class SpecificationDTO(BaseModel):
 
 class ReviewDTO(BaseModel):
     id: str
+    product_id: Optional[str] = None
+    store_id: Optional[str] = None
+    store_code: Optional[str] = None
+    store_name: Optional[str] = None
     author_name: str
-    rating: int
-    comment: str
-    verified_purchase: bool
+    review_type: str = "REVIEW"
+    rating: Optional[int] = None
+    comment: Optional[str] = None
+    is_comment_deleted: bool = False
+    comment_deleted_by: Optional[str] = None
+    comment_deleted_at: Optional[str] = None
+    verified_purchase: bool = False
+    reply_content: Optional[str] = None
+    replied_by_name: Optional[str] = None
+    replied_by_role: Optional[str] = None
+    replied_at: Optional[str] = None
     created_at: str
 
     class Config:
@@ -180,6 +191,8 @@ class OrderItemDTO(BaseModel):
     product_id: Optional[str]
     product_title: str
     product_sku: str
+    product_slug: Optional[str] = None
+    product_thumbnail: Optional[str] = None
     unit_price: int
     quantity: int
     subtotal: int

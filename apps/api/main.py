@@ -1,15 +1,17 @@
+import os
 import time
 from datetime import datetime
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
+from fastapi.staticfiles import StaticFiles
 
 from core.config import settings
 from core.database import Base, engine
 from core.envelope import ApiResponse
 from core.exceptions import AppException
-from routers import products, categories, bundles, orders, advisor, admin, auth, manager, chain_admin, stores, locations, analytics
+from routers import products, categories, bundles, orders, advisor, admin, auth, manager, chain_admin, stores, locations, analytics, reviews
 
 # Create Database tables automatically on startup
 Base.metadata.create_all(bind=engine)
@@ -18,7 +20,7 @@ def migrate_legacy_schema():
     from sqlalchemy import inspect, text
     tables = set(inspect(engine).get_table_names())
     additions = {
-        "users": {"username": "VARCHAR(100)", "phone": "VARCHAR(30)", "store_id": "VARCHAR(36)", "is_verified": "BOOLEAN DEFAULT 0", "otp_code": "VARCHAR(6)", "otp_expires_at": "DATETIME"},
+        "users": {"username": "VARCHAR(100)", "phone": "VARCHAR(30)", "avatar_url": "VARCHAR(500)", "store_id": "VARCHAR(36)", "is_verified": "BOOLEAN DEFAULT 0", "otp_code": "VARCHAR(6)", "otp_expires_at": "DATETIME"},
         "stores": {"latitude": "FLOAT", "longitude": "FLOAT"},
         "products": {"business_status": "VARCHAR(20) DEFAULT 'ACTIVE'"},
         "orders": {
@@ -28,6 +30,19 @@ def migrate_legacy_schema():
             "shipping_priority": "VARCHAR(20) DEFAULT 'NORMAL'",
             "cancelled_at": "DATETIME",
             "cancel_reason": "TEXT",
+        },
+        "reviews": {
+            "store_id": "VARCHAR(36)",
+            "user_id": "VARCHAR(36)",
+            "review_type": "VARCHAR(20) DEFAULT 'REVIEW'",
+            "is_comment_deleted": "BOOLEAN DEFAULT 0",
+            "comment_deleted_by": "VARCHAR(120)",
+            "comment_deleted_at": "DATETIME",
+            "reply_content": "TEXT",
+            "replied_by_id": "VARCHAR(36)",
+            "replied_by_name": "VARCHAR(120)",
+            "replied_by_role": "VARCHAR(20)",
+            "replied_at": "DATETIME",
         },
     }
     with engine.begin() as conn:
@@ -39,6 +54,25 @@ def migrate_legacy_schema():
                     conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {definition}"))
         if engine.dialect.name == "mysql" and "order_items" in tables:
             conn.execute(text("ALTER TABLE order_items MODIFY COLUMN product_title VARCHAR(512) NOT NULL"))
+        if engine.dialect.name == "mysql" and "reviews" in tables:
+            conn.execute(text("ALTER TABLE reviews MODIFY COLUMN rating INT NULL"))
+            conn.execute(text("ALTER TABLE reviews MODIFY COLUMN comment TEXT NULL"))
+        if "users" in tables:
+            # Normalize blank phones to NULL so unique index allows legacy accounts without a phone number
+            conn.execute(text("UPDATE users SET phone = NULL WHERE phone IS NOT NULL AND TRIM(phone) = ''"))
+            user_indexes = inspect(conn).get_indexes("users")
+            has_unique_phone = any(
+                idx.get("unique") and idx.get("column_names") == ["phone"]
+                for idx in user_indexes
+            )
+            if not has_unique_phone:
+                dups = conn.execute(
+                    text("SELECT phone, COUNT(*) AS cnt FROM users WHERE phone IS NOT NULL GROUP BY phone HAVING cnt > 1")
+                ).fetchall()
+                if not dups:
+                    conn.execute(text("CREATE UNIQUE INDEX uq_users_phone ON users (phone)"))
+                else:
+                    print("[MIGRATION WARNING] Existing duplicate phones found, skipping uq_users_phone:", dups)
 
     # Backfill store coordinates for existing branches that do not yet have lat/lng
     from core.database import SessionLocal
@@ -118,6 +152,9 @@ FIELD_LABELS_VI = {
     "identifier": "Tên đăng nhập / Email",
     "title": "Tên sản phẩm",
     "sku": "Mã SKU",
+    "comment": "Nội dung bình luận",
+    "reply_content": "Nội dung trả lời",
+    "store_id": "Chi nhánh",
     "price": "Giá bán",
     "stock": "Tồn kho",
     "quantity": "Số lượng",
@@ -210,6 +247,11 @@ app.include_router(chain_admin.router, prefix=settings.API_V1_STR)
 app.include_router(stores.router, prefix=settings.API_V1_STR)
 app.include_router(locations.router, prefix=settings.API_V1_STR)
 app.include_router(analytics.router, prefix=settings.API_V1_STR)
+app.include_router(reviews.router, prefix=settings.API_V1_STR)
+
+UPLOADS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "uploads")
+os.makedirs(os.path.join(UPLOADS_DIR, "avatars"), exist_ok=True)
+app.mount("/uploads", StaticFiles(directory=UPLOADS_DIR), name="uploads")
 
 @app.get("/health", tags=["System"])
 def health_check():

@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { X, Trash2, ShoppingBag } from 'lucide-react';
 import { CartItem } from '../types';
 import { formatCurrency } from './ProductCard';
+import { ProductImage } from './ProductImage';
 import { calculateVoucherDiscount } from '../services/api';
 
 interface CartDrawerProps {
@@ -112,7 +113,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 <div key={item.product.id} className="pt-4 first:pt-0 flex gap-3.5 items-start">
                   {/* Thumbnail */}
                   <div className="w-20 h-20 rounded-lg bg-brand-light border border-brand-slate/15 p-2 flex-shrink-0 flex items-center justify-center">
-                    <img
+                    <ProductImage
                       src={item.product.thumbnail}
                       alt={item.product.title}
                       className="max-h-full max-w-full object-contain"

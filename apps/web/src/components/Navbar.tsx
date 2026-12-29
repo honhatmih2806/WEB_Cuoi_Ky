@@ -3,6 +3,8 @@
 import React from 'react';
 import { ShoppingBag, Search } from 'lucide-react';
 import { AuthUser } from '../services/api';
+import { usePortalUrls } from '../services/portalUrls';
+import { UserAvatar } from './UserAvatar';
 
 interface NavbarProps {
   cartCount: number;
@@ -35,6 +37,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   authUser,
   onLogout,
 }) => {
+  const portalUrls = usePortalUrls();
   const categoriesList = [
     { slug: 'all', name: 'Tất cả sản phẩm' },
     { slug: 'laptops', name: 'Máy tính xách tay' },
@@ -63,7 +66,9 @@ export const Navbar: React.FC<NavbarProps> = ({
             {(authUser?.role === 'ADMIN' || authUser?.role === 'SUPERADMIN') && (
               <>
                 <a
-                  href="/admin"
+                  href={portalUrls.admin}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="text-brand-accent hover:text-white transition font-semibold"
                 >
                   Quản trị Hệ thống
@@ -74,10 +79,23 @@ export const Navbar: React.FC<NavbarProps> = ({
             {authUser?.role === 'MANAGER' && (
               <>
                 <a
-                  href="/manager"
+                  href={portalUrls.manager}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="text-brand-accent hover:text-white transition font-semibold"
                 >
                   Quản lý Chi nhánh
+                </a>
+                <span className="text-brand-slate">•</span>
+              </>
+            )}
+            {authUser && (
+              <>
+                <a
+                  href="/profile?tab=qa"
+                  className="text-brand-light hover:text-brand-accent transition font-medium"
+                >
+                  Hỏi đáp &amp; Phản hồi
                 </a>
                 <span className="text-brand-slate">•</span>
               </>
@@ -142,9 +160,10 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div className="flex items-center gap-1.5">
               <a
                 href="/profile"
-                className="inline-flex items-center gap-1.5 max-w-[130px] sm:max-w-[190px] truncate rounded-lg border border-brand-slate/25 bg-brand-light/70 px-2.5 sm:px-3 py-2 text-xs font-semibold text-brand-dark hover:border-brand-accent hover:bg-white transition"
+                className="inline-flex items-center gap-1.5 max-w-[160px] sm:max-w-[220px] truncate rounded-lg border border-brand-slate/25 bg-brand-light/70 px-2 sm:px-2.5 py-1.5 text-xs font-semibold text-brand-dark hover:border-brand-accent hover:bg-white transition"
                 title="Hồ sơ & Đơn hàng của tôi"
               >
+                <UserAvatar name={authUser.full_name} avatarUrl={authUser.avatar_url} size="xs" />
                 <span className="truncate">{authUser.full_name}</span>
                 <span className="hidden sm:inline text-[10px] px-1.5 py-0.5 rounded bg-brand-dark text-brand-accent font-bold">
                   {authUser.role}

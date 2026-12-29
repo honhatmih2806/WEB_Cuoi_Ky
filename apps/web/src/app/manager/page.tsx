@@ -1,10 +1,14 @@
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
+import { Camera } from 'lucide-react';
 import { formatCurrency } from '../../components/ProductCard';
 import { ForgotPasswordModal } from '../../components/ForgotPasswordModal';
 import { getOrderStatusMeta, OrderStatusProgress } from '../../components/OrderStatusProgress';
+import { ReviewManagementPanel } from '../../components/ReviewManagementPanel';
+import { AvatarUploadModal, UserAvatar } from '../../components/UserAvatar';
 import { clearStoredAuth, getStoredAuth, verifyStoredAuth } from '../../services/api';
+import { usePortalUrls } from '../../services/portalUrls';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
 
@@ -85,12 +89,15 @@ interface ManagerCustomer {
 }
 
 export default function ManagerPage() {
+  const portalUrls = usePortalUrls();
   const [token, setToken] = useState<string>('');
   const [authUser, setAuthUser] = useState<any>(null);
+  const [showAvatarModal, setShowAvatarModal] = useState<boolean>(false);
   const [forbiddenRole, setForbiddenRole] = useState<string>('');
   const [managedStoreId, setManagedStoreId] = useState<string>('');
   const [adminStores, setAdminStores] = useState<{ id: string; code: string; name: string; address: string; manager_name?: string | null }[]>([]);
-  const [activeTab, setActiveTab] = useState<'orders' | 'inventory' | 'restocks' | 'customers'>('orders');
+  const [activeTab, setActiveTab] = useState<'orders' | 'inventory' | 'restocks' | 'customers' | 'reviews'>('orders');
+  const [reviewCounts, setReviewCounts] = useState<{ total: number; unreplied: number }>({ total: 0, unreplied: 0 });
   const [rows, setRows] = useState<ManagerInventoryItem[]>([]);
   const [invPage, setInvPage] = useState<number>(1);
   const [invTotal, setInvTotal] = useState<number>(0);
@@ -316,6 +323,24 @@ export default function ManagerPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, orderStatusFilter, orderPriorityFilter, appliedOrderSearch, isAdminMode, managedStoreId]);
 
+  useEffect(() => {
+    if (!token || (isAdminMode && !managedStoreId)) return;
+    const revUrl = new URL(`${API_BASE_URL}/reviews/manage`);
+    revUrl.searchParams.set('page_size', '1');
+    fetch(appendStoreParam(revUrl), { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' })
+      .then((r) => r.json())
+      .then((json) => {
+        if (json?.success && json.data?.summary) {
+          setReviewCounts({
+            total: json.data.summary.total || 0,
+            unreplied: json.data.summary.unreplied_count || 0,
+          });
+        }
+      })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token, isAdminMode, managedStoreId]);
+
   const handleUpdateOrderStatus = async (order: ManagerOrder, nextStatus: string, reason?: string) => {
     setUpdatingOrderId(order.id);
     try {
@@ -373,15 +398,22 @@ export default function ManagerPage() {
   const handleSaveRow = async (row: ManagerInventoryItem) => {
     try {
       const saveUrl = new URL(`${API_BASE_URL}/manager/inventory/${row.product_id}`);
+      const payload = isAdminMode
+        ? { stock: Number(row.stock), business_status: row.business_status }
+        : { business_status: row.business_status };
       const res = await fetch(appendStoreParam(saveUrl), {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ stock: Number(row.stock), business_status: row.business_status }),
+        body: JSON.stringify(payload),
       });
       const json = await res.json();
       if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Lỗi cập nhật');
-      notify(`Đã cập nhật ${row.sku}: tồn ${row.stock} · ${row.business_status}`);
-      loadData(token, statusFilter);
+      notify(
+        isAdminMode
+          ? `Đã cập nhật ${row.sku}: tồn ${row.stock} · ${row.business_status}`
+          : `Đã cập nhật trạng thái chi nhánh cho ${row.sku}: ${row.business_status}`
+      );
+      loadData(token, statusFilter, invPage, appliedSearch);
     } catch (err: any) {
       notify(err.message, true);
     }
@@ -437,7 +469,7 @@ export default function ManagerPage() {
             Bạn đang đăng nhập bằng tài khoản có quyền <strong>{forbiddenRole}</strong>, không được phép truy cập Cổng Quản Lý Cơ Sở.
           </p>
           <div className="flex flex-col sm:flex-row gap-2 pt-2">
-            <a href="/" className="flex-1 py-2.5 bg-brand-dark text-white text-xs font-semibold rounded-lg hover:bg-brand-navy">
+            <a href={portalUrls.shop} className="flex-1 py-2.5 bg-brand-dark text-white text-xs font-semibold rounded-lg hover:bg-brand-navy">
               Về Trang Cửa Hàng
             </a>
             <button
@@ -465,7 +497,7 @@ export default function ManagerPage() {
               <span className="text-[10px] font-bold tracking-widest uppercase px-2 py-0.5 bg-gray-100 text-brand-navy rounded">
                 MANAGER PORTAL
               </span>
-              <a href="/" className="text-xs text-brand-slate hover:text-black underline">Về cửa hàng</a>
+              <a href={portalUrls.shop} className="text-xs text-brand-slate hover:text-black underline">Về cửa hàng</a>
             </div>
             <h1 className="text-2xl font-extrabold text-brand-dark">Quản Lý Kho Cơ Sở</h1>
             <p className="text-xs text-brand-slate mt-1">Đăng nhập tài khoản Manager chi nhánh để quản lý tồn kho, trạng thái ngừng bán và gửi yêu cầu nhập hàng.</p>
@@ -515,7 +547,26 @@ export default function ManagerPage() {
       <header className="bg-white border-b border-brand-slate/15 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <a href="/" className="w-8 h-8 rounded bg-brand-dark text-white font-black text-xs flex items-center justify-center">UTE</a>
+            <a
+              href={portalUrls.shop}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-8 h-8 rounded bg-brand-dark text-white font-black text-xs flex items-center justify-center"
+              title="Mở Cửa Hàng Khách Hàng ở tab mới"
+            >
+              UTE
+            </a>
+            <button
+              type="button"
+              onClick={() => setShowAvatarModal(true)}
+              className="relative group rounded-full focus:outline-none"
+              title="Bấm để thêm / đổi ảnh đại diện"
+            >
+              <UserAvatar name={authUser?.full_name} avatarUrl={authUser?.avatar_url} size="md" />
+              <span className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-brand-accent text-brand-dark flex items-center justify-center shadow">
+                <Camera className="w-2.5 h-2.5" />
+              </span>
+            </button>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <h1 className="text-sm font-bold text-brand-dark">Cổng Quản Lý Cơ Sở (Manager)</h1>
@@ -557,7 +608,14 @@ export default function ManagerPage() {
               </a>
             )}
             <a href="/analytics" className="px-3 py-1.5 text-xs font-bold bg-brand-accent text-brand-dark rounded-lg hover:bg-brand-accentHover transition">Biểu Đồ Doanh Thu</a>
-            <a href="/" className="px-3 py-1.5 text-xs font-medium border border-brand-slate/25 rounded-lg hover:bg-brand-light">Xem Cửa Hàng</a>
+            <a
+              href={portalUrls.shop}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-3 py-1.5 text-xs font-medium border border-brand-slate/25 rounded-lg hover:bg-brand-light"
+            >
+              Xem Cửa Hàng
+            </a>
             <button
               onClick={() => {
                 localStorage.removeItem('utetech_auth');
@@ -598,6 +656,12 @@ export default function ManagerPage() {
               label: '04. Khách Hàng Chi Nhánh',
               badge: String(customers.length),
               alert: false,
+            },
+            {
+              id: 'reviews' as const,
+              label: '05. Đánh Giá & Hỏi Đáp',
+              badge: reviewCounts.unreplied > 0 ? `${reviewCounts.unreplied} chờ trả lời` : String(reviewCounts.total),
+              alert: reviewCounts.unreplied > 0,
             },
           ].map((tab) => (
             <button
@@ -984,8 +1048,13 @@ export default function ManagerPage() {
 
             {/* Inventory Table */}
             <div className="bg-white border border-brand-slate/15 rounded-xl overflow-hidden">
-              <div className="p-4 border-b border-brand-slate/15 flex justify-between items-center">
-                <h2 className="text-sm font-bold text-brand-dark">Kho Hàng Cơ Sở ({invTotal.toLocaleString('vi-VN')} sản phẩm)</h2>
+              <div className="p-4 border-b border-brand-slate/15 flex flex-wrap justify-between items-center gap-2">
+                <div>
+                  <h2 className="text-sm font-bold text-brand-dark">Kho Hàng Cơ Sở ({invTotal.toLocaleString('vi-VN')} sản phẩm)</h2>
+                  <p className="text-[11px] text-brand-slate mt-0.5">
+                    Trạng thái kinh doanh chỉ áp dụng riêng cho chi nhánh này. Để tăng tồn kho, bấm <strong>Yêu cầu nhập</strong> gửi Admin duyệt xuất từ Kho Tổng.
+                  </p>
+                </div>
                 {loading && <span className="text-xs text-gray-400">Đang tải...</span>}
               </div>
               <div className="overflow-x-auto">
@@ -1014,17 +1083,32 @@ export default function ManagerPage() {
                           <td className="px-4 py-3 font-medium text-brand-dark max-w-xs">{r.title}</td>
                           <td className="px-4 py-3 text-right font-semibold">{formatCurrency(r.price)}</td>
                           <td className="px-4 py-3">
-                            <input
-                              type="number"
-                              min={0}
-                              value={r.stock}
-                              onChange={(e) =>
-                                setRows((prev) =>
-                                  prev.map((x) => (x.product_id === r.product_id ? { ...x, stock: Number(e.target.value) } : x))
-                                )
-                              }
-                              className="w-20 px-2 py-1 border border-brand-slate/25 rounded text-center font-bold"
-                            />
+                            {isAdminMode ? (
+                              <input
+                                type="number"
+                                min={0}
+                                value={r.stock}
+                                onChange={(e) =>
+                                  setRows((prev) =>
+                                    prev.map((x) => (x.product_id === r.product_id ? { ...x, stock: Number(e.target.value) } : x))
+                                  )
+                                }
+                                className="w-20 px-2 py-1 border border-brand-slate/25 rounded text-center font-bold"
+                              />
+                            ) : (
+                              <span
+                                className={`inline-flex items-center justify-center min-w-12 px-2.5 py-1 rounded-lg border font-bold ${
+                                  r.stock <= 0
+                                    ? 'bg-rose-50 border-rose-200 text-rose-700'
+                                    : r.stock <= 3
+                                    ? 'bg-amber-50 border-amber-200 text-amber-800'
+                                    : 'bg-brand-light border-brand-slate/20 text-brand-dark'
+                                }`}
+                                title="Tồn kho cơ sở chỉ tăng khi Admin duyệt Phiếu yêu cầu nhập hàng từ Kho Tổng"
+                              >
+                                {r.stock}
+                              </span>
+                            )}
                           </td>
                           <td className="px-4 py-3">
                             <select
@@ -1210,7 +1294,31 @@ export default function ManagerPage() {
             </div>
           </div>
         )}
+
+        {/* TAB 5: BRANCH REVIEWS & Q&A */}
+        {activeTab === 'reviews' && (
+          <ReviewManagementPanel
+            token={token}
+            mode="manager"
+            storeId={effectiveStoreId}
+            storeLabel={storeMeta.name ? `${storeMeta.name} (${storeMeta.code})` : undefined}
+            onCountsChange={setReviewCounts}
+          />
+        )}
       </div>
+
+      <AvatarUploadModal
+        isOpen={showAvatarModal}
+        onClose={() => setShowAvatarModal(false)}
+        currentAvatarUrl={authUser?.avatar_url}
+        fullName={authUser?.full_name}
+        role={authUser?.role}
+        token={token}
+        onUpdated={(nextUrl) => {
+          setAuthUser((prev: any) => (prev ? { ...prev, avatar_url: nextUrl } : prev));
+          notify(nextUrl ? 'Đã cập nhật ảnh đại diện thành công!' : 'Đã gỡ ảnh đại diện.');
+        }}
+      />
 
       {/* Cancel Order Modal (with stock restore notice) */}
       {cancelOrderTarget && (

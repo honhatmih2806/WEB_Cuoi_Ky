@@ -4,6 +4,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, BackgroundTasks
 from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy import func, or_
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 from core.database import get_db
 from core.envelope import ApiResponse
@@ -60,6 +61,13 @@ class AdminCreateUserInput(BaseModel):
     role: str = Field(default="MANAGER", pattern="^(USER|MANAGER|ADMIN)$")
     store_id: Optional[str] = None
 
+    @field_validator("phone")
+    @classmethod
+    def check_optional_user_phone(cls, v: Optional[str]) -> Optional[str]:
+        if v is None or not v.strip():
+            return None
+        return validate_vietnamese_phone(v)
+
 
 class AdminUpdateUserRoleInput(BaseModel):
     role: Optional[str] = Field(default=None, pattern="^(USER|MANAGER|ADMIN)$")
@@ -104,6 +112,7 @@ def _serialize_user(u: User) -> dict:
         "email": u.email,
         "full_name": u.full_name,
         "phone": u.phone,
+        "avatar_url": u.avatar_url,
         "role": u.role,
         "store_id": u.store_id,
         "store_code": u.store.code if u.store else None,
@@ -174,7 +183,19 @@ def create_user(
 ):
     email = payload.email.strip().lower()
     if db.query(User).filter(func.lower(User.email) == email).first():
-        raise AppException(code="ERR_AUTH_004", message="Email này đã tồn tại trong hệ thống", status_code=409)
+        raise AppException(
+            code="ERR_AUTH_004",
+            message="Email này đã tồn tại trong hệ thống. Mỗi email chỉ được tạo 1 tài khoản.",
+            status_code=409,
+        )
+
+    clean_phone = payload.phone.strip() if payload.phone else None
+    if clean_phone and db.query(User).filter(User.phone == clean_phone).first():
+        raise AppException(
+            code="ERR_AUTH_PHONE_EXISTS",
+            message="Số điện thoại này đã được đăng ký cho một tài khoản khác. Mỗi số điện thoại chỉ được tạo 1 tài khoản.",
+            status_code=409,
+        )
 
     base_username = email.split("@")[0]
     username = base_username
@@ -187,20 +208,36 @@ def create_user(
         username=username,
         hashed_password=get_password_hash(payload.password),
         full_name=payload.full_name.strip(),
-        phone=payload.phone.strip() if payload.phone else None,
+        phone=clean_phone,
         role=target_role,
         store_id=None,
         is_verified=True,
         is_active=True,
     )
     db.add(user)
-    db.flush()
+    try:
+        db.flush()
+    except IntegrityError:
+        db.rollback()
+        raise AppException(
+            code="ERR_AUTH_DUPLICATE",
+            message="Email hoặc số điện thoại này đã tồn tại trong hệ thống.",
+            status_code=409,
+        )
 
     displaced = None
     if target_role == "MANAGER" and payload.store_id:
         displaced = _assign_manager_to_store(db, user, payload.store_id)
 
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise AppException(
+            code="ERR_AUTH_DUPLICATE",
+            message="Email hoặc số điện thoại này đã tồn tại trong hệ thống.",
+            status_code=409,
+        )
     user = db.query(User).options(joinedload(User.store)).filter(User.id == user.id).first()
     res = _serialize_user(user)
     if displaced:
