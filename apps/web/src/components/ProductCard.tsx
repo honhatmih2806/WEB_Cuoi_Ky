@@ -180,12 +180,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 <span className="text-[11px] font-semibold text-emerald-700">
                   Còn hàng ({product.stock})
                 </span>
-              ) : product.availability === 'sold_out' ? (
-                <span className="text-[11px] font-medium text-rose-600">Đã bán hết</span>
               ) : product.availability === 'preorder' ? (
                 <span className="text-[11px] font-medium text-amber-700">Hàng đặt trước</span>
               ) : (
-                <span className="text-[11px] font-medium text-brand-slate">Hết hàng tại cơ sở</span>
+                <span className="text-[11px] font-bold text-rose-600">Hết hàng</span>
               )}
             </div>
           </div>

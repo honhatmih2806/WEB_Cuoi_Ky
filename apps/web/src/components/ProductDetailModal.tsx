@@ -436,10 +436,10 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                     {product.business_status === 'DISCONTINUED'
                       ? 'Ngừng kinh doanh'
                       : product.business_status === 'PAUSED'
-                      ? 'Tạm ngưng bán tại chi nhánh'
+                      ? 'Tạm ngưng bán'
                       : product.stock > 0
                       ? `Còn hàng (${product.stock})`
-                      : 'Hết hàng tại chi nhánh'}
+                      : 'Hết hàng'}
                   </span>
                 </div>
               </div>
@@ -531,7 +531,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                     : product.business_status === 'PAUSED'
                     ? 'Tạm ngưng bán'
                     : product.stock <= 0
-                    ? 'Hết hàng tại chi nhánh'
+                    ? 'Hết hàng'
                     : `Thêm vào giỏ hàng • ${formatCurrency(product.price * quantity)}`}
                 </button>
               </div>

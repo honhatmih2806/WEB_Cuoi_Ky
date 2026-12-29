@@ -568,7 +568,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
                     <div className="space-y-1 flex-1">
                       <p className="text-xs font-bold">
-                        Không thể tiến hành thanh toán — hiện không có chi nhánh nào đủ hàng cho đơn của bạn
+                        Không thể tiến hành thanh toán — hiện không có chi nhánh nào khả dụng cho đơn của bạn
                       </p>
                       {globallyUnavailable.length > 0 ? (
                         <ul className="list-disc pl-4 space-y-1 text-[11px] text-amber-900">
