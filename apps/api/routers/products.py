@@ -1,4 +1,5 @@
 import os
+import unicodedata
 import uuid
 from typing import Optional, List, Tuple, Dict
 from fastapi import APIRouter, Depends, Query, UploadFile, File
@@ -82,6 +83,14 @@ def format_product_list_item(
         business_status=effective_status,
     )
 
+def _fold_vi(text: Optional[str]) -> str:
+    if not text:
+        return ""
+    s = text.replace("đ", "d").replace("Đ", "d").lower()
+    s = unicodedata.normalize("NFD", s)
+    return "".join(ch for ch in s if unicodedata.category(ch) != "Mn")
+
+
 @router.get("", response_model=ApiResponse[List[ProductListItemDTO]])
 def get_products(
     brand_slug: Optional[str] = Query(None, description="Filter by brand: apple, nvidia, titan-synergy"),
@@ -118,13 +127,8 @@ def get_products(
     if max_price is not None:
         q = q.filter(Product.price <= max_price)
 
-    if min_sold is not None:
+    if min_sold is not None and not query:
         q = q.filter(Product.sold_count > min_sold)
-
-    if query:
-        for word in query.strip().split():
-            search = f"%{word}%"
-            q = q.filter(or_(Product.title.ilike(search), Product.brief_desc.ilike(search)))
 
     # Sorting
     if sort_by == "price_asc":
@@ -134,7 +138,9 @@ def get_products(
     elif sort_by == "rating":
         q = q.order_by(Product.rating.desc(), Product.review_count.desc())
     elif sort_by == "bestseller":
-        q = q.filter(Product.sold_count > 10).order_by(Product.sold_count.desc(), Product.rating.desc())
+        if not query:
+            q = q.filter(Product.sold_count > 10)
+        q = q.order_by(Product.sold_count.desc(), Product.rating.desc())
     elif sort_by == "most_liked":
         wish_sub = (
             db.query(Wishlist.product_id, func.count(Wishlist.id).label("w_cnt"))
@@ -149,8 +155,23 @@ def get_products(
     else:
         q = q.order_by(Product.created_at.desc())
 
-    total = q.order_by(None).count()
-    items = q.offset((page - 1) * page_size).limit(page_size).all()
+    # Accent-insensitive & Vietnamese case-insensitive search (SQLite LIKE is case-sensitive for Unicode!)
+    if query and query.strip():
+        tokens = [_fold_vi(w) for w in query.strip().split() if w.strip()]
+        all_candidates = q.all()
+        matched = []
+        for p in all_candidates:
+            haystack = _fold_vi(
+                f"{p.title or ''} {p.sku or ''} {p.brief_desc or ''} "
+                f"{p.brand.name if p.brand else ''} {p.category.name if p.category else ''}"
+            )
+            if all(tok in haystack for tok in tokens):
+                matched.append(p)
+        total = len(matched)
+        items = matched[(page - 1) * page_size : page * page_size]
+    else:
+        total = q.order_by(None).count()
+        items = q.offset((page - 1) * page_size).limit(page_size).all()
 
     inv_map = {}
     if store_id and items:
