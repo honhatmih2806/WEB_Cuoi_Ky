@@ -258,12 +258,12 @@ export default function StoreHomePage() {
       showToast('Vui lòng đăng nhập để thêm sản phẩm vào giỏ hàng');
       return;
     }
-    setCart((prev) => {
-      const next = mergeProductIntoCart(prev, product, quantity);
-      const updated = next.find((i) => i.product.id === product.id);
-      if (updated) upsertDbCartItem(product.id, updated.quantity);
-      return next;
-    });
+    const next = mergeProductIntoCart(cart, product, quantity);
+    const updated = next.find((i) => i.product.id === product.id);
+    setCart(next);
+    if (updated) {
+      upsertDbCartItem(product.id, updated.quantity);
+    }
     showToast(`Đã thêm "${product.title}" vào giỏ hàng`);
   };
 

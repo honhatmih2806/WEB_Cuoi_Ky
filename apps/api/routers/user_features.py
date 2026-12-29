@@ -2,6 +2,7 @@ from datetime import datetime
 from typing import List, Optional
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field, field_validator
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
 from core.database import get_db
@@ -158,9 +159,18 @@ def add_or_update_cart_item(payload: CartMutation, db: Session = Depends(get_db)
     if existing:
         existing.quantity = payload.quantity
         existing.updated_at = datetime.utcnow()
+        db.commit()
     else:
         db.add(CartItem(user_id=user.id, product_id=prod.id, quantity=payload.quantity))
-    db.commit()
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()
+            existing = db.query(CartItem).filter(CartItem.user_id == user.id, CartItem.product_id == prod.id).first()
+            if existing:
+                existing.quantity = payload.quantity
+                existing.updated_at = datetime.utcnow()
+                db.commit()
     return ApiResponse.ok(data=_serialize_cart(db, user.id))
 
 
@@ -175,9 +185,18 @@ def sync_cart(payload: CartSyncInput, db: Session = Depends(get_db), user: User 
         if existing:
             existing.quantity = max(existing.quantity, item.quantity)
             existing.updated_at = datetime.utcnow()
+            db.commit()
         else:
             db.add(CartItem(user_id=user.id, product_id=prod.id, quantity=item.quantity))
-    db.commit()
+            try:
+                db.commit()
+            except IntegrityError:
+                db.rollback()
+                existing = db.query(CartItem).filter(CartItem.user_id == user.id, CartItem.product_id == prod.id).first()
+                if existing:
+                    existing.quantity = max(existing.quantity, item.quantity)
+                    existing.updated_at = datetime.utcnow()
+                    db.commit()
     return ApiResponse.ok(data=_serialize_cart(db, user.id))
 
 
@@ -219,10 +238,14 @@ def toggle_wishlist(product_id: str, db: Session = Depends(get_db), user: User =
     if existing:
         db.delete(existing)
         liked = False
+        db.commit()
     else:
         db.add(Wishlist(user_id=user.id, product_id=product_id))
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()
         liked = True
-    db.commit()
     return ApiResponse.ok(data={"product_id": product_id, "liked": liked})
 
 
@@ -249,7 +272,15 @@ def record_recently_viewed(product_id: str, db: Session = Depends(get_db), user:
     existing = db.query(RecentlyViewed).filter(RecentlyViewed.user_id == user.id, RecentlyViewed.product_id == product_id).first()
     if existing:
         existing.viewed_at = datetime.utcnow()
+        db.commit()
     else:
         db.add(RecentlyViewed(user_id=user.id, product_id=product_id, viewed_at=datetime.utcnow()))
-    db.commit()
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()
+            existing = db.query(RecentlyViewed).filter(RecentlyViewed.user_id == user.id, RecentlyViewed.product_id == product_id).first()
+            if existing:
+                existing.viewed_at = datetime.utcnow()
+                db.commit()
     return ApiResponse.ok(data={"product_id": product_id, "recorded": True})
