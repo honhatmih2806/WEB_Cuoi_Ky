@@ -3,7 +3,7 @@ import json
 import uuid
 import re
 from datetime import datetime
-from typing import Optional
+from typing import List, Optional
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -12,11 +12,17 @@ from core.database import get_db
 from core.envelope import ApiResponse
 from core.exceptions import AppException
 from core.security import require_admin
-from models.entities import Product, Brand, Category, Order, OrderItem, StoreInventory, User
-from sqlalchemy import or_
+from models.entities import Product, Brand, Category, Order, OrderItem, Store, StoreInventory, User
+from sqlalchemy import func, or_
 from sqlalchemy.orm import joinedload
 
 router = APIRouter(prefix="/admin", tags=["Admin & Warehouse"])
+
+
+class ProductInitialStoreAllocation(BaseModel):
+    store_id: str
+    stock: int = Field(default=5, ge=0)
+    business_status: str = Field(default="ACTIVE", pattern="^(ACTIVE|PAUSED|DISCONTINUED)$")
 
 
 class ProductCreateInput(BaseModel):
@@ -31,6 +37,7 @@ class ProductCreateInput(BaseModel):
     brief_desc: Optional[str] = ""
     full_desc: Optional[str] = ""
     badge: Optional[str] = "MỚI VỀ"
+    store_allocations: Optional[List[ProductInitialStoreAllocation]] = None
 
 
 class ProductStockPriceUpdate(BaseModel):
@@ -114,6 +121,16 @@ def get_warehouse_inventory(
     }
     total = products.order_by(None).count()
     products = products.order_by(ordering.get(sort_by, Product.price.desc())).offset((page - 1) * page_size).limit(page_size).all()
+    pids = [p.id for p in products]
+    store_counts = {}
+    if pids:
+        rows_cnt = (
+            db.query(StoreInventory.product_id, func.count(StoreInventory.id))
+            .filter(StoreInventory.product_id.in_(pids))
+            .group_by(StoreInventory.product_id)
+            .all()
+        )
+        store_counts = {pid: int(cnt) for pid, cnt in rows_cnt}
     items = []
     for p in products:
         items.append({
@@ -128,6 +145,7 @@ def get_warehouse_inventory(
             "inventory_value": p.stock * p.price,
             "thumbnail": p.thumbnail,
             "badge": p.badge,
+            "assigned_store_count": store_counts.get(p.id, 0),
         })
 
     return ApiResponse.ok(data=items, meta={"total": total, "page": page, "page_size": page_size})
@@ -167,9 +185,51 @@ def create_product(payload: ProductCreateInput, db: Session = Depends(get_db), _
         created_at=datetime.utcnow(),
     )
     db.add(new_p)
+    db.flush()
+
+    assigned_stores = 0
+    total_allocated = 0
+    if payload.store_allocations:
+        valid_store_ids = {s.id for s in db.query(Store.id).all()}
+        seen: set[str] = set()
+        valid_allocs = []
+        for alloc in payload.store_allocations:
+            if alloc.store_id in valid_store_ids and alloc.store_id not in seen:
+                seen.add(alloc.store_id)
+                valid_allocs.append(alloc)
+                total_allocated += alloc.stock
+        if total_allocated > new_p.stock:
+            db.rollback()
+            raise AppException(
+                code="ERR_WAREHOUSE_STOCK",
+                message=f"Tổng số lượng phân bổ cho các cơ sở ({total_allocated}) vượt quá tồn Kho Tổng nhập vào ({new_p.stock})",
+                status_code=409,
+            )
+        for alloc in valid_allocs:
+            db.add(
+                StoreInventory(
+                    store_id=alloc.store_id,
+                    product_id=new_p.id,
+                    stock=alloc.stock,
+                    business_status=alloc.business_status,
+                    updated_at=datetime.utcnow(),
+                )
+            )
+            assigned_stores += 1
+        new_p.stock -= total_allocated
+
     db.commit()
     db.refresh(new_p)
-    return ApiResponse.ok(data={"id": new_p.id, "sku": new_p.sku, "title": new_p.title, "stock": new_p.stock, "price": new_p.price})
+    return ApiResponse.ok(
+        data={
+            "id": new_p.id,
+            "sku": new_p.sku,
+            "title": new_p.title,
+            "stock": new_p.stock,
+            "price": new_p.price,
+            "assigned_store_count": assigned_stores,
+        }
+    )
 
 
 @router.patch("/products/{product_id}/stock")

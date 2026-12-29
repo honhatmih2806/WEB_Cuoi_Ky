@@ -35,17 +35,161 @@ export function calculateVoucherDiscount(
   };
 }
 
-function getAuthHeader(): Record<string, string> {
-  if (typeof window === 'undefined') return {};
+export function isJwtExpired(token?: string | null): boolean {
+  if (!token || typeof token !== 'string') return true;
   try {
-    const raw = localStorage.getItem('utetech_auth');
-    if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    if (parsed?.access_token) {
-      return { Authorization: `Bearer ${parsed.access_token}` };
-    }
+    const parts = token.split('.');
+    if (parts.length !== 3) return true;
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+    const payload = JSON.parse(atob(padded));
+    if (typeof payload?.exp !== 'number') return true;
+    // Treat token as expired 10s before exact boundary to avoid edge races
+    return Date.now() >= (payload.exp - 10) * 1000;
+  } catch {
+    return true;
+  }
+}
+
+export function clearStoredAuth(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem('utetech_auth');
+    window.localStorage.removeItem('utetech_admin_token');
   } catch {}
+}
+
+export function getStoredAuth(): AuthUser | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    window.localStorage.removeItem('utetech_admin_token');
+    const raw = window.localStorage.getItem('utetech_auth');
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as AuthUser;
+    if (!parsed?.access_token || isJwtExpired(parsed.access_token)) {
+      window.localStorage.removeItem('utetech_auth');
+      return null;
+    }
+    return parsed;
+  } catch {
+    clearStoredAuth();
+    return null;
+  }
+}
+
+export async function verifyStoredAuth(): Promise<AuthUser | null> {
+  const stored = getStoredAuth();
+  if (!stored) return null;
+  try {
+    const res = await fetch(`${API_BASE_URL}/auth/me`, {
+      headers: { Authorization: `Bearer ${stored.access_token}` },
+      cache: 'no-store',
+    });
+    if (res.status === 401 || res.status === 403) {
+      clearStoredAuth();
+      return null;
+    }
+    if (!res.ok) return stored;
+    const json = await res.json();
+    if (!json?.success || !json?.data) {
+      clearStoredAuth();
+      return null;
+    }
+    const synced: AuthUser = {
+      ...stored,
+      user_id: json.data.id || stored.user_id,
+      email: json.data.email || stored.email,
+      full_name: json.data.full_name || stored.full_name,
+      role: json.data.role || stored.role,
+      store_id: json.data.store_id ?? null,
+    };
+    try {
+      window.localStorage.setItem('utetech_auth', JSON.stringify(synced));
+    } catch {}
+    return synced;
+  } catch {
+    return stored;
+  }
+}
+
+function getAuthHeader(): Record<string, string> {
+  const auth = getStoredAuth();
+  if (auth?.access_token) {
+    return { Authorization: `Bearer ${auth.access_token}` };
+  }
   return {};
+}
+
+export interface StoreShortageItem {
+  product_id: string;
+  product_title: string;
+  required_qty: number;
+  available_stock: number;
+  business_status: string;
+  reason: string;
+}
+
+export interface StoreAvailabilityItem {
+  id: string;
+  code: string;
+  name: string;
+  address: string;
+  phone?: string;
+  can_fulfill: boolean;
+  status_label: string;
+  shortages: StoreShortageItem[];
+}
+
+export interface GloballyUnavailableProduct {
+  product_id: string;
+  product_title: string;
+  required_qty: number;
+  max_available_stock: number;
+  reason: string;
+}
+
+export interface StoreAvailabilityResponse {
+  any_store_available: boolean;
+  globally_unavailable_products: GloballyUnavailableProduct[];
+  stores: StoreAvailabilityItem[];
+}
+
+export interface LocationOption {
+  code: number;
+  name: string;
+}
+
+export async function fetchProvinces(): Promise<LocationOption[]> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/locations/provinces`, { cache: 'force-cache' });
+    if (!res.ok) return [];
+    const json = await res.json();
+    return json.data || [];
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchDistricts(provinceCode: number): Promise<LocationOption[]> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/locations/provinces/${provinceCode}/districts`, { cache: 'force-cache' });
+    if (!res.ok) return [];
+    const json = await res.json();
+    return json.data || [];
+  } catch {
+    return [];
+  }
+}
+
+export async function fetchWards(districtCode: number): Promise<LocationOption[]> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/locations/districts/${districtCode}/wards`, { cache: 'force-cache' });
+    if (!res.ok) return [];
+    const json = await res.json();
+    return json.data || [];
+  } catch {
+    return [];
+  }
 }
 
 export async function fetchStores(): Promise<StoreInfo[]> {
@@ -56,6 +200,24 @@ export async function fetchStores(): Promise<StoreInfo[]> {
     return json.data || [];
   } catch {
     return [];
+  }
+}
+
+export async function checkStoreAvailability(
+  items: { product_id: string; quantity: number }[]
+): Promise<StoreAvailabilityResponse | null> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/stores/availability`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ items }),
+      cache: 'no-store',
+    });
+    if (!res.ok) return null;
+    const json = await res.json();
+    return json.success ? json.data : null;
+  } catch {
+    return null;
   }
 }
 
@@ -547,6 +709,7 @@ export async function createAdminProduct(token: string, payload: {
   thumbnail?: string;
   brief_desc?: string;
   badge?: string;
+  store_allocations?: { store_id: string; stock: number; business_status?: string }[];
 }) {
   const res = await fetch(`${API_BASE_URL}/admin/products`, {
     method: 'POST',

@@ -9,7 +9,7 @@ from core.config import settings
 from core.database import Base, engine
 from core.envelope import ApiResponse
 from core.exceptions import AppException
-from routers import products, categories, bundles, orders, advisor, admin, auth, manager, chain_admin, stores
+from routers import products, categories, bundles, orders, advisor, admin, auth, manager, chain_admin, stores, locations
 
 # Create Database tables automatically on startup
 Base.metadata.create_all(bind=engine)
@@ -85,16 +85,84 @@ async def app_exception_handler(request: Request, exc: AppException):
         ).model_dump()
     )
 
+FIELD_LABELS_VI = {
+    "customer_name": "Họ và tên",
+    "full_name": "Họ và tên",
+    "customer_email": "Email",
+    "email": "Email",
+    "customer_phone": "Số điện thoại",
+    "phone": "Số điện thoại",
+    "shipping_address": "Địa chỉ giao hàng",
+    "password": "Mật khẩu",
+    "current_password": "Mật khẩu hiện tại",
+    "new_password": "Mật khẩu mới",
+    "otp_code": "Mã OTP",
+    "identifier": "Tên đăng nhập / Email",
+    "title": "Tên sản phẩm",
+    "sku": "Mã SKU",
+    "price": "Giá bán",
+    "stock": "Tồn kho",
+    "quantity": "Số lượng",
+    "requested_qty": "Số lượng yêu cầu",
+    "items": "Danh sách sản phẩm",
+    "order_status": "Trạng thái đơn hàng",
+    "shipping_priority": "Mức độ ưu tiên giao hàng",
+    "code": "Mã chi nhánh",
+    "name": "Tên chi nhánh",
+}
+
+
+def _translate_pydantic_error(err: dict) -> str:
+    err_type = str(err.get("type", ""))
+    raw_msg = str(err.get("msg", "")).replace("Value error, ", "").strip()
+    loc = err.get("loc") or ()
+    field_key = str(loc[-1]) if loc else ""
+    field_vi = FIELD_LABELS_VI.get(field_key, field_key or "Trường dữ liệu")
+    ctx = err.get("ctx") or {}
+
+    # Preserve our custom Vietnamese ValueError messages directly
+    if err_type == "value_error" and any(ord(ch) > 127 for ch in raw_msg):
+        return raw_msg
+    if "email" in raw_msg.lower() or (field_key in {"email", "customer_email"} and err_type == "value_error"):
+        return f"{field_vi} không đúng định dạng hợp lệ (VD: ten@gmail.com)"
+    if err_type == "missing":
+        return f"Vui lòng nhập {field_vi}"
+    if err_type == "string_too_short":
+        min_len = ctx.get("min_length", "")
+        return f"{field_vi} phải có ít nhất {min_len} ký tự"
+    if err_type == "string_too_long":
+        max_len = ctx.get("max_length", "")
+        return f"{field_vi} không được vượt quá {max_len} ký tự"
+    if err_type == "too_short":
+        min_len = ctx.get("min_length", "")
+        return f"{field_vi} phải có ít nhất {min_len} mục"
+    if err_type == "string_pattern_mismatch":
+        return f"{field_vi} không đúng định dạng cho phép"
+    if err_type in {"int_parsing", "float_parsing", "int_type"}:
+        return f"{field_vi} phải là một số hợp lệ"
+    if err_type == "greater_than":
+        return f"{field_vi} phải lớn hơn {ctx.get('gt', 0)}"
+    if err_type == "greater_than_equal":
+        return f"{field_vi} phải lớn hơn hoặc bằng {ctx.get('ge', 0)}"
+    return raw_msg or "Dữ liệu gửi lên không đúng định dạng"
+
+
 # Validation Error Handler
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
     errors = exc.errors()
-    details = [{"field": ".".join(str(loc) for loc in err["loc"]), "msg": err["msg"]} for err in errors]
+    details = []
+    first_msg = "Dữ liệu gửi lên không đúng định dạng"
+    for idx, err in enumerate(errors):
+        vi_msg = _translate_pydantic_error(err)
+        details.append({"field": ".".join(str(loc) for loc in err["loc"]), "msg": vi_msg})
+        if idx == 0 and vi_msg:
+            first_msg = vi_msg
     return JSONResponse(
         status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
         content=ApiResponse.fail(
             code="ERR_VAL_001",
-            message="Dữ liệu gửi lên không đúng định dạng",
+            message=first_msg,
             details=details
         ).model_dump()
     )
@@ -122,6 +190,7 @@ app.include_router(auth.router, prefix=settings.API_V1_STR)
 app.include_router(manager.router, prefix=settings.API_V1_STR)
 app.include_router(chain_admin.router, prefix=settings.API_V1_STR)
 app.include_router(stores.router, prefix=settings.API_V1_STR)
+app.include_router(locations.router, prefix=settings.API_V1_STR)
 
 @app.get("/health", tags=["System"])
 def health_check():

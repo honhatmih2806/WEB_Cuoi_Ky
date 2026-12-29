@@ -10,6 +10,8 @@ import {
   fetchAdminOrders,
   updateAdminOrderStatus,
   fetchAdminCrawlStatus,
+  getStoredAuth,
+  verifyStoredAuth,
 } from '../../services/api';
 import { formatCurrency } from '../../components/ProductCard';
 import { ForgotPasswordModal } from '../../components/ForgotPasswordModal';
@@ -38,6 +40,22 @@ interface WarehouseItem {
   inventory_value: number;
   thumbnail: string;
   badge: string | null;
+  assigned_store_count?: number;
+}
+
+interface ProductStoreAllocationRow {
+  store_id: string;
+  store_code: string;
+  store_name: string;
+  address: string;
+  is_active: boolean;
+  manager_name: string | null;
+  manager_email: string | null;
+  assigned: boolean;
+  stock: number;
+  business_status: 'ACTIVE' | 'PAUSED' | 'DISCONTINUED';
+  initial_stock?: number;
+  initial_assigned?: boolean;
 }
 
 interface AdminOrderItem {
@@ -130,6 +148,26 @@ export default function AdminWarehousePage() {
     brief_desc: '',
     badge: 'MỚI VỀ',
   });
+  const [newProdStoreAllocs, setNewProdStoreAllocs] = useState<Record<string, { assigned: boolean; stock: number }>>({});
+
+  // Product -> Branch Allocation Modal (per product)
+  const [allocProduct, setAllocProduct] = useState<{
+    id: string;
+    sku: string;
+    title: string;
+    price: number;
+    central_stock: number;
+  } | null>(null);
+  const [allocRows, setAllocRows] = useState<ProductStoreAllocationRow[]>([]);
+  const [allocLoading, setAllocLoading] = useState<boolean>(false);
+  const [allocSaving, setAllocSaving] = useState<boolean>(false);
+
+  // Bulk Product Assignment (Warehouse multi-select)
+  const [selectedProdIds, setSelectedProdIds] = useState<string[]>([]);
+  const [bulkStoreId, setBulkStoreId] = useState<string>('');
+  const [bulkStock, setBulkStock] = useState<number>(5);
+  const [bulkMode, setBulkMode] = useState<'set' | 'add'>('set');
+  const [bulkBusy, setBulkBusy] = useState<boolean>(false);
 
   const notify = (msg: string) => {
     setToast(msg);
@@ -137,24 +175,22 @@ export default function AdminWarehousePage() {
   };
 
   useEffect(() => {
-    localStorage.removeItem('utetech_admin_token');
-    const unified = localStorage.getItem('utetech_auth');
-    if (unified) {
-      try {
-        const parsed = JSON.parse(unified);
-        if (parsed?.access_token) {
-          if (parsed.role === 'ADMIN' || parsed.role === 'SUPERADMIN') {
-            setToken(parsed.access_token);
-            setCurrentAdminId(parsed.user_id || '');
-            setForbiddenRole('');
-          } else {
-            setForbiddenRole(parsed.role || 'USER');
-          }
-        }
-      } catch {
-        localStorage.removeItem('utetech_auth');
+    let active = true;
+    const stored = getStoredAuth();
+    if (!stored) return;
+    verifyStoredAuth().then((verified) => {
+      if (!active || !verified) return;
+      if (verified.role === 'ADMIN' || verified.role === 'SUPERADMIN') {
+        setToken(verified.access_token);
+        setCurrentAdminId(verified.user_id || '');
+        setForbiddenRole('');
+      } else {
+        setForbiddenRole(verified.role || 'USER');
       }
-    }
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const loadAll = async (authToken: string, q = searchQuery, s = sortBy, page = whPage) => {
@@ -473,13 +509,175 @@ export default function AdminWarehousePage() {
   const handleCreateProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await createAdminProduct(token, newProd);
+      const store_allocations = Object.entries(newProdStoreAllocs)
+        .filter(([, cfg]) => cfg.assigned)
+        .map(([store_id, cfg]) => ({
+          store_id,
+          stock: Math.max(0, Number(cfg.stock) || 0),
+          business_status: 'ACTIVE',
+        }));
+      await createAdminProduct(token, {
+        ...newProd,
+        store_allocations: store_allocations.length > 0 ? store_allocations : undefined,
+      });
       setShowAddModal(false);
       setNewProd({ ...newProd, title: '', sku: '', brief_desc: '' });
-      notify('Đã nhập sản phẩm mới vào kho!');
+      setNewProdStoreAllocs({});
+      notify(
+        store_allocations.length > 0
+          ? `Đã nhập sản phẩm mới và gán cho ${store_allocations.length} cơ sở!`
+          : 'Đã nhập sản phẩm mới vào kho!'
+      );
       loadAll(token, searchQuery, sortBy);
     } catch (err: any) {
       notify(err.message);
+    }
+  };
+
+  const handleOpenAllocModal = async (item: WarehouseItem) => {
+    setAllocProduct({
+      id: item.id,
+      sku: item.sku,
+      title: item.title,
+      price: item.price,
+      central_stock: item.stock,
+    });
+    setAllocRows([]);
+    setAllocLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/admin/products/${item.id}/stores`, {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: 'no-store',
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json?.error?.message || 'Không thể tải danh sách cơ sở');
+      }
+      setAllocProduct(json.data.product);
+      setAllocRows(
+        (json.data.stores || []).map((r: ProductStoreAllocationRow) => ({
+          ...r,
+          initial_stock: r.stock,
+          initial_assigned: r.assigned,
+        }))
+      );
+    } catch (err: any) {
+      notify(err.message || 'Lỗi tải phân bổ cơ sở');
+      setAllocProduct(null);
+    } finally {
+      setAllocLoading(false);
+    }
+  };
+
+  const handleSaveAllocations = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!allocProduct) return;
+    setAllocSaving(true);
+    try {
+      const res = await fetch(`${API_BASE}/admin/products/${allocProduct.id}/stores`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          deduct_from_central: true,
+          allocations: allocRows.map((r) => ({
+            store_id: r.store_id,
+            assigned: r.assigned,
+            stock: Math.max(0, Number(r.stock) || 0),
+            business_status: r.business_status,
+          })),
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json?.error?.message || 'Không thể lưu phân bổ cho cơ sở');
+      }
+      notify(
+        `Đã lưu phân bổ ${allocProduct.sku} cho ${json.data.assigned_store_count}/${allocRows.length} cơ sở (Kho Tổng còn ${json.data.central_stock} máy)!`
+      );
+      setAllocProduct(null);
+      loadAll(token, searchQuery, sortBy, whPage);
+    } catch (err: any) {
+      notify(err.message || 'Lỗi lưu phân bổ');
+    } finally {
+      setAllocSaving(false);
+    }
+  };
+
+  const handleBulkAssignProducts = async () => {
+    if (selectedProdIds.length === 0) return;
+    const targetStoreId = bulkStoreId || stores[0]?.id;
+    if (!targetStoreId) {
+      notify('Vui lòng chọn cơ sở Manager cần gán sản phẩm');
+      return;
+    }
+    setBulkBusy(true);
+    try {
+      const res = await fetch(`${API_BASE}/admin/stores/${targetStoreId}/assign-products`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          product_ids: selectedProdIds,
+          stock: Math.max(0, Number(bulkStock) || 0),
+          business_status: 'ACTIVE',
+          mode: bulkMode,
+          deduct_from_central: true,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json?.error?.message || 'Không thể gán sản phẩm hàng loạt');
+      }
+      notify(
+        `Đã gán ${json.data.total_processed} sản phẩm vào ${json.data.store_name} (${json.data.store_code}) — mới: ${json.data.created_count}, cập nhật: ${json.data.updated_count}`
+      );
+      setSelectedProdIds([]);
+      loadAll(token, searchQuery, sortBy, whPage);
+    } catch (err: any) {
+      notify(err.message || 'Lỗi gán hàng loạt');
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const handleBulkUnassignProducts = async (allStores: boolean) => {
+    if (selectedProdIds.length === 0) return;
+    const targetStoreId = allStores ? null : (bulkStoreId || stores[0]?.id || null);
+    const targetStoreObj = targetStoreId ? stores.find((s) => s.id === targetStoreId) : null;
+    const scopeLabel = allStores
+      ? 'TOÀN BỘ CÁC CƠ SỞ'
+      : targetStoreObj
+      ? `${targetStoreObj.name} (${targetStoreObj.code})`
+      : 'cơ sở đang chọn';
+    if (
+      !confirm(
+        `Bạn chắc chắn muốn bỏ gán ${selectedProdIds.length} sản phẩm khỏi ${scopeLabel}?\nToàn bộ tồn kho tại cơ sở sẽ được tự động hoàn trả về Kho Tổng.`
+      )
+    ) {
+      return;
+    }
+    setBulkBusy(true);
+    try {
+      const res = await fetch(`${API_BASE}/admin/stores/unassign-products`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          product_ids: selectedProdIds,
+          store_id: targetStoreId,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json?.error?.message || 'Không thể bỏ gán sản phẩm');
+      }
+      notify(
+        `Đã bỏ gán ${json.data.affected_products} sản phẩm khỏi ${json.data.scope} và hoàn +${json.data.refunded_units} máy về Kho Tổng!`
+      );
+      setSelectedProdIds([]);
+      loadAll(token, searchQuery, sortBy, whPage);
+    } catch (err: any) {
+      notify(err.message || 'Lỗi bỏ gán hàng loạt');
+    } finally {
+      setBulkBusy(false);
     }
   };
 
@@ -828,16 +1026,108 @@ export default function AdminWarehousePage() {
               </div>
             </div>
 
+            {/* Bulk Assign Products to Store Bar */}
+            {selectedProdIds.length > 0 && stores.length > 0 && (
+              <div className="bg-gray-950 text-white rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div className="flex items-center gap-2">
+                  <span className="px-2 py-0.5 rounded bg-white text-gray-950 font-extrabold">
+                    {selectedProdIds.length}
+                  </span>
+                  <span className="font-semibold">sản phẩm đã chọn để gán hàng loạt cho cơ sở Manager:</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    value={bulkStoreId || stores[0]?.id || ''}
+                    onChange={(e) => setBulkStoreId(e.target.value)}
+                    className="px-2.5 py-1.5 rounded-lg bg-white text-gray-950 font-semibold text-xs"
+                  >
+                    {stores.map((st) => (
+                      <option key={st.id} value={st.id}>
+                        {st.name} ({st.code}) {st.manager_name ? `· Manager: ${st.manager_name}` : '· chưa gán Manager'}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={bulkMode}
+                    onChange={(e) => setBulkMode(e.target.value as 'set' | 'add')}
+                    className="px-2.5 py-1.5 rounded-lg bg-white text-gray-950 text-xs"
+                  >
+                    <option value="set">Đặt tồn cơ sở =</option>
+                    <option value="add">Cộng thêm vào tồn +</option>
+                  </select>
+                  <input
+                    type="number"
+                    min={0}
+                    value={bulkStock}
+                    onChange={(e) => setBulkStock(Number(e.target.value))}
+                    className="w-16 px-2 py-1.5 rounded-lg bg-white text-gray-950 text-center font-bold text-xs"
+                    title="Số lượng tồn gán cho cơ sở"
+                  />
+                  <span className="px-2 py-1 rounded bg-gray-800 text-emerald-300 text-[11px] font-medium">
+                    Tự động trừ/hoàn Kho Tổng
+                  </span>
+                  <button
+                    type="button"
+                    disabled={bulkBusy}
+                    onClick={handleBulkAssignProducts}
+                    className="px-3.5 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-lg transition disabled:opacity-50"
+                  >
+                    {bulkBusy ? 'Đang xử lý...' : 'Gán Vào Cơ Sở'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={bulkBusy}
+                    onClick={() => handleBulkUnassignProducts(false)}
+                    className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-lg transition disabled:opacity-50"
+                    title="Gỡ các sản phẩm đang chọn khỏi cơ sở đang chọn trong ô danh sách và hoàn tồn về Kho Tổng"
+                  >
+                    Gỡ Khỏi Cơ Sở Này
+                  </button>
+                  <button
+                    type="button"
+                    disabled={bulkBusy}
+                    onClick={() => handleBulkUnassignProducts(true)}
+                    className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white font-semibold rounded-lg transition disabled:opacity-50"
+                    title="Bỏ gán các sản phẩm đang chọn khỏi toàn bộ các cơ sở và hoàn tồn về Kho Tổng"
+                  >
+                    Bỏ Gán Toàn Cơ Sở
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedProdIds([])}
+                    className="px-2.5 py-1.5 border border-gray-600 hover:bg-gray-800 text-gray-200 rounded-lg"
+                  >
+                    Bỏ chọn
+                  </button>
+                </div>
+              </div>
+            )}
+
             <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-gray-50 border-b border-gray-200 text-gray-500 uppercase text-[10px]">
                     <tr>
+                      <th className="px-3 py-3 w-9 text-center">
+                        <input
+                          type="checkbox"
+                          aria-label="Chọn tất cả sản phẩm trang này"
+                          checked={warehouse.length > 0 && warehouse.every((w) => selectedProdIds.includes(w.id))}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setSelectedProdIds((prev) => Array.from(new Set([...prev, ...warehouse.map((w) => w.id)])));
+                            } else {
+                              const pageIds = new Set(warehouse.map((w) => w.id));
+                              setSelectedProdIds((prev) => prev.filter((id) => !pageIds.has(id)));
+                            }
+                          }}
+                        />
+                      </th>
                       <th className="px-4 py-3">SKU</th>
                       <th className="px-4 py-3">Sản phẩm</th>
                       <th className="px-4 py-3">Hãng / Danh mục</th>
                       <th className="px-4 py-3">Giá bán (VNĐ)</th>
-                      <th className="px-4 py-3">Tồn kho</th>
+                      <th className="px-4 py-3">Tồn kho tổng</th>
                       <th className="px-4 py-3 text-right">Giá trị kho</th>
                       <th className="px-4 py-3 text-right">Thao tác</th>
                     </tr>
@@ -845,8 +1135,24 @@ export default function AdminWarehousePage() {
                   <tbody className="divide-y divide-gray-100">
                     {warehouse.map((item) => {
                       const edit = editMap[item.id] || { stock: item.stock, price: item.price };
+                      const isChecked = selectedProdIds.includes(item.id);
+                      const assignedCnt = item.assigned_store_count ?? 0;
                       return (
-                        <tr key={item.id} className="hover:bg-gray-50">
+                        <tr key={item.id} className={`hover:bg-gray-50 ${isChecked ? 'bg-gray-50/80' : ''}`}>
+                          <td className="px-3 py-3 text-center">
+                            <input
+                              type="checkbox"
+                              aria-label={`Chọn ${item.sku}`}
+                              checked={isChecked}
+                              onChange={(e) => {
+                                if (e.target.checked) {
+                                  setSelectedProdIds((prev) => [...prev, item.id]);
+                                } else {
+                                  setSelectedProdIds((prev) => prev.filter((id) => id !== item.id));
+                                }
+                              }}
+                            />
+                          </td>
                           <td className="px-4 py-3 font-mono font-semibold text-gray-700">{item.sku}</td>
                           <td className="px-4 py-3 font-medium text-gray-950 max-w-xs">{item.title}</td>
                           <td className="px-4 py-3 text-gray-500">
@@ -883,7 +1189,15 @@ export default function AdminWarehousePage() {
                           <td className="px-4 py-3 text-right font-semibold">
                             {formatCurrency(item.inventory_value)}
                           </td>
-                          <td className="px-4 py-3 text-right whitespace-nowrap space-x-2">
+                          <td className="px-4 py-3 text-right whitespace-nowrap space-x-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenAllocModal(item)}
+                              className="px-2.5 py-1 border border-gray-900 text-gray-950 bg-white hover:bg-gray-100 rounded text-[11px] font-semibold"
+                              title="Gán sản phẩm và tồn kho cho từng cơ sở Manager"
+                            >
+                              Gán Cơ Sở ({assignedCnt}/{stores.length || '?'})
+                            </button>
                             <button
                               onClick={() => handleSaveStockPrice(item)}
                               className="px-2.5 py-1 bg-gray-950 text-white rounded text-[11px] font-semibold hover:bg-black"
@@ -1920,6 +2234,55 @@ export default function AdminWarehousePage() {
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg"
                 />
               </div>
+              {stores.length > 0 && (
+                <div className="border-t border-gray-100 pt-3 space-y-2">
+                  <label className="block font-semibold text-gray-900">
+                    Gán ngay cho các cơ sở Manager (tùy chọn)
+                  </label>
+                  <div className="max-h-36 overflow-y-auto space-y-1.5 pr-1">
+                    {stores.map((st) => {
+                      const cfg = newProdStoreAllocs[st.id] || { assigned: false, stock: 5 };
+                      return (
+                        <div
+                          key={st.id}
+                          className="flex items-center justify-between gap-2 p-2 rounded-lg border border-gray-200 bg-gray-50/70"
+                        >
+                          <label className="flex items-center gap-2 cursor-pointer min-w-0">
+                            <input
+                              type="checkbox"
+                              checked={cfg.assigned}
+                              onChange={(e) =>
+                                setNewProdStoreAllocs((prev) => ({
+                                  ...prev,
+                                  [st.id]: { assigned: e.target.checked, stock: cfg.stock || 5 },
+                                }))
+                              }
+                            />
+                            <span className="truncate font-medium text-gray-900">
+                              {st.name} ({st.code})
+                              {st.manager_name ? ` · ${st.manager_name}` : ''}
+                            </span>
+                          </label>
+                          <input
+                            type="number"
+                            min={0}
+                            disabled={!cfg.assigned}
+                            value={cfg.stock}
+                            onChange={(e) =>
+                              setNewProdStoreAllocs((prev) => ({
+                                ...prev,
+                                [st.id]: { ...cfg, stock: Number(e.target.value) },
+                              }))
+                            }
+                            className="w-16 px-2 py-1 border border-gray-300 rounded text-center font-bold bg-white disabled:opacity-40"
+                            title="Số lượng tồn ban đầu tại cơ sở"
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
@@ -1933,6 +2296,227 @@ export default function AdminWarehousePage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* PRODUCT -> BRANCH ALLOCATION MODAL */}
+      {allocProduct && (
+        <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl border border-gray-200 w-full max-w-3xl p-6 space-y-4 my-auto max-h-[90vh] flex flex-col">
+            <div className="flex items-start justify-between gap-4 border-b border-gray-100 pb-3">
+              <div className="min-w-0">
+                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 bg-gray-100 text-gray-700 rounded">
+                  PHÂN BỔ SẢN PHẨM CHO CƠ SỞ MANAGER
+                </span>
+                <h3 className="text-sm font-bold text-gray-950 mt-1.5 leading-snug">{allocProduct.title}</h3>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  SKU: <span className="font-mono font-semibold text-gray-800">{allocProduct.sku}</span> · Giá:{' '}
+                  <strong>{formatCurrency(allocProduct.price)}</strong> · Tồn Kho Tổng:{' '}
+                  <strong className="text-gray-950">{allocProduct.central_stock} máy</strong>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAllocProduct(null)}
+                className="text-xs text-gray-500 hover:text-black shrink-0"
+              >
+                Đóng
+              </button>
+            </div>
+
+            {allocLoading ? (
+              <div className="py-10 text-center text-xs text-gray-500">Đang tải danh sách cơ sở...</div>
+            ) : (
+              <form onSubmit={handleSaveAllocations} className="space-y-4 overflow-y-auto flex-1">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="text-gray-600">
+                    Đang gán cho <strong>{allocRows.filter((r) => r.assigned).length}/{allocRows.length}</strong> cơ sở
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setAllocRows((prev) =>
+                          prev.map((r) => ({
+                            ...r,
+                            assigned: true,
+                            stock: r.assigned ? r.stock : 5,
+                            business_status: r.assigned ? r.business_status : 'ACTIVE',
+                          }))
+                        )
+                      }
+                      className="px-2.5 py-1 border border-gray-300 rounded-lg hover:bg-gray-50 font-semibold text-[11px]"
+                    >
+                      ✓ Gán tất cả cơ sở (mặc định 5)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAllocRows((prev) => prev.map((r) => ({ ...r, assigned: false })))}
+                      className="px-2.5 py-1 border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-600 text-[11px]"
+                    >
+                      Bỏ chọn tất cả
+                    </button>
+                  </div>
+                </div>
+
+                <div className="border border-gray-200 rounded-xl overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead className="bg-gray-50 border-b border-gray-200 text-gray-500 uppercase text-[10px]">
+                        <tr>
+                          <th className="px-3 py-2.5 text-center">Gán</th>
+                          <th className="px-3 py-2.5">Cơ sở / Chi nhánh</th>
+                          <th className="px-3 py-2.5">Manager phụ trách</th>
+                          <th className="px-3 py-2.5 text-center">Tồn cơ sở</th>
+                          <th className="px-3 py-2.5">Trạng thái bán</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-100">
+                        {allocRows.map((row) => (
+                          <tr
+                            key={row.store_id}
+                            className={row.assigned ? 'bg-white' : 'bg-gray-50/70 text-gray-400'}
+                          >
+                            <td className="px-3 py-2.5 text-center">
+                              <input
+                                type="checkbox"
+                                checked={row.assigned}
+                                onChange={(e) =>
+                                  setAllocRows((prev) =>
+                                    prev.map((r) =>
+                                      r.store_id === row.store_id
+                                        ? {
+                                            ...r,
+                                            assigned: e.target.checked,
+                                            stock: e.target.checked && r.stock === 0 ? 5 : r.stock,
+                                          }
+                                        : r
+                                    )
+                                  )
+                                }
+                              />
+                            </td>
+                            <td className="px-3 py-2.5">
+                              <div className="font-bold text-gray-950">
+                                {row.store_name}{' '}
+                                <span className="font-mono font-normal text-[11px] text-gray-500">({row.store_code})</span>
+                              </div>
+                              <div className="text-[11px] text-gray-500">{row.address}</div>
+                            </td>
+                            <td className="px-3 py-2.5">
+                              {row.manager_name ? (
+                                <div>
+                                  <div className="font-semibold text-gray-900">{row.manager_name}</div>
+                                  <div className="text-[11px] text-gray-500">{row.manager_email}</div>
+                                </div>
+                              ) : (
+                                <span className="text-[11px] italic text-amber-700">Chưa gán Manager</span>
+                              )}
+                            </td>
+                            <td className="px-3 py-2.5 text-center">
+                              <input
+                                type="number"
+                                min={0}
+                                disabled={!row.assigned}
+                                value={row.stock}
+                                onChange={(e) =>
+                                  setAllocRows((prev) =>
+                                    prev.map((r) =>
+                                      r.store_id === row.store_id ? { ...r, stock: Number(e.target.value) } : r
+                                    )
+                                  )
+                                }
+                                className="w-20 px-2 py-1 border border-gray-300 rounded text-center font-bold text-gray-950 bg-white disabled:opacity-40"
+                              />
+                            </td>
+                            <td className="px-3 py-2.5">
+                              <select
+                                disabled={!row.assigned}
+                                value={row.business_status}
+                                onChange={(e) =>
+                                  setAllocRows((prev) =>
+                                    prev.map((r) =>
+                                      r.store_id === row.store_id
+                                        ? {
+                                            ...r,
+                                            business_status: e.target.value as ProductStoreAllocationRow['business_status'],
+                                          }
+                                        : r
+                                    )
+                                  )
+                                }
+                                className="px-2 py-1 border border-gray-300 rounded text-xs bg-white text-gray-900 font-semibold disabled:opacity-40"
+                              >
+                                <option value="ACTIVE">ACTIVE (Đang bán)</option>
+                                <option value="PAUSED">PAUSED (Tạm ngưng)</option>
+                                <option value="DISCONTINUED">DISCONTINUED (Dừng bán)</option>
+                              </select>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                {/* Always-on 2-tier central warehouse transfer summary */}
+                {(() => {
+                  const delta = allocRows.reduce((sum, r) => {
+                    const prev = r.initial_assigned ? (r.initial_stock || 0) : 0;
+                    const next = r.assigned ? (Number(r.stock) || 0) : 0;
+                    return sum + (next - prev);
+                  }, 0);
+                  const remaining = allocProduct.central_stock - delta;
+                  const exceedsCentral = remaining < 0;
+                  return (
+                    <>
+                      <div
+                        className={`p-3 rounded-xl border flex flex-wrap items-center justify-between gap-2 text-xs ${
+                          exceedsCentral
+                            ? 'bg-rose-50 border-rose-300 text-rose-900'
+                            : 'bg-gray-50 border-gray-200 text-gray-800'
+                        }`}
+                      >
+                        <span className="font-medium">
+                          Đồng bộ Kho Tổng tự động (hiện còn <strong>{allocProduct.central_stock}</strong> máy)
+                        </span>
+                        <span className={`font-bold ${exceedsCentral ? 'text-rose-700' : 'text-emerald-700'}`}>
+                          {exceedsCentral
+                            ? `Vượt Kho Tổng! Cần trích thêm ${delta} nhưng chỉ còn ${allocProduct.central_stock} máy`
+                            : delta > 0
+                            ? `Xuất từ Kho Tổng: -${delta} (còn ${remaining} máy)`
+                            : delta < 0
+                            ? `Hoàn về Kho Tổng: +${Math.abs(delta)} (còn ${remaining} máy)`
+                            : 'Không đổi Kho Tổng'}
+                        </span>
+                      </div>
+
+                      <div className="flex justify-end gap-2 pt-2 border-t border-gray-100">
+                        <button
+                          type="button"
+                          onClick={() => setAllocProduct(null)}
+                          className="px-4 py-2 border border-gray-300 rounded-lg text-xs font-semibold hover:bg-gray-50"
+                        >
+                          Hủy
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={allocSaving || exceedsCentral}
+                          className="px-5 py-2 bg-gray-950 hover:bg-black text-white rounded-lg text-xs font-bold disabled:opacity-45 disabled:cursor-not-allowed"
+                        >
+                          {allocSaving
+                            ? 'Đang lưu phân bổ...'
+                            : exceedsCentral
+                            ? 'Kho Tổng Không Đủ Hàng'
+                            : 'Lưu Phân Bổ Cho Cơ Sở'}
+                        </button>
+                      </div>
+                    </>
+                  );
+                })()}
+              </form>
+            )}
           </div>
         </div>
       )}
