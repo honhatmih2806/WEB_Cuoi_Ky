@@ -9,7 +9,6 @@ import {
   deleteAdminProduct,
   fetchAdminOrders,
   updateAdminOrderStatus,
-  fetchAdminCrawlStatus,
   fetchProvinces,
   fetchDistricts,
   fetchWards,
@@ -103,9 +102,8 @@ export default function AdminWarehousePage() {
   const [loginSuccess, setLoginSuccess] = useState<string>('');
   const [showForgotModal, setShowForgotModal] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<
-    'overview' | 'warehouse' | 'orders' | 'crawler' | 'stores' | 'imports' | 'restocks' | 'users'
+    'overview' | 'warehouse' | 'orders' | 'stores' | 'imports' | 'restocks' | 'users'
   >('overview');
-  const [crawlStatus, setCrawlStatus] = useState<any>(null);
   const [stores, setStores] = useState<any[]>([]);
   const [showCreateStoreModal, setShowCreateStoreModal] = useState<boolean>(false);
   const [newStore, setNewStore] = useState({
@@ -277,16 +275,6 @@ export default function AdminWarehousePage() {
   useEffect(() => {
     if (token) loadAll(token, searchQuery, sortBy, whPage);
   }, [token, sortBy, whPage]);
-
-  useEffect(() => {
-    if (!token || activeTab !== 'crawler') return;
-    const poll = () => {
-      fetchAdminCrawlStatus(token).then(setCrawlStatus).catch(() => {});
-    };
-    poll();
-    const id = setInterval(poll, 2000);
-    return () => clearInterval(id);
-  }, [token, activeTab]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -960,6 +948,12 @@ export default function AdminWarehousePage() {
 
           <div className="flex items-center gap-2">
             <a
+              href="/analytics"
+              className="px-3 py-1.5 text-xs font-bold bg-brand-accent text-brand-dark rounded-lg hover:bg-brand-accentHover transition"
+            >
+              Biểu Đồ Doanh Thu
+            </a>
+            <a
               href="/"
               className="px-3 py-1.5 text-xs font-medium border border-brand-slate/50 text-brand-light rounded-lg hover:bg-brand-navy transition"
             >
@@ -981,11 +975,10 @@ export default function AdminWarehousePage() {
               { id: 'overview', label: '01. Tổng Quan & Cảnh Báo Kho' },
               { id: 'warehouse', label: `02. Kho Hàng & Nguồn Hàng (${whTotal || warehouse.length})` },
               { id: 'orders', label: `03. Đơn Hàng Khách Đặt (${orders.length})` },
-              { id: 'crawler', label: '04. Tiến Độ Cào Dữ Liệu (Live)' },
-              { id: 'stores', label: `05. Chuỗi Cửa Hàng (${stores.length})` },
-              { id: 'imports', label: `06. Lịch Sử Nhập Kho (${imports.length})` },
-              { id: 'restocks', label: `07. Duyệt Nhập Hàng (${restocks.filter((r) => r.status === 'PENDING').length})` },
-              { id: 'users', label: `08. Quản Lý User & Manager (${users.length})` },
+              { id: 'stores', label: `04. Chuỗi Cửa Hàng (${stores.length})` },
+              { id: 'imports', label: `05. Lịch Sử Nhập Kho (${imports.length})` },
+              { id: 'restocks', label: `06. Duyệt Nhập Hàng (${restocks.filter((r) => r.status === 'PENDING').length})` },
+              { id: 'users', label: `07. Quản Lý User & Manager (${users.length})` },
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -1434,107 +1427,7 @@ export default function AdminWarehousePage() {
             </div>
           </div>
         )}
-        {/* TAB 4: LIVE CRAWL PROGRESS */}
-        {activeTab === 'crawler' && (
-          <div className="space-y-6">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="bg-white border border-gray-200 rounded-xl p-5">
-                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">TRẠNG THÁI TIẾN TRÌNH</span>
-                <p className="text-xl font-extrabold text-gray-950 mt-2">
-                  {crawlStatus?.status || 'IDLE'}
-                </p>
-                <p className="text-[11px] text-gray-500 mt-1">
-                  Đang quét: {crawlStatus?.current_site || 'Chờ lệnh crawl_once.bat'}
-                </p>
-                {crawlStatus?.session_id && (
-                  <p className="mt-2 break-all text-[10px] font-mono text-gray-400">
-                    {crawlStatus.session_id}
-                  </p>
-                )}
-              </div>
-              <div className="bg-white border border-gray-200 rounded-xl p-5">
-                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">ĐÃ CÀO TRONG PHIÊN</span>
-                <p className="text-2xl font-extrabold text-gray-950 mt-2">
-                  {crawlStatus?.total_crawled_session ?? 0} <span className="text-xs font-normal text-gray-500">sản phẩm</span>
-                </p>
-                <p className="text-[11px] text-gray-500 mt-1">Tự động làm mới mỗi 2 giây</p>
-              </div>
-              <div className="bg-white border border-gray-200 rounded-xl p-5">
-                <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">TỔNG DATA TRONG DATASET</span>
-                <p className="text-2xl font-extrabold text-gray-950 mt-2">
-                  {crawlStatus?.total_in_dataset ?? 0} <span className="text-xs font-normal text-gray-500">bản ghi</span>
-                </p>
-                <p className="text-[11px] text-gray-500 mt-1">Lưu tại data/products_dataset.json</p>
-              </div>
-            </div>
-
-            {crawlStatus?.last_error && (
-              <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-800">
-                <p className="font-bold">Lỗi gần nhất của crawler</p>
-                <p className="mt-1 break-words">{crawlStatus.last_error}</p>
-                <p className="mt-2 text-[11px] text-red-600">Chi tiết kỹ thuật được lưu tại data/crawl_full.log</p>
-              </div>
-            )}
-
-            <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
-              <div className="p-5 border-b border-gray-200">
-                <h2 className="text-sm font-bold text-gray-950">Tiến Độ Theo Từng Trang Web</h2>
-                <p className="text-xs text-gray-500">Theo dõi số lượng link tìm thấy, số sản phẩm đã cào và tiến độ % trực quan.</p>
-              </div>
-              <div className="p-5 space-y-4">
-                {crawlStatus?.sites && Object.keys(crawlStatus.sites).length > 0 ? (
-                  Object.entries(crawlStatus.sites).map(([siteName, info]: [string, any]) => {
-                    const pct = info.found_urls > 0 ? Math.min(100, Math.round((info.crawled / info.found_urls) * 100)) : 0;
-                    return (
-                      <div key={siteName} className="space-y-1.5">
-                        <div className="flex justify-between items-center text-xs">
-                          <span className="font-bold text-gray-900">{siteName}</span>
-                          <span className="text-gray-600">
-                            <strong>{info.crawled}</strong> / {info.found_urls} sản phẩm ({pct}%) •{' '}
-                            <span className="font-semibold">{info.status}</span>
-                          </span>
-                        </div>
-                        <div className="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden">
-                          <div
-                            className="h-full bg-gray-950 transition-all duration-300"
-                            style={{ width: `${pct}%` }}
-                          />
-                        </div>
-                      </div>
-                    );
-                  })
-                ) : (
-                  <p className="text-xs text-gray-500 text-center py-6">
-                    Chưa có dữ liệu tiến trình. Hãy chạy crawl_once.bat hoặc crawl_24h.bat để xem tiến độ trực tiếp!
-                  </p>
-                )}
-              </div>
-            </div>
-
-            {crawlStatus?.recent_items && crawlStatus.recent_items.length > 0 && (
-              <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
-                <div className="p-4 border-b border-gray-200 text-xs font-bold text-gray-950">
-                  Sản Phẩm Vừa Cào Mới Nhất
-                </div>
-                <div className="divide-y divide-gray-100 text-xs">
-                  {crawlStatus.recent_items.map((it: any, idx: number) => (
-                    <div key={idx} className="px-4 py-2.5 flex justify-between items-center gap-4">
-                      <div>
-                        <span className="font-mono text-[10px] px-1.5 py-0.5 bg-gray-100 rounded mr-2">{it.site}</span>
-                        <span className="font-medium text-gray-900">{it.title}</span>
-                      </div>
-                      <div className="whitespace-nowrap font-bold text-gray-950">
-                        {formatCurrency(it.price)} <span className="text-[10px] font-normal text-gray-400 ml-1">{it.time}</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* TAB 5: STORES CHAIN */}
+        {/* TAB 4: STORES CHAIN */}
         {activeTab === 'stores' && (
           <div className="space-y-6">
             <div className="bg-white border border-brand-slate/15 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">

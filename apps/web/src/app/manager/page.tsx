@@ -556,6 +556,7 @@ export default function ManagerPage() {
                 ← Về Quản Trị Chuỗi
               </a>
             )}
+            <a href="/analytics" className="px-3 py-1.5 text-xs font-bold bg-brand-accent text-brand-dark rounded-lg hover:bg-brand-accentHover transition">Biểu Đồ Doanh Thu</a>
             <a href="/" className="px-3 py-1.5 text-xs font-medium border border-brand-slate/25 rounded-lg hover:bg-brand-light">Xem Cửa Hàng</a>
             <button
               onClick={() => {

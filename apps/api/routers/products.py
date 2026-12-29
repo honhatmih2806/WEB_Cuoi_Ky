@@ -210,3 +210,67 @@ def get_product_by_slug(
         business_status=effective_status,
     )
     return ApiResponse.ok(data=detail)
+
+
+from pydantic import BaseModel, Field
+from core.security import current_user as get_current_user
+from models.entities import Order, OrderItem, Review, User
+
+
+class ProductReviewInput(BaseModel):
+    rating: int = Field(..., ge=1, le=5)
+    comment: str = Field(..., min_length=3, max_length=1000)
+
+
+@router.post("/{product_id}/reviews", status_code=201)
+def create_product_review(
+    product_id: str,
+    payload: ProductReviewInput,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    product = db.query(Product).filter(Product.id == product_id).first()
+    if not product:
+        raise AppException(code="ERR_NOT_FOUND", message="Không tìm thấy sản phẩm để đánh giá", status_code=404)
+
+    has_purchased = (
+        db.query(OrderItem)
+        .join(Order, Order.id == OrderItem.order_id)
+        .filter(
+            OrderItem.product_id == product_id,
+            Order.order_status != "CANCELLED",
+            or_(Order.user_id == user.id, Order.customer_email == user.email),
+        )
+        .first()
+        is not None
+    )
+
+    review = Review(
+        product_id=product.id,
+        author_name=user.full_name or user.email,
+        rating=int(payload.rating),
+        comment=payload.comment.strip(),
+        verified_purchase=has_purchased,
+    )
+    db.add(review)
+    db.flush()
+
+    all_ratings = [r.rating for r in db.query(Review).filter(Review.product_id == product.id).all()]
+    product.review_count = len(all_ratings)
+    product.rating = round(sum(all_ratings) / len(all_ratings), 1) if all_ratings else 5.0
+    db.commit()
+    db.refresh(review)
+
+    return ApiResponse.ok(
+        data={
+            "id": review.id,
+            "product_id": product.id,
+            "author_name": review.author_name,
+            "rating": review.rating,
+            "comment": review.comment,
+            "verified_purchase": review.verified_purchase,
+            "created_at": review.created_at.isoformat() if review.created_at else None,
+            "product_rating": product.rating,
+            "product_review_count": product.review_count,
+        }
+    )

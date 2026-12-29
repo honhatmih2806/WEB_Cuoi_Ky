@@ -96,6 +96,50 @@ CATEGORY_TITLE_FILTERS = {
 }
 
 
+def _query_candidates(
+    db: Session,
+    category_slug: Optional[str],
+    rules: Optional[dict],
+    exclude_id: Optional[str] = None,
+):
+    q = (
+        db.query(Product)
+        .options(joinedload(Product.brand), joinedload(Product.category), joinedload(Product.specifications))
+        .filter(
+            Product.stock > 0,
+            Product.business_status == "ACTIVE",
+        )
+    )
+    if category_slug:
+        q = q.join(Product.category).filter(Category.slug == category_slug)
+    if exclude_id:
+        q = q.filter(Product.id != exclude_id)
+    if rules:
+        if rules.get("include"):
+            q = q.filter(or_(*(Product.title.ilike(f"%{kw}%") for kw in rules["include"])))
+        if rules.get("exclude"):
+            q = q.filter(and_(*(not_(Product.title.ilike(f"%{kw}%")) for kw in rules["exclude"])))
+    return q
+
+
+def _select_best_price(q, min_price: int, max_price: int) -> Optional[Product]:
+    exact = (
+        q.filter(Product.price >= min_price, Product.price <= max_price)
+        .order_by(Product.price.desc(), Product.rating.desc())
+        .first()
+    )
+    if exact:
+        return exact
+    under = (
+        q.filter(Product.price <= max_price, Product.price >= 500_000)
+        .order_by(Product.price.desc(), Product.rating.desc())
+        .first()
+    )
+    if under:
+        return under
+    return q.filter(Product.price >= 500_000).order_by(Product.price.asc()).first()
+
+
 def _pick_product_in_budget(
     db: Session,
     category_slug: str,
@@ -103,50 +147,21 @@ def _pick_product_in_budget(
     max_price: int,
     exclude_id: Optional[str] = None,
 ) -> Optional[Product]:
-    base_q = (
-        db.query(Product)
-        .options(joinedload(Product.brand), joinedload(Product.category), joinedload(Product.specifications))
-        .join(Product.category)
-        .filter(
-            Category.slug == category_slug,
-            Product.stock > 0,
-            Product.business_status == "ACTIVE",
-        )
-    )
-    if exclude_id:
-        base_q = base_q.filter(Product.id != exclude_id)
-
     rules = CATEGORY_TITLE_FILTERS.get(category_slug)
+
+    # 1) Strict category slug + title filter
+    picked = _select_best_price(_query_candidates(db, category_slug, rules, exclude_id), min_price, max_price)
+    if picked:
+        return picked
+
+    # 2) Fallback: search by title keywords across all active categories (e.g. RAM/Monitors stored under pc-components)
     if rules:
-        if rules.get("include"):
-            base_q = base_q.filter(or_(*(Product.title.ilike(f"%{kw}%") for kw in rules["include"])))
-        if rules.get("exclude"):
-            base_q = base_q.filter(and_(*(not_(Product.title.ilike(f"%{kw}%")) for kw in rules["exclude"])))
+        picked = _select_best_price(_query_candidates(db, None, rules, exclude_id), min_price, max_price)
+        if picked:
+            return picked
 
-    # 1) Best match strictly within [min_price, max_price] closest to upper end of budget
-    exact = (
-        base_q.filter(Product.price >= min_price, Product.price <= max_price)
-        .order_by(Product.price.desc(), Product.rating.desc())
-        .first()
-    )
-    if exact:
-        return exact
-
-    # 2) Fallback: highest-priced product <= max_price (never wildly over budget)
-    under = (
-        base_q.filter(Product.price <= max_price, Product.price >= 500_000)
-        .order_by(Product.price.desc(), Product.rating.desc())
-        .first()
-    )
-    if under:
-        return under
-
-    # 3) Final fallback: closest product above min_price
-    return (
-        base_q.filter(Product.price >= 500_000)
-        .order_by(Product.price.asc())
-        .first()
-    )
+    # 3) Final fallback: any other active product in budget so combos always have a companion device
+    return _select_best_price(_query_candidates(db, None, None, exclude_id), min_price, max_price)
 
 
 @router.post("/recommend", response_model=ApiResponse[AdvisorRecommendationDTO])
