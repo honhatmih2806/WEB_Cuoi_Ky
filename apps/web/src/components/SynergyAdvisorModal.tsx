@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { X, Table2, ChevronDown, ChevronUp, ShoppingCart } from 'lucide-react';
 import { AdvisorRecommendation, Product } from '../types';
 import { formatCurrency } from './ProductCard';
@@ -32,6 +32,7 @@ export const SynergyAdvisorModal: React.FC<SynergyAdvisorModalProps> = ({
   const [showBreakdown, setShowBreakdown] = useState<boolean>(false);
   const [loadingSpecs, setLoadingSpecs] = useState<boolean>(false);
   const [detailedMap, setDetailedMap] = useState<Record<string, Product>>({});
+  const resultRef = useRef<HTMLDivElement | null>(null);
 
   if (!isOpen) return null;
 
@@ -47,6 +48,9 @@ export const SynergyAdvisorModal: React.FC<SynergyAdvisorModalProps> = ({
     setLoading(false);
     if (res) {
       setRecommendation(res);
+      setTimeout(() => {
+        resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 60);
     }
   };
 
@@ -152,7 +156,7 @@ export const SynergyAdvisorModal: React.FC<SynergyAdvisorModalProps> = ({
         onMouseDown={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="p-4 sm:p-5 border-b border-brand-slate/15 flex items-center justify-between bg-brand-dark text-white">
+        <div className="shrink-0 z-20 p-4 sm:p-5 border-b border-brand-slate/15 flex items-center justify-between bg-brand-dark text-white shadow-sm">
           <div>
             <h2 className="text-sm sm:text-base font-bold text-white uppercase tracking-wide">
               Hệ Thống Tư Vấn Cấu Hình Theo Kho Thực Tế
@@ -266,7 +270,7 @@ export const SynergyAdvisorModal: React.FC<SynergyAdvisorModalProps> = ({
 
           {/* Recommendation Result */}
           {recommendation && (
-            <div className="mt-4 p-5 sm:p-6 rounded-xl border border-brand-slate/15 bg-brand-light space-y-5">
+            <div ref={resultRef} className="mt-4 scroll-mt-4 p-5 sm:p-6 rounded-xl border border-brand-slate/15 bg-brand-light space-y-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-brand-accent text-brand-dark uppercase tracking-wider">
@@ -341,11 +345,12 @@ export const SynergyAdvisorModal: React.FC<SynergyAdvisorModalProps> = ({
                                 Hãng: <strong className="text-brand-navy">{row.product.brand_name || 'Chính hãng'}</strong> · Tồn kho: <strong>{row.product.stock}</strong>
                               </div>
                               {row.specs.length > 0 && (
-                                <div className="mt-1.5 flex flex-wrap gap-1">
+                                <div className="mt-1.5 flex flex-wrap gap-1.5">
                                   {row.specs.map((sp, sIdx) => (
                                     <span
                                       key={`${row.id}-sp-${sIdx}`}
-                                      className="inline-block px-1.5 py-0.5 rounded bg-brand-light border border-brand-slate/15 text-[10px] text-brand-navy"
+                                      title={`${sp.spec_key}: ${sp.spec_value}`}
+                                      className="inline-block max-w-[260px] truncate px-2 py-0.5 rounded bg-brand-light border border-brand-slate/15 text-[10px] text-brand-navy"
                                     >
                                       {sp.spec_key}: <strong>{sp.spec_value}</strong>
                                     </span>

@@ -52,7 +52,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               </span>
             )
           )}
-          {product.discount_percent > 0 && (
+          {product.discount_percent > 0 &&
+            !(product.badge && product.badge.toUpperCase().includes('GIẢM')) && (
             <span className="px-2 py-0.5 bg-brand-accent text-brand-dark text-[9px] font-bold rounded">
               -{product.discount_percent}%
             </span>
@@ -129,7 +130,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               {Object.entries(product.key_specs).slice(0, 3).map(([key, val]) => (
                 <span
                   key={key}
-                  className="px-2 py-0.5 rounded bg-brand-light text-brand-slate text-[10px] font-medium border border-brand-slate/10"
+                  title={`${key}: ${val}`}
+                  className="max-w-full truncate px-2 py-0.5 rounded bg-brand-light text-brand-slate text-[10px] font-medium border border-brand-slate/10"
                 >
                   {val}
                 </span>
