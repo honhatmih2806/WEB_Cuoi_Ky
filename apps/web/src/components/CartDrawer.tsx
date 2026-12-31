@@ -44,7 +44,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               <h2 className="text-sm font-bold text-white uppercase tracking-wide">
                 Giỏ Hàng Mua Sắm
               </h2>
-              <span className="text-[11px] bg-brand-accent text-brand-dark px-2 py-0.5 rounded-full font-bold">
+              <span className="text-xs bg-brand-accent text-brand-dark px-2 py-0.5 rounded-full font-bold">
                 {items.length} món
               </span>
             </div>
@@ -89,7 +89,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
                   {/* Info */}
                   <div className="flex-1 min-w-0 space-y-1.5">
-                    <div className="text-[10px] text-brand-slate font-semibold uppercase tracking-wider">
+                    <div className="text-xs text-brand-slate font-semibold uppercase tracking-wider">
                       {item.product.brand_name || 'CHÍNH HÃNG'}
                     </div>
                     <h4 className="text-xs font-semibold text-brand-dark line-clamp-2 leading-snug">

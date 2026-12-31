@@ -143,7 +143,7 @@ export const Footer: React.FC = () => {
       {/* Main Corporate Information & Policies */}
       <div className="bg-brand-dark text-brand-light">
         <div className="max-w-7xl mx-auto px-4 py-12 grid grid-cols-1 md:grid-cols-12 gap-8">
-          <div className="md:col-span-5 space-y-3">
+          <div className="md:col-span-7 space-y-3">
             <div className="flex items-center gap-2.5">
               <span className="w-8 h-8 rounded bg-brand-accent text-brand-dark font-black text-xs flex items-center justify-center">
                 UTE
@@ -153,40 +153,19 @@ export const Footer: React.FC = () => {
               </span>
             </div>
 
-            <p className="text-brand-light/80 leading-relaxed text-sm max-w-md">
+            <p className="text-brand-light/80 leading-relaxed text-sm max-w-lg">
               Hệ thống chuỗi bán lẻ thiết bị điện tử, laptop, màn hình và linh kiện PC với thông số minh bạch và tồn kho đồng bộ theo từng chi nhánh.
             </p>
 
-            <div className="space-y-1.5 text-xs text-brand-light/75 pt-1">
+            <div className="space-y-1.5 text-sm text-brand-light/75 pt-1">
               <p><strong className="text-white">Giấy phép kinh doanh:</strong> 0109887766 do Sở KH&amp;ĐT cấp</p>
               <p><strong className="text-white">Hotline kỹ thuật:</strong> 1800-8899 (Miễn phí 24/7)</p>
               <p><strong className="text-white">Email:</strong> support@utetechstore.com</p>
             </div>
           </div>
 
-          {/* Flagship Showrooms (Synced with real DB stores) */}
-          <div className="md:col-span-4 space-y-2.5 text-sm">
-            <h4 className="font-bold text-brand-accent uppercase tracking-wider text-xs">
-              Hệ Thống Chi Nhánh UteTechStore
-            </h4>
-            <div className="space-y-2.5 text-brand-light/80">
-              <div>
-                <strong className="text-white block">Chi nhánh Quận 1 (CN-Q1):</strong>
-                <span>TP. Hồ Chí Minh — Trung tâm trưng bày &amp; bảo hành</span>
-              </div>
-              <div>
-                <strong className="text-white block">Chi nhánh Thủ Đức (CN-THUDUC):</strong>
-                <span>TP. Thủ Đức, TP. Hồ Chí Minh — Khu vực Làng Đại học</span>
-              </div>
-              <div>
-                <strong className="text-white block">Chi nhánh Hà Nội (CN-HANOI):</strong>
-                <span>Hà Nội — Trung tâm phân phối khu vực phía Bắc</span>
-              </div>
-            </div>
-          </div>
-
           {/* Interactive Policy Links */}
-          <div className="md:col-span-3 space-y-2.5 text-sm">
+          <div className="md:col-span-5 space-y-2.5 text-sm">
             <h4 className="font-bold text-brand-accent uppercase tracking-wider text-xs">
               Chính Sách &amp; Quy Định
             </h4>
@@ -213,7 +192,7 @@ export const Footer: React.FC = () => {
         </div>
 
         {/* Bottom Bar */}
-        <div className="border-t border-brand-navy py-6 px-4 bg-brand-dark text-[11px] text-brand-light/70">
+        <div className="border-t border-brand-navy py-6 px-4 bg-brand-dark text-xs text-brand-light/70">
           <div className="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-3">
             <div>© 2026 UteTechStore • Tất cả quyền được bảo lưu.</div>
             <div className="flex items-center gap-3 text-brand-light/80 font-medium">
@@ -239,7 +218,7 @@ export const Footer: React.FC = () => {
             <div className="p-5 border-b border-brand-slate/15 bg-brand-dark text-white flex items-start justify-between gap-4">
               <div>
                 <h3 className="text-base font-bold text-white">{POLICY_DOCS[activePolicy].title}</h3>
-                <p className="text-[11px] text-brand-light/75 mt-0.5">{POLICY_DOCS[activePolicy].subtitle}</p>
+                <p className="text-xs text-brand-light/75 mt-0.5">{POLICY_DOCS[activePolicy].subtitle}</p>
               </div>
               <button
                 type="button"

@@ -379,7 +379,7 @@ export default function StoreHomePage() {
   }, [cart]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-brand-light text-brand-dark font-sans">
+    <div className="min-h-screen flex flex-col text-brand-dark font-sans">
       {/* Toast Notification */}
       {toastMessage && (
         <div className="fixed bottom-6 right-6 z-50 bg-brand-dark text-white px-4 py-3 rounded-lg shadow-xl font-medium text-xs flex items-center gap-2 border border-brand-accent">
@@ -464,7 +464,7 @@ export default function StoreHomePage() {
         {/* Store Branch Picker + Brand & Price Filter Bar */}
         <section
           id="catalog-section"
-          className="mb-6 scroll-mt-40 bg-white border border-brand-slate/15 rounded-xl px-4 py-3 shadow-sm space-y-2.5"
+          className="mb-8 scroll-mt-40 bg-white border border-brand-slate/20 border-t-4 border-t-brand-accent rounded-2xl px-5 py-4 shadow-md shadow-brand-dark/5 space-y-3"
         >
           {stores.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 pb-2.5 border-b border-brand-slate/10">
@@ -576,23 +576,24 @@ export default function StoreHomePage() {
         </section>
 
         {/* Product Catalog Controls Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-3 border-b border-brand-slate/20">
           <div className="flex items-center gap-3">
-            <h2 className="text-2xl font-bold text-brand-dark tracking-tight">
+            <span className="w-1.5 h-7 rounded-full bg-brand-accent shrink-0" />
+            <h2 className="text-2xl font-extrabold text-brand-dark tracking-tight">
               Danh Mục Sản Phẩm Điện Tử
             </h2>
-            <span className="text-sm bg-white border border-brand-slate/15 text-brand-dark px-3 py-0.5 rounded-full font-semibold">
+            <span className="text-sm bg-brand-dark text-brand-accent px-3.5 py-1 rounded-full font-bold shadow-sm">
               {totalProducts.toLocaleString('vi-VN')} sản phẩm
             </span>
           </div>
 
           {/* Sorting Dropdown */}
           <div className="flex items-center gap-2 text-sm">
-            <span className="text-brand-slate font-medium">Sắp xếp:</span>
+            <span className="text-brand-navy font-semibold">Sắp xếp:</span>
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              className="bg-white border border-brand-slate/25 text-sm font-medium text-brand-dark rounded-lg px-3.5 py-2 focus:outline-none focus:border-brand-accent cursor-pointer"
+              className="bg-white border border-brand-slate/25 text-sm font-semibold text-brand-dark rounded-xl px-3.5 py-2 shadow-sm focus:outline-none focus:border-brand-accent cursor-pointer"
             >
               <option value="bestseller">Bán chạy nhất (&gt;10 sản phẩm)</option>
               <option value="newest">Mới nhất 2026</option>

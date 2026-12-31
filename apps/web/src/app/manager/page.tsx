@@ -482,7 +482,7 @@ export default function ManagerPage() {
 
   if (forbiddenRole && !token) {
     return (
-      <main className="min-h-screen bg-[#F8F9FA] flex items-center justify-center p-4">
+      <main className="min-h-screen flex items-center justify-center p-4">
         <div className="w-full max-w-md bg-white border border-red-200 rounded-2xl p-8 shadow-sm space-y-4 text-center">
           <span className="inline-block text-xs font-bold tracking-widest uppercase px-2.5 py-1 bg-red-50 text-red-700 rounded">
             403 · KHÔNG CÓ QUYỀN TRUY CẬP
@@ -513,7 +513,7 @@ export default function ManagerPage() {
 
   if (!token) {
     return (
-      <main className="min-h-screen bg-[#F8F9FA] flex items-center justify-center p-4">
+      <main className="min-h-screen flex items-center justify-center p-4">
         <div className="w-full max-w-md bg-white border border-brand-slate/15 rounded-2xl p-8 shadow-sm space-y-5">
           <div>
             <div className="flex justify-between items-center mb-2">
@@ -566,7 +566,7 @@ export default function ManagerPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#F8F9FA] text-brand-dark">
+    <main className="min-h-screen text-brand-dark">
       <header className="bg-white border-b border-brand-slate/15 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">

@@ -331,11 +331,11 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
         {/* Header Bar (SKU hidden from customer view per TEAM_TASKS.md) */}
         <div className="p-4 sm:p-5 border-b border-brand-slate/15 flex items-center justify-between bg-brand-dark text-white">
           <div className="flex flex-wrap items-center gap-2.5">
-            <span className="px-2.5 py-0.5 rounded bg-brand-accent text-brand-dark text-[10px] font-bold uppercase tracking-wider">
+            <span className="px-2.5 py-0.5 rounded bg-brand-accent text-brand-dark text-xs font-bold uppercase tracking-wider">
               {product.brand_name || 'CHÍNH HÃNG'}
             </span>
             <span
-              className={`text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded ${
+              className={`text-xs font-semibold uppercase tracking-wide px-2 py-0.5 rounded ${
                 product.data_status === 'verified'
                   ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/30'
                   : 'bg-amber-500/20 text-amber-200 border border-amber-400/30'
@@ -344,12 +344,12 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
               {product.data_status === 'verified' ? 'Đã đối chiếu nguồn hãng' : 'Đang rà soát dữ liệu'}
             </span>
             {product.business_status === 'DISCONTINUED' && (
-              <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-rose-600 text-white">
+              <span className="text-xs font-bold uppercase px-2 py-0.5 rounded bg-rose-600 text-white">
                 Ngừng kinh doanh
               </span>
             )}
             {product.business_status === 'PAUSED' && (
-              <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-amber-500 text-white">
+              <span className="text-xs font-bold uppercase px-2 py-0.5 rounded bg-amber-500 text-white">
                 Tạm ngưng bán
               </span>
             )}
@@ -463,7 +463,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                     </span>
                   )}
                 </div>
-                <p className="text-[11px] text-brand-slate">
+                <p className="text-xs text-brand-slate">
                   Giá đã bao gồm thuế VAT và bảo hiểm vận chuyển toàn quốc.
                 </p>
               </div>
@@ -476,7 +476,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
               )}
 
               {/* Trust Badges */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-brand-slate pt-2 border-t border-brand-slate/10">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-brand-slate pt-2 border-t border-brand-slate/10">
                 <div className="p-2.5 rounded-lg border border-brand-slate/15 bg-brand-light/60">
                   <strong className="text-brand-dark">Nguồn thông số:</strong> Đối chiếu theo trang hãng hoặc nguồn phân phối được ghi rõ.
                 </div>
@@ -628,7 +628,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                       {Object.values(groupedSpecs).flat().slice(0, 6).map((s, idx) => (
                         <div key={idx} className="rounded-xl border border-brand-slate/15 bg-white p-4">
-                          <p className="text-[11px] font-medium text-brand-slate">{s.key}</p>
+                          <p className="text-xs font-medium text-brand-slate">{s.key}</p>
                           <p className="mt-1 text-sm font-semibold leading-snug text-brand-dark">{s.value}</p>
                         </div>
                       ))}
@@ -666,7 +666,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                   )}
 
                   <div className="p-4 rounded-xl bg-brand-light border border-brand-slate/15 space-y-1.5 text-xs">
-                    <h4 className="font-bold text-brand-dark uppercase tracking-wider text-[11px]">
+                    <h4 className="font-bold text-brand-dark uppercase tracking-wider text-xs">
                       Quyền lợi &amp; Bộ sản phẩm tiêu chuẩn
                     </h4>
                     <p className="text-brand-slate">
@@ -700,11 +700,11 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                     {storeRatings.length > 0 && (
                       <div className="rounded-xl border border-brand-slate/15 bg-brand-light/70 p-4 space-y-2.5">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="text-[11px] font-bold uppercase tracking-wider text-brand-dark inline-flex items-center gap-1.5">
+                          <span className="text-xs font-bold uppercase tracking-wider text-brand-dark inline-flex items-center gap-1.5">
                             <StoreIcon className="w-3.5 h-3.5 text-brand-accent" />
                             Đánh giá &amp; Hỏi đáp theo cửa hàng
                           </span>
-                          <span className="text-[11px] text-brand-slate">
+                          <span className="text-xs text-brand-slate">
                             {purchasedStoreIds.length > 0
                               ? 'Đã tự động chọn chi nhánh bạn đã mua · Có thể đổi sang chi nhánh khác'
                               : `${storeRatings.length} chi nhánh · Mỗi chi nhánh có điểm sao riêng`}
@@ -723,13 +723,13 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                                 {selectedStoreMeta ? selectedStoreMeta.store_name : 'Chọn cửa hàng'}
                               </span>
                               {selectedStoreMeta?.store_code && (
-                                <span className="font-mono text-[10px] text-brand-slate">
+                                <span className="font-mono text-xs text-brand-slate">
                                   ({selectedStoreMeta.store_code})
                                 </span>
                               )}
                               {selectedStoreMeta && (
                                 <span
-                                  className={`inline-flex items-center gap-0.5 text-[11px] font-bold px-2 py-0.5 rounded-md ${
+                                  className={`inline-flex items-center gap-0.5 text-xs font-bold px-2 py-0.5 rounded-md ${
                                     selectedStoreMeta.rating_count > 0
                                       ? 'bg-amber-50 text-amber-700 border border-amber-200'
                                       : 'bg-gray-100 text-brand-slate'
@@ -746,7 +746,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                                 </span>
                               )}
                               {selectedStoreMeta && purchasedStoreIds.includes(selectedStoreMeta.store_id) && (
-                                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                <span className="inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
                                   <ShieldCheck className="w-3 h-3" />
                                   Đã mua tại đây
                                 </span>
@@ -781,9 +781,9 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                                   >
                                     <div className="flex flex-wrap items-center gap-2 min-w-0">
                                       <span className="font-bold text-brand-dark">{st.store_name}</span>
-                                      <span className="font-mono text-[10px] text-brand-slate">({st.store_code})</span>
+                                      <span className="font-mono text-xs text-brand-slate">({st.store_code})</span>
                                       {boughtHere && (
-                                        <span className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                        <span className="inline-flex items-center gap-1 text-xs font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
                                           <ShieldCheck className="w-3 h-3" />
                                           Đã mua
                                         </span>
@@ -791,7 +791,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                                     </div>
                                     <div className="flex items-center gap-2 shrink-0">
                                       <span
-                                        className={`inline-flex items-center gap-0.5 text-[11px] font-bold px-2 py-0.5 rounded ${
+                                        className={`inline-flex items-center gap-0.5 text-xs font-bold px-2 py-0.5 rounded ${
                                           st.rating_count > 0
                                             ? 'bg-amber-50 text-amber-700 border border-amber-200'
                                             : 'bg-gray-100 text-brand-slate'
@@ -807,7 +807,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                                         )}
                                       </span>
                                       {st.qa_count > 0 && (
-                                        <span className="text-[10px] text-brand-slate">
+                                        <span className="text-xs text-brand-slate">
                                           {st.qa_count} hỏi đáp
                                         </span>
                                       )}
@@ -828,7 +828,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                       <div className="lg:col-span-5 rounded-xl border border-brand-slate/15 bg-white p-5 space-y-4">
                         <div className="flex items-center justify-between gap-3">
                           <div>
-                            <p className="text-[10px] font-bold uppercase tracking-wider text-brand-slate">
+                            <p className="text-xs font-bold uppercase tracking-wider text-brand-slate">
                               Điểm sao tại chi nhánh
                             </p>
                             <p className="text-xs font-bold text-brand-dark mt-0.5">
@@ -866,7 +866,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                                 ? Math.round((count / reviewSummary.rating_count) * 100)
                                 : 0;
                             return (
-                              <div key={starNum} className="flex items-center gap-2 text-[11px]">
+                              <div key={starNum} className="flex items-center gap-2 text-xs">
                                 <span className="w-10 font-semibold text-brand-dark inline-flex items-center gap-0.5">
                                   {starNum} <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
                                 </span>
@@ -884,7 +884,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                           })}
                         </div>
 
-                        <div className="flex items-center justify-between text-[11px] text-brand-slate pt-2 border-t border-brand-slate/10">
+                        <div className="flex items-center justify-between text-xs text-brand-slate pt-2 border-t border-brand-slate/10">
                           <span>Đánh giá sao đã mua: <strong className="text-brand-dark">{reviewSummary.rating_count}</strong></span>
                           <span>Bình luận hỏi đáp: <strong className="text-brand-dark">{reviewSummary.qa_count}</strong></span>
                         </div>
@@ -899,7 +899,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                               <p className="text-xs font-bold text-brand-dark">
                                 Đăng nhập để đánh giá sao hoặc gửi câu hỏi đáp
                               </p>
-                              <p className="text-[11px] text-brand-slate mt-1 max-w-md">
+                              <p className="text-xs text-brand-slate mt-1 max-w-md">
                                 Khách đã nhận hàng thành công tại chi nhánh được đánh giá sao vàng (1–5★) kèm bình luận. Khách chưa mua hoặc đang chờ giao hàng có thể đặt câu hỏi để Quản lý chi nhánh hoặc Admin tư vấn.
                               </p>
                             </div>
@@ -920,7 +920,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                                   : `Đặt câu hỏi tư vấn tại ${selectedStoreMeta?.store_name || 'chi nhánh'}`}
                               </span>
                               {canRateSelectedStore && (
-                                <div className="inline-flex rounded-lg border border-brand-slate/20 bg-white p-0.5 text-[11px]">
+                                <div className="inline-flex rounded-lg border border-brand-slate/20 bg-white p-0.5 text-xs">
                                   <button
                                     type="button"
                                     onClick={() => setComposerMode('REVIEW')}
@@ -950,10 +950,10 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                             {canRateSelectedStore && composerMode === 'REVIEW' ? (
                               <div className="p-3 rounded-xl bg-white border border-amber-200 space-y-1.5">
                                 <div className="flex items-center justify-between gap-2">
-                                  <span className="text-[11px] font-semibold text-brand-dark">
+                                  <span className="text-xs font-semibold text-brand-dark">
                                     Chọn mức đánh giá sao vàng (1–5 sao):
                                   </span>
-                                  <span className="text-[11px] font-bold text-amber-600">
+                                  <span className="text-xs font-bold text-amber-600">
                                     {STAR_LABELS[hoverStars || selectedStars]}
                                   </span>
                                 </div>
@@ -983,7 +983,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                                 </div>
                               </div>
                             ) : (
-                              <div className="p-3 rounded-xl bg-sky-50/80 border border-sky-200/80 text-[11px] text-sky-900 leading-relaxed">
+                              <div className="p-3 rounded-xl bg-sky-50/80 border border-sky-200/80 text-xs text-sky-900 leading-relaxed">
                                 {canRateSelectedStore ? (
                                   <span>
                                     Bạn đang gửi ở chế độ <strong>Hỏi đáp (không chấm sao)</strong>. Quản lý chi nhánh hoặc Admin sẽ trực tiếp trả lời bình luận của bạn.
@@ -1017,18 +1017,18 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                             </div>
 
                             {reviewError && (
-                              <p className="text-[11px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
+                              <p className="text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
                                 {reviewError}
                               </p>
                             )}
                             {reviewNotice && (
-                              <p className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
+                              <p className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
                                 {reviewNotice}
                               </p>
                             )}
 
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-[11px] text-brand-slate">
+                              <span className="text-xs text-brand-slate">
                                 Gửi dưới tên: <strong className="text-brand-dark">{authUser.full_name}</strong>
                               </span>
                               <button
@@ -1061,7 +1061,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                               key={f.id}
                               type="button"
                               onClick={() => setReviewFilter(f.id)}
-                              className={`px-3 py-1.5 rounded-lg border text-[11px] font-semibold transition ${
+                              className={`px-3 py-1.5 rounded-lg border text-xs font-semibold transition ${
                                 reviewFilter === f.id
                                   ? 'bg-brand-dark text-white border-brand-dark'
                                   : 'bg-white text-brand-slate border-brand-slate/20 hover:border-brand-accent hover:text-brand-dark'
@@ -1072,7 +1072,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                           ))}
                         </div>
                         {reviewsLoading && (
-                          <span className="text-[11px] text-brand-slate animate-pulse">Đang đồng bộ...</span>
+                          <span className="text-xs text-brand-slate animate-pulse">Đang đồng bộ...</span>
                         )}
                       </div>
 
@@ -1089,18 +1089,18 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                                   <div className="flex flex-wrap items-center gap-2">
                                     <span className="font-bold text-brand-dark">{rev.author_name}</span>
                                     {isStarReview ? (
-                                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                      <span className="inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
                                         <ShieldCheck className="w-3 h-3" />
                                         Đã mua tại {rev.store_name || 'chi nhánh'}
                                       </span>
                                     ) : (
-                                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200">
+                                      <span className="inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200">
                                         <MessageSquare className="w-3 h-3" />
                                         Hỏi đáp · {rev.store_name || 'Chi nhánh'}
                                       </span>
                                     )}
                                   </div>
-                                  <span className="text-[11px] text-brand-slate">{rev.created_at}</span>
+                                  <span className="text-xs text-brand-slate">{rev.created_at}</span>
                                 </div>
 
                                 {/* Gold Stars for Verified Purchase Review (ALWAYS preserved even if comment was moderated) */}
@@ -1116,7 +1116,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                                         }`}
                                       />
                                     ))}
-                                    <span className="ml-1 text-[11px] font-bold text-amber-700">
+                                    <span className="ml-1 text-xs font-bold text-amber-700">
                                       {rev.rating}/5 sao
                                     </span>
                                   </div>
@@ -1124,7 +1124,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
 
                                 {/* Comment Body or Deleted Notice */}
                                 {rev.is_comment_deleted ? (
-                                  <p className="text-[11px] italic text-brand-slate/75 bg-brand-light/70 border border-dashed border-brand-slate/25 rounded-lg px-3 py-2">
+                                  <p className="text-xs italic text-brand-slate/75 bg-brand-light/70 border border-dashed border-brand-slate/25 rounded-lg px-3 py-2">
                                     Nội dung bình luận đã được quản trị viên gỡ bỏ (số sao đánh giá của khách hàng vẫn được giữ nguyên).
                                   </p>
                                 ) : (
@@ -1164,19 +1164,19 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                                   <div className="ml-4 pl-3.5 border-l-2 border-brand-accent bg-brand-light/80 rounded-r-xl p-3 space-y-1">
                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                       <div className="flex items-center gap-1.5">
-                                        <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-brand-dark text-brand-accent">
+                                        <span className="text-xs font-bold uppercase px-2 py-0.5 rounded bg-brand-dark text-brand-accent">
                                           {rev.replied_by_role === 'ADMIN'
                                             ? 'Phản hồi từ Admin'
                                             : 'Phản hồi từ Quản lý chi nhánh'}
                                         </span>
                                         {rev.replied_by_name && (
-                                          <span className="text-[11px] font-semibold text-brand-dark">
+                                          <span className="text-xs font-semibold text-brand-dark">
                                             {rev.replied_by_name}
                                           </span>
                                         )}
                                       </div>
                                       {rev.replied_at && (
-                                        <span className="text-[10px] text-brand-slate">{rev.replied_at}</span>
+                                        <span className="text-xs text-brand-slate">{rev.replied_at}</span>
                                       )}
                                     </div>
                                     <p className="text-xs text-brand-dark leading-relaxed whitespace-pre-line">
@@ -1244,7 +1244,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
             };
 
             return (
-              <div className="min-h-full bg-[#F4F7FA]">
+              <div className="min-h-full bg-[#E6EDF5]">
                 <div className="mx-auto max-w-6xl space-y-6 px-5 py-6 sm:px-8 lg:py-8">
                   {/* Product Summary & Quick Search Header Card */}
                   <div className="rounded-2xl border border-brand-slate/15 bg-white p-5 shadow-sm sm:p-6">
@@ -1332,7 +1332,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                             >
                               <span>{groupName}</span>
                               <span
-                                className={`rounded-full px-1.5 py-0.5 text-[11px] ${
+                                className={`rounded-full px-1.5 py-0.5 text-xs ${
                                   isActive ? 'bg-brand-accent/25 text-brand-accent' : 'bg-brand-light text-brand-slate'
                                 }`}
                               >
