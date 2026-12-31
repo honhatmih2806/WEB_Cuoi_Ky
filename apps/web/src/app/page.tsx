@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
+import { ChevronDown, ChevronUp, SlidersHorizontal, X } from 'lucide-react';
 
 import { Product, Category, CartItem, Order, StoreInfo } from '../types';
 import {
@@ -90,6 +91,24 @@ export default function StoreHomePage() {
 
   // Toast notification state
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [isFilterCollapsed, setIsFilterCollapsed] = useState<boolean>(false);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem('utetech_storefront_filters_collapsed');
+      if (saved === '1') setIsFilterCollapsed(true);
+    } catch {}
+  }, []);
+
+  const toggleFilterCollapsed = () => {
+    setIsFilterCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem('utetech_storefront_filters_collapsed', next ? '1' : '0');
+      } catch {}
+      return next;
+    });
+  };
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -379,9 +398,17 @@ export default function StoreHomePage() {
     <div className="min-h-screen flex flex-col bg-brand-light text-brand-dark font-sans">
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 bg-brand-dark text-white px-4 py-3 rounded-lg shadow-xl font-medium text-xs flex items-center gap-2 border border-brand-accent">
+        <div className="fixed bottom-6 right-6 z-50 bg-brand-dark text-white px-4 py-3 rounded-lg shadow-xl font-medium text-xs flex items-center gap-2.5 border border-brand-accent max-w-md">
           <span className="w-2 h-2 rounded-full bg-brand-accent shrink-0" />
-          <span>{toastMessage}</span>
+          <span className="flex-1">{toastMessage}</span>
+          <button
+            type="button"
+            onClick={() => setToastMessage(null)}
+            aria-label="Đóng thông báo"
+            className="p-0.5 rounded hover:bg-brand-navy text-brand-light/70 hover:text-white shrink-0 transition"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
         </div>
       )}
 
@@ -448,118 +475,208 @@ export default function StoreHomePage() {
           </div>
         )}
 
-        {/* Store Branch Picker + Brand & Price Filter Bar */}
+        {/* Store Branch Picker + Brand & Price Filter Bar (Collapsible) */}
         <section
           id="catalog-section"
-          className="mb-6 scroll-mt-24 bg-white border border-brand-slate/15 rounded-xl px-4 py-3 shadow-sm space-y-2.5"
+          className="mb-6 scroll-mt-24 bg-white border border-brand-slate/15 rounded-xl px-4 py-3 shadow-sm"
         >
-          {stores.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 pb-2.5 border-b border-brand-slate/10">
-              <span className="text-[11px] font-bold text-brand-dark uppercase tracking-wider whitespace-nowrap mr-1">
-                CHI NHÁNH MUA HÀNG:
-              </span>
+          {/* Compact Collapsible Header Row */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
               <button
-                onClick={() => handleSelectStore('')}
-                className={`whitespace-nowrap px-3 py-1.5 rounded-lg text-xs transition border ${
-                  selectedStoreId === ''
-                    ? 'bg-brand-dark text-brand-accent border-brand-dark font-semibold shadow-sm'
-                    : 'bg-brand-light text-brand-slate border-brand-slate/20 hover:border-brand-accent hover:text-brand-dark'
-                }`}
-                title="Xem tất cả sản phẩm của toàn chuỗi hệ thống"
+                type="button"
+                onClick={toggleFilterCollapsed}
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-brand-dark hover:text-brand-navy transition"
+                aria-expanded={!isFilterCollapsed}
               >
-                Toàn chuỗi hệ thống
+                <SlidersHorizontal className="w-3.5 h-3.5 text-brand-accent" />
+                <span>Bộ lọc &amp; Chi nhánh</span>
               </button>
-              {stores.map((st) => {
-                const isSelected = selectedStoreId === st.id;
-                return (
+
+              {isFilterCollapsed && (
+                <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <span className="px-2 py-0.5 rounded-md bg-brand-dark text-brand-accent font-semibold">
+                    {selectedStoreId
+                      ? stores.find((s) => s.id === selectedStoreId)?.name || 'Chi nhánh đã chọn'
+                      : 'Toàn chuỗi hệ thống'}
+                  </span>
+                  {selectedBrand !== 'all' && (
+                    <span className="px-2 py-0.5 rounded-md bg-brand-light border border-brand-slate/20 text-brand-dark font-semibold">
+                      Hãng: {brandsList.find((b) => b.slug === selectedBrand)?.name || selectedBrand}
+                    </span>
+                  )}
+                  {priceRange !== 'all' && (
+                    <span className="px-2 py-0.5 rounded-md bg-teal-50 border border-teal-200 text-teal-800 font-semibold">
+                      {priceRange === 'under_20'
+                        ? 'Dưới 20 triệu'
+                        : priceRange === '20_50'
+                        ? 'Từ 20 - 50 triệu'
+                        : 'Trên 50 triệu'}
+                    </span>
+                  )}
+                  <span className="px-2 py-0.5 rounded-md bg-brand-light text-brand-slate font-medium">
+                    {sortBy === 'bestseller'
+                      ? '🔥 Bán chạy'
+                      : sortBy === 'newest'
+                      ? '✨ Mới nhất'
+                      : sortBy === 'rating'
+                      ? '⭐ Đánh giá cao'
+                      : sortBy === 'most_liked'
+                      ? '♥ Yêu thích nhất'
+                      : sortBy === 'price_asc'
+                      ? 'Giá tăng dần'
+                      : '💎 Cao cấp nhất'}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              {(selectedStoreId !== '' || selectedBrand !== 'all' || priceRange !== 'all') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleSelectStore('');
+                    setSelectedBrand('all');
+                    setPriceRange('all');
+                  }}
+                  className="px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 text-[11px] font-semibold transition"
+                >
+                  Đặt lại lọc
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={toggleFilterCollapsed}
+                aria-expanded={!isFilterCollapsed}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-brand-slate/25 bg-brand-light hover:bg-white hover:border-brand-accent text-xs font-semibold text-brand-dark transition"
+              >
+                {isFilterCollapsed ? (
+                  <>
+                    <span>Mở bộ lọc</span>
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  </>
+                ) : (
+                  <>
+                    <span>Thu gọn</span>
+                    <ChevronUp className="w-3.5 h-3.5" />
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+
+          {!isFilterCollapsed && (
+            <div className="mt-3 pt-3 border-t border-brand-slate/10 space-y-2.5">
+              {stores.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2 pb-2.5 border-b border-brand-slate/10">
+                  <span className="text-[11px] font-bold text-brand-dark uppercase tracking-wider whitespace-nowrap mr-1">
+                    CHI NHÁNH MUA HÀNG:
+                  </span>
                   <button
-                    key={st.id}
-                    onClick={() => handleSelectStore(st.id)}
+                    onClick={() => handleSelectStore('')}
                     className={`whitespace-nowrap px-3 py-1.5 rounded-lg text-xs transition border ${
-                      isSelected
+                      selectedStoreId === ''
                         ? 'bg-brand-dark text-brand-accent border-brand-dark font-semibold shadow-sm'
                         : 'bg-brand-light text-brand-slate border-brand-slate/20 hover:border-brand-accent hover:text-brand-dark'
                     }`}
-                    title={st.address}
+                    title="Xem tất cả sản phẩm của toàn chuỗi hệ thống"
                   >
-                    {st.name}
+                    Toàn chuỗi hệ thống
                   </button>
-                );
-              })}
+                  {stores.map((st) => {
+                    const isSelected = selectedStoreId === st.id;
+                    return (
+                      <button
+                        key={st.id}
+                        onClick={() => handleSelectStore(st.id)}
+                        className={`whitespace-nowrap px-3 py-1.5 rounded-lg text-xs transition border ${
+                          isSelected
+                            ? 'bg-brand-dark text-brand-accent border-brand-dark font-semibold shadow-sm'
+                            : 'bg-brand-light text-brand-slate border-brand-slate/20 hover:border-brand-accent hover:text-brand-dark'
+                        }`}
+                        title={st.address}
+                      >
+                        {st.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 border-b border-brand-slate/10">
+                <span className="text-[11px] font-bold text-brand-slate uppercase tracking-wider whitespace-nowrap mr-2">
+                  HÃNG SẢN XUẤT:
+                </span>
+                {brandsList.map((b) => {
+                  const isSelected = selectedBrand === b.slug;
+                  return (
+                    <button
+                      key={b.slug}
+                      onClick={() => setSelectedBrand(b.slug)}
+                      className={`whitespace-nowrap px-3 py-1.5 rounded-lg text-xs transition ${
+                        isSelected
+                          ? 'bg-brand-dark text-white font-semibold'
+                          : 'bg-brand-light text-brand-slate hover:text-brand-dark hover:bg-brand-slate/15'
+                      }`}
+                    >
+                      {b.name}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pt-0.5">
+                <span className="text-[11px] font-bold text-brand-slate uppercase tracking-wider whitespace-nowrap mr-2">
+                  MỨC GIÁ:
+                </span>
+                {[
+                  { id: 'all', label: 'Tất cả mức giá' },
+                  { id: 'under_20', label: 'Dưới 20 triệu' },
+                  { id: '20_50', label: 'Từ 20 - 50 triệu' },
+                  { id: 'above_50', label: 'Trên 50 triệu' },
+                ].map((pr) => (
+                  <button
+                    key={pr.id}
+                    onClick={() => setPriceRange(pr.id)}
+                    className={`whitespace-nowrap px-3 py-1.5 rounded-lg text-xs transition ${
+                      priceRange === pr.id
+                        ? 'bg-brand-accent text-brand-dark font-bold'
+                        : 'bg-brand-light text-brand-slate hover:text-brand-dark hover:bg-brand-slate/15'
+                    }`}
+                  >
+                    {pr.label}
+                  </button>
+                ))}
+              </div>
+              {/* Quick Showcase Tabs (20 sản phẩm/trang: Bán chạy >10, Mới nhất, Đánh giá cao, Yêu thích) */}
+              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-brand-slate/10">
+                <span className="text-[11px] font-bold text-brand-dark uppercase tracking-wider whitespace-nowrap mr-1">
+                  BỘ SƯU TẬP (20 SP/TRANG):
+                </span>
+                {[
+                  { id: 'bestseller', label: '🔥 Bán chạy (>10 lượt)' },
+                  { id: 'newest', label: '✨ Mới nhất' },
+                  { id: 'rating', label: '⭐ Đánh giá cao nhất' },
+                  { id: 'most_liked', label: '♥ Yêu thích nhất' },
+                  { id: 'price_desc', label: '💎 Cao cấp nhất' },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setSortBy(tab.id)}
+                    className={`whitespace-nowrap px-3 py-1.5 rounded-lg text-xs transition border ${
+                      sortBy === tab.id
+                        ? 'bg-brand-dark text-brand-accent border-brand-dark font-bold shadow-sm'
+                        : 'bg-brand-light text-brand-slate border-brand-slate/20 hover:border-brand-accent hover:text-brand-dark'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
-
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 border-b border-brand-slate/10">
-            <span className="text-[11px] font-bold text-brand-slate uppercase tracking-wider whitespace-nowrap mr-2">
-              HÃNG SẢN XUẤT:
-            </span>
-            {brandsList.map((b) => {
-              const isSelected = selectedBrand === b.slug;
-              return (
-                <button
-                  key={b.slug}
-                  onClick={() => setSelectedBrand(b.slug)}
-                  className={`whitespace-nowrap px-3 py-1.5 rounded-lg text-xs transition ${
-                    isSelected
-                      ? 'bg-brand-dark text-white font-semibold'
-                      : 'bg-brand-light text-brand-slate hover:text-brand-dark hover:bg-brand-slate/15'
-                  }`}
-                >
-                  {b.name}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pt-0.5">
-            <span className="text-[11px] font-bold text-brand-slate uppercase tracking-wider whitespace-nowrap mr-2">
-              MỨC GIÁ:
-            </span>
-            {[
-              { id: 'all', label: 'Tất cả mức giá' },
-              { id: 'under_20', label: 'Dưới 20 triệu' },
-              { id: '20_50', label: 'Từ 20 - 50 triệu' },
-              { id: 'above_50', label: 'Trên 50 triệu' },
-            ].map((pr) => (
-              <button
-                key={pr.id}
-                onClick={() => setPriceRange(pr.id)}
-                className={`whitespace-nowrap px-3 py-1.5 rounded-lg text-xs transition ${
-                  priceRange === pr.id
-                    ? 'bg-brand-accent text-brand-dark font-bold'
-                    : 'bg-brand-light text-brand-slate hover:text-brand-dark hover:bg-brand-slate/15'
-                }`}
-              >
-                {pr.label}
-              </button>
-            ))}
-          </div>
-          {/* Quick Showcase Tabs (20 sản phẩm/trang: Bán chạy >10, Mới nhất, Đánh giá cao, Yêu thích) */}
-          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-brand-slate/10">
-            <span className="text-[11px] font-bold text-brand-dark uppercase tracking-wider whitespace-nowrap mr-1">
-              BỘ SƯU TẬP (20 SP/TRANG):
-            </span>
-            {[
-              { id: 'bestseller', label: '🔥 Bán chạy (>10 lượt)' },
-              { id: 'newest', label: '✨ Mới nhất' },
-              { id: 'rating', label: '⭐ Đánh giá cao nhất' },
-              { id: 'most_liked', label: '♥ Yêu thích nhất' },
-              { id: 'price_desc', label: '💎 Cao cấp nhất' },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setSortBy(tab.id)}
-                className={`whitespace-nowrap px-3 py-1.5 rounded-lg text-xs transition border ${
-                  sortBy === tab.id
-                    ? 'bg-brand-dark text-brand-accent border-brand-dark font-bold shadow-sm'
-                    : 'bg-brand-light text-brand-slate border-brand-slate/20 hover:border-brand-accent hover:text-brand-dark'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
         </section>
 
         {/* Product Catalog Controls Header */}

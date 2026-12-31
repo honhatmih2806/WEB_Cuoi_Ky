@@ -376,3 +376,26 @@ class ShipperApplication(Base):
 
     user = relationship("User", foreign_keys=[user_id])
     store = relationship("Store", foreign_keys=[store_id])
+
+
+class InventoryLog(Base):
+    __tablename__ = "inventory_logs"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    action_type = Column(String(40), nullable=False, index=True)  # CREATE_PRODUCT, STOCK_IN, STOCK_ADJUST, RESTOCK_APPROVE, RESTOCK_REJECT, STORE_ALLOCATE, STORE_UNASSIGN, DELETE_PRODUCT, AUTO_IMPORT
+    actor_id = Column(String(36), nullable=True)
+    actor_name = Column(String(150), nullable=True)
+    actor_email = Column(String(255), nullable=True)
+    product_id = Column(String(36), ForeignKey("products.id", ondelete="SET NULL"), nullable=True, index=True)
+    product_sku = Column(String(64), nullable=True, index=True)
+    product_title = Column(String(512), nullable=True)
+    store_id = Column(String(36), ForeignKey("stores.id", ondelete="SET NULL"), nullable=True, index=True)
+    store_code = Column(String(30), nullable=True)
+    store_name = Column(String(150), nullable=True)
+    quantity_delta = Column(Integer, nullable=False, default=0)
+    prev_central_stock = Column(Integer, nullable=True)
+    new_central_stock = Column(Integer, nullable=True)
+    prev_price = Column(BigInteger, nullable=True)
+    new_price = Column(BigInteger, nullable=True)
+    note = Column(Text, nullable=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow, index=True)

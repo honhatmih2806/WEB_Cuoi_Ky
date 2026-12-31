@@ -1,5 +1,6 @@
 import os
 import json
+import math
 import uuid
 import re
 from datetime import datetime
@@ -12,7 +13,8 @@ from core.database import get_db
 from core.envelope import ApiResponse
 from core.exceptions import AppException
 from core.security import require_admin
-from models.entities import Product, Brand, Category, Order, OrderItem, Store, StoreInventory, User
+from models.entities import Product, Brand, Category, Order, OrderItem, RestockRequest, Store, StoreInventory, User
+from services.inventory_log_service import record_inventory_log
 from sqlalchemy import func, or_
 from sqlalchemy.orm import joinedload
 
@@ -95,13 +97,70 @@ def get_admin_dashboard(db: Session = Depends(get_db), _: User = Depends(require
 @router.get("/warehouse")
 def get_warehouse_inventory(
     query: Optional[str] = None,
-    sort_by: str = "price_desc",
+    sort_by: str = "stock_asc",
+    stock_filter: Optional[str] = None,
     page: int = Query(1, ge=1),
     page_size: int = Query(50, ge=1, le=200),
     db: Session = Depends(get_db),
     _: User = Depends(require_admin),
 ):
+    out_of_stock_count = db.query(func.count(Product.id)).filter(Product.stock <= 0).scalar() or 0
+    low_stock_count = (
+        db.query(func.count(Product.id))
+        .filter(Product.stock > 0, Product.stock <= 10)
+        .scalar()
+        or 0
+    )
+    alert_count = int(out_of_stock_count) + int(low_stock_count)
+
+    # Aggregate PENDING restock requests from branch Managers to detect central warehouse shortages
+    pending_rows = (
+        db.query(
+            RestockRequest.product_id,
+            RestockRequest.requested_qty,
+            Store.code,
+            Store.name,
+        )
+        .outerjoin(Store, RestockRequest.store_id == Store.id)
+        .filter(RestockRequest.status == "PENDING")
+        .all()
+    )
+    pending_qty_map: dict[str, int] = {}
+    pending_stores_map: dict[str, list[str]] = {}
+    for pid, req_qty, st_code, st_name in pending_rows:
+        if not pid:
+            continue
+        q_val = max(0, int(req_qty or 0))
+        pending_qty_map[pid] = pending_qty_map.get(pid, 0) + q_val
+        label = st_code or st_name or "Chi nhánh"
+        pending_stores_map.setdefault(pid, []).append(f"{label} ({q_val})")
+
+    shortage_product_ids: list[str] = []
+    if pending_qty_map:
+        prod_stocks = (
+            db.query(Product.id, Product.stock)
+            .filter(Product.id.in_(list(pending_qty_map.keys())))
+            .all()
+        )
+        for pid, st_val in prod_stocks:
+            if pending_qty_map.get(pid, 0) > int(st_val or 0):
+                shortage_product_ids.append(pid)
+    restock_shortage_count = len(shortage_product_ids)
+
     products = db.query(Product).options(joinedload(Product.brand), joinedload(Product.category))
+    sf = (stock_filter or "").strip().upper()
+    if sf == "OUT_OF_STOCK":
+        products = products.filter(Product.stock <= 0)
+    elif sf == "LOW_STOCK":
+        products = products.filter(Product.stock > 0, Product.stock <= 10)
+    elif sf == "ALERT":
+        products = products.filter(Product.stock <= 10)
+    elif sf == "RESTOCK_SHORTAGE":
+        if shortage_product_ids:
+            products = products.filter(Product.id.in_(shortage_product_ids))
+        else:
+            products = products.filter(Product.id == "__NO_SHORTAGE__")
+
     term = (query or "").strip()
     if term:
         exact = db.query(Product).filter(Product.sku == term.upper()).first()
@@ -114,13 +173,16 @@ def get_warehouse_inventory(
                 Product.brand.has(Brand.name.icontains(term, autoescape=True)),
             ))
     ordering = {
-        "stock_asc": Product.stock.asc(), "stock_desc": Product.stock.desc(),
-        "value_desc": (Product.stock * Product.price).desc(),
-        "price_asc": Product.price.asc(), "price_desc": Product.price.desc(),
-        "sku_asc": Product.sku.asc(),
+        "stock_asc": (Product.stock.asc(), Product.price.desc()),
+        "stock_desc": (Product.stock.desc(), Product.price.desc()),
+        "value_desc": ((Product.stock * Product.price).desc(),),
+        "price_asc": (Product.price.asc(),),
+        "price_desc": (Product.price.desc(),),
+        "sku_asc": (Product.sku.asc(),),
     }
     total = products.order_by(None).count()
-    products = products.order_by(ordering.get(sort_by, Product.price.desc())).offset((page - 1) * page_size).limit(page_size).all()
+    order_cols = ordering.get(sort_by, (Product.stock.asc(), Product.price.desc()))
+    products = products.order_by(*order_cols).offset((page - 1) * page_size).limit(page_size).all()
     pids = [p.id for p in products]
     store_counts = {}
     if pids:
@@ -133,6 +195,9 @@ def get_warehouse_inventory(
         store_counts = {pid: int(cnt) for pid, cnt in rows_cnt}
     items = []
     for p in products:
+        pend_qty = pending_qty_map.get(p.id, 0)
+        shortage_qty = max(0, pend_qty - int(p.stock or 0))
+        suggested_import_qty = int(math.ceil(pend_qty / 10.0) * 10) if shortage_qty > 0 else 0
         items.append({
             "id": p.id,
             "sku": p.sku,
@@ -146,13 +211,28 @@ def get_warehouse_inventory(
             "thumbnail": p.thumbnail,
             "badge": p.badge,
             "assigned_store_count": store_counts.get(p.id, 0),
+            "pending_restock_qty": pend_qty,
+            "shortage_qty": shortage_qty,
+            "suggested_import_qty": suggested_import_qty,
+            "pending_restock_stores": pending_stores_map.get(p.id, []),
         })
 
-    return ApiResponse.ok(data=items, meta={"total": total, "page": page, "page_size": page_size})
+    return ApiResponse.ok(
+        data=items,
+        meta={
+            "total": total,
+            "page": page,
+            "page_size": page_size,
+            "out_of_stock_count": int(out_of_stock_count),
+            "low_stock_count": int(low_stock_count),
+            "alert_count": int(alert_count),
+            "restock_shortage_count": int(restock_shortage_count),
+        },
+    )
 
 
 @router.post("/products", status_code=201)
-def create_product(payload: ProductCreateInput, db: Session = Depends(get_db), _: User = Depends(require_admin)):
+def create_product(payload: ProductCreateInput, db: Session = Depends(get_db), current_admin: User = Depends(require_admin)):
     if db.query(Product).filter(Product.sku == payload.sku.strip()).first():
         raise AppException(code="ERR_PROD_DUP", message=f"Mã SKU '{payload.sku}' đã tồn tại trong kho", status_code=400)
 
@@ -218,6 +298,23 @@ def create_product(payload: ProductCreateInput, db: Session = Depends(get_db), _
             assigned_stores += 1
         new_p.stock -= total_allocated
 
+    record_inventory_log(
+        db,
+        action_type="CREATE_PRODUCT",
+        actor=current_admin,
+        product=new_p,
+        quantity_delta=payload.stock,
+        prev_central_stock=0,
+        new_central_stock=new_p.stock,
+        prev_price=None,
+        new_price=new_p.price,
+        note=(
+            f"Nhập mới vào Kho Tổng (+{payload.stock}) và gán ngay {total_allocated} máy cho {assigned_stores} cơ sở"
+            if assigned_stores > 0
+            else f"Nhập mới sản phẩm vào Kho Tổng (+{payload.stock})"
+        ),
+    )
+
     db.commit()
     db.refresh(new_p)
     return ApiResponse.ok(
@@ -237,11 +334,14 @@ def update_product_stock_price(
     product_id: str,
     payload: ProductStockPriceUpdate,
     db: Session = Depends(get_db),
-    _: User = Depends(require_admin),
+    current_admin: User = Depends(require_admin),
 ):
     product = db.query(Product).filter(Product.id == product_id).first()
     if not product:
         raise AppException(code="ERR_PROD_001", message="Không tìm thấy sản phẩm trong kho", status_code=404)
+
+    prev_stock = int(product.stock or 0)
+    prev_price = int(product.price or 0)
 
     if payload.stock is not None:
         product.stock = payload.stock
@@ -257,15 +357,52 @@ def update_product_stock_price(
     else:
         product.discount_percent = 0
 
+    delta = int(product.stock or 0) - prev_stock
+    price_changed = int(product.price or 0) != prev_price
+    if delta != 0 or price_changed:
+        parts = []
+        if delta > 0:
+            parts.append(f"Nhập thêm +{delta} máy vào Kho Tổng ({prev_stock} → {product.stock})")
+        elif delta < 0:
+            parts.append(f"Điều chỉnh giảm {delta} máy tại Kho Tổng ({prev_stock} → {product.stock})")
+        if price_changed:
+            parts.append(f"Đổi giá bán {prev_price:,}đ → {product.price:,}đ")
+        record_inventory_log(
+            db,
+            action_type="STOCK_IN" if delta > 0 else "STOCK_ADJUST",
+            actor=current_admin,
+            product=product,
+            quantity_delta=delta,
+            prev_central_stock=prev_stock,
+            new_central_stock=product.stock,
+            prev_price=prev_price if price_changed else None,
+            new_price=product.price if price_changed else None,
+            note=" · ".join(parts),
+        )
+
     db.commit()
     return ApiResponse.ok(data={"id": product.id, "sku": product.sku, "stock": product.stock, "price": product.price})
 
 
 @router.delete("/products/{product_id}")
-def delete_product(product_id: str, db: Session = Depends(get_db), _: User = Depends(require_admin)):
+def delete_product(product_id: str, db: Session = Depends(get_db), current_admin: User = Depends(require_admin)):
     product = db.query(Product).filter(Product.id == product_id).first()
     if not product:
         raise AppException(code="ERR_PROD_001", message="Không tìm thấy sản phẩm", status_code=404)
+    prev_stock = int(product.stock or 0)
+    sku_snap, title_snap, price_snap = product.sku, product.title, product.price
+    record_inventory_log(
+        db,
+        action_type="DELETE_PRODUCT",
+        actor=current_admin,
+        product_sku=sku_snap,
+        product_title=title_snap,
+        quantity_delta=-prev_stock,
+        prev_central_stock=prev_stock,
+        new_central_stock=0,
+        prev_price=price_snap,
+        note=f"Xóa sản phẩm {sku_snap} khỏi hệ thống Kho Tổng",
+    )
     db.delete(product)
     db.commit()
     return ApiResponse.ok(data={"deleted": True, "id": product_id})

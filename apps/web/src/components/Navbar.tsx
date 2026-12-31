@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { ShoppingBag, Search } from 'lucide-react';
+import { RefreshCw, ShoppingBag, Search } from 'lucide-react';
 import { AuthUser } from '../services/api';
 import { usePortalUrls } from '../services/portalUrls';
 import { UserAvatar } from './UserAvatar';
@@ -169,6 +169,16 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Action Controls */}
         <div className="flex items-center gap-2 sm:gap-2.5">
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-brand-slate/25 px-2.5 py-2 text-xs font-medium text-brand-slate hover:border-brand-accent hover:text-brand-dark hover:bg-brand-light transition shrink-0"
+            title="Tải lại trang"
+            aria-label="Tải lại trang"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span className="hidden xl:inline">Tải lại</span>
+          </button>
           {authUser ? (
             <div className="flex items-center gap-1.5">
               <a

@@ -9,11 +9,13 @@ import {
   Lock,
   MapPin,
   Package,
+  RefreshCw,
   ShieldCheck,
   Store as StoreIcon,
   Truck,
   Upload,
   User as UserIcon,
+  X,
 } from 'lucide-react';
 import { Order, StoreInfo } from '../../types';
 import {
@@ -858,6 +860,15 @@ export default function ShipperPortalPage() {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-brand-slate/50 text-brand-light rounded-lg hover:bg-brand-navy hover:text-brand-accent transition"
+              title="Tải lại trang"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Tải lại</span>
+            </button>
             <a
               href={portalUrls.shop}
               target="_blank"
@@ -912,8 +923,32 @@ export default function ShipperPortalPage() {
       </header>
 
       <div className="max-w-6xl mx-auto px-4 py-6 space-y-6">
-        {toast && <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-semibold">{toast}</div>}
-        {errorMsg && <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700 font-semibold">{errorMsg}</div>}
+        {toast && (
+          <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-semibold flex items-center justify-between gap-3">
+            <span>{toast}</span>
+            <button
+              type="button"
+              onClick={() => setToast('')}
+              aria-label="Đóng thông báo"
+              className="p-1 rounded hover:bg-emerald-200/60 text-emerald-800 shrink-0 transition"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+        {errorMsg && (
+          <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700 font-semibold flex items-center justify-between gap-3">
+            <span>{errorMsg}</span>
+            <button
+              type="button"
+              onClick={() => setErrorMsg('')}
+              aria-label="Đóng cảnh báo"
+              className="p-1 rounded hover:bg-rose-200/60 text-rose-700 shrink-0 transition"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
 
         {activeTab === 'orders' && (
           <>

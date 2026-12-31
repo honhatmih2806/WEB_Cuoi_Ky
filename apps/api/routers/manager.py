@@ -76,7 +76,15 @@ def inventory(
         .join(Product, StoreInventory.product_id == Product.id)
         .filter(StoreInventory.store_id == target_store_id)
     )
-    if status:
+    out_of_stock_count = (
+        db.query(StoreInventory)
+        .filter(StoreInventory.store_id == target_store_id, StoreInventory.stock <= 0)
+        .count()
+    )
+
+    if status == "OUT_OF_STOCK":
+        q = q.filter(StoreInventory.stock <= 0)
+    elif status:
         q = q.filter(StoreInventory.business_status == status)
     term = (query or "").strip()
     if term:
@@ -99,6 +107,7 @@ def inventory(
         ],
         meta={
             "total": total,
+            "out_of_stock_count": out_of_stock_count,
             "page": page,
             "page_size": page_size,
             "store_id": store.id if store else target_store_id,

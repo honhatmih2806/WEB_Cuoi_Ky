@@ -81,15 +81,22 @@ const STATUS_META: Record<string, { label: string; color: string }> = {
   CANCELLED: { label: 'Đã hủy', color: 'bg-rose-500' },
 };
 
-export const AdminRevenueDashboard: React.FC<{ token: string }> = ({ token }) => {
+export const AdminRevenueDashboard: React.FC<{
+  token: string;
+  lockedStoreId?: string;
+  mode?: 'admin' | 'manager';
+}> = ({ token, lockedStoreId, mode = 'admin' }) => {
+  const isManagerMode = mode === 'manager';
   const [days, setDays] = useState<number>(0);
-  const [selectedStoreId, setSelectedStoreId] = useState<string>('');
+  const [selectedStoreId, setSelectedStoreId] = useState<string>(lockedStoreId || '');
   const [productSortMode, setProductSortMode] = useState<'units' | 'revenue'>('units');
   const [data, setData] = useState<AnalyticsPayload | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string>('');
 
-  const loadAnalytics = async (d = days, sId = selectedStoreId) => {
+  const effectiveStoreFilter = isManagerMode ? (lockedStoreId || '') : selectedStoreId;
+
+  const loadAnalytics = async (d = days, sId = effectiveStoreFilter) => {
     setLoading(true);
     setError('');
     try {
@@ -113,9 +120,9 @@ export const AdminRevenueDashboard: React.FC<{ token: string }> = ({ token }) =>
   };
 
   useEffect(() => {
-    if (token) loadAnalytics(days, selectedStoreId);
+    if (token) loadAnalytics(days, effectiveStoreFilter);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, days, selectedStoreId]);
+  }, [token, days, effectiveStoreFilter]);
 
   if (loading && !data) {
     return (
@@ -182,7 +189,7 @@ export const AdminRevenueDashboard: React.FC<{ token: string }> = ({ token }) =>
       <div className="bg-white border border-brand-slate/15 rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 shadow-sm">
         <div>
           <span className="text-[10px] font-bold uppercase tracking-widest text-brand-accent">
-            PHÂN TÍCH KINH DOANH TOÀN CHUỖI
+            {isManagerMode ? 'PHÂN TÍCH KINH DOANH CHI NHÁNH' : 'PHÂN TÍCH KINH DOANH TOÀN CHUỖI'}
           </span>
           <h2 className="text-base font-extrabold text-brand-dark mt-0.5">
             Biểu Đồ Doanh Thu, Sản Phẩm Bán Chạy &amp; Vùng Tiêu Thụ
@@ -215,23 +222,25 @@ export const AdminRevenueDashboard: React.FC<{ token: string }> = ({ token }) =>
             ))}
           </div>
 
-          <select
-            aria-label="Lọc biểu đồ theo cửa hàng"
-            value={selectedStoreId}
-            onChange={(e) => setSelectedStoreId(e.target.value)}
-            className="px-3 py-2 border border-brand-slate/25 rounded-lg bg-white text-xs font-semibold text-brand-dark focus:outline-none focus:border-brand-accent"
-          >
-            <option value="">Tất cả cửa hàng</option>
-            {data.stores.map((st) => (
-              <option key={st.id} value={st.id}>
-                {st.name} ({st.code})
-              </option>
-            ))}
-          </select>
+          {!isManagerMode && (
+            <select
+              aria-label="Lọc biểu đồ theo cửa hàng"
+              value={selectedStoreId}
+              onChange={(e) => setSelectedStoreId(e.target.value)}
+              className="px-3 py-2 border border-brand-slate/25 rounded-lg bg-white text-xs font-semibold text-brand-dark focus:outline-none focus:border-brand-accent"
+            >
+              <option value="">Tất cả cửa hàng</option>
+              {data.stores.map((st) => (
+                <option key={st.id} value={st.id}>
+                  {st.name} ({st.code})
+                </option>
+              ))}
+            </select>
+          )}
 
           <button
             type="button"
-            onClick={() => loadAnalytics(days, selectedStoreId)}
+            onClick={() => loadAnalytics(days, effectiveStoreFilter)}
             className="px-3 py-2 border border-brand-slate/25 bg-white hover:bg-brand-light rounded-lg text-xs font-semibold text-brand-dark inline-flex items-center gap-1.5"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />

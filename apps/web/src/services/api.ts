@@ -747,11 +747,22 @@ export async function fetchAdminWarehouse(
   query = '',
   sortBy = 'stock_asc',
   page = 1,
-  pageSize = 50
-): Promise<{ items: any[]; total: number; page: number; page_size: number }> {
+  pageSize = 50,
+  stockFilter = 'ALL'
+): Promise<{
+  items: any[];
+  total: number;
+  page: number;
+  page_size: number;
+  out_of_stock_count: number;
+  low_stock_count: number;
+  alert_count: number;
+  restock_shortage_count: number;
+}> {
   const url = new URL(`${API_BASE_URL}/admin/warehouse`);
   if (query.trim()) url.searchParams.set('query', query.trim());
   url.searchParams.set('sort_by', sortBy);
+  if (stockFilter && stockFilter !== 'ALL') url.searchParams.set('stock_filter', stockFilter);
   url.searchParams.set('page', String(page));
   url.searchParams.set('page_size', String(pageSize));
   const res = await fetch(url.toString(), {
@@ -766,6 +777,10 @@ export async function fetchAdminWarehouse(
     total: json.meta?.total ?? items.length,
     page: json.meta?.page ?? page,
     page_size: json.meta?.page_size ?? pageSize,
+    out_of_stock_count: json.meta?.out_of_stock_count ?? 0,
+    low_stock_count: json.meta?.low_stock_count ?? 0,
+    alert_count: json.meta?.alert_count ?? 0,
+    restock_shortage_count: json.meta?.restock_shortage_count ?? 0,
   };
 }
 

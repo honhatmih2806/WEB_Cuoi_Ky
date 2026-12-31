@@ -1,7 +1,7 @@
 import random
 from datetime import datetime
 from typing import List, Optional
-from fastapi import APIRouter, Depends, BackgroundTasks
+from fastapi import APIRouter, Depends, BackgroundTasks, Query
 from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy import func, or_
 from sqlalchemy.exc import IntegrityError
@@ -12,8 +12,9 @@ from core.exceptions import AppException
 from core.security import ADMIN_ROLES, get_password_hash, require_admin
 from core.geo import generate_unique_store_code, infer_store_coords, resolve_location_coords
 from core.validators import validate_vietnamese_address, validate_vietnamese_phone
-from models.entities import Store, Order, ImportBatch, ImportItem, RestockRequest, ShipperApplication, StoreInventory, User, Product
+from models.entities import InventoryLog, Store, Order, ImportBatch, ImportItem, RestockRequest, ShipperApplication, StoreInventory, User, Product
 from services.import_service import run_import
+from services.inventory_log_service import record_inventory_log
 
 router = APIRouter(prefix="/admin", tags=["Admin Chain"])
 
@@ -463,9 +464,108 @@ def import_detail(batch_id: str, db: Session = Depends(get_db), _: User = Depend
 
 
 @router.post("/imports/auto")
-def auto_import(background_tasks: BackgroundTasks, db: Session = Depends(get_db), _: User = Depends(require_admin)):
+def auto_import(background_tasks: BackgroundTasks, db: Session = Depends(get_db), current_admin: User = Depends(require_admin)):
+    record_inventory_log(
+        db,
+        action_type="AUTO_IMPORT",
+        actor=current_admin,
+        note="Kích hoạt tiến trình nhập hàng tự động từ nguồn dữ liệu sản phẩm",
+    )
+    db.commit()
     background_tasks.add_task(run_import)
     return ApiResponse.ok(data={"status": "QUEUED", "message": "Đã xếp hàng tiến trình nhập tự động"})
+
+
+@router.get("/inventory-logs")
+def list_inventory_logs(
+    action_type: Optional[str] = Query(default=None),
+    search: Optional[str] = Query(default=None),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=30, ge=1, le=100),
+    db: Session = Depends(get_db),
+    _: User = Depends(require_admin),
+):
+    all_count = db.query(func.count(InventoryLog.id)).scalar() or 0
+    stock_in_count = (
+        db.query(func.count(InventoryLog.id))
+        .filter(InventoryLog.action_type.in_(["CREATE_PRODUCT", "STOCK_IN", "AUTO_IMPORT"]))
+        .scalar()
+        or 0
+    )
+    restock_approve_count = (
+        db.query(func.count(InventoryLog.id))
+        .filter(InventoryLog.action_type == "RESTOCK_APPROVE")
+        .scalar()
+        or 0
+    )
+    allocate_count = (
+        db.query(func.count(InventoryLog.id))
+        .filter(InventoryLog.action_type.in_(["STORE_ALLOCATE", "STORE_UNASSIGN"]))
+        .scalar()
+        or 0
+    )
+
+    q = db.query(InventoryLog)
+    act = (action_type or "").strip().upper()
+    if act and act != "ALL":
+        q = q.filter(InventoryLog.action_type == act)
+    term = (search or "").strip()
+    if term:
+        like = f"%{term}%"
+        q = q.filter(
+            or_(
+                InventoryLog.product_sku.ilike(like),
+                InventoryLog.product_title.ilike(like),
+                InventoryLog.store_name.ilike(like),
+                InventoryLog.store_code.ilike(like),
+                InventoryLog.actor_name.ilike(like),
+                InventoryLog.note.ilike(like),
+            )
+        )
+
+    total = q.count()
+    rows = (
+        q.order_by(InventoryLog.created_at.desc())
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+        .all()
+    )
+
+    return ApiResponse.ok(
+        data=[
+            {
+                "id": r.id,
+                "action_type": r.action_type,
+                "actor_name": r.actor_name,
+                "actor_email": r.actor_email,
+                "product_id": r.product_id,
+                "product_sku": r.product_sku,
+                "product_title": r.product_title,
+                "store_id": r.store_id,
+                "store_code": r.store_code,
+                "store_name": r.store_name,
+                "quantity_delta": r.quantity_delta,
+                "prev_central_stock": r.prev_central_stock,
+                "new_central_stock": r.new_central_stock,
+                "prev_price": r.prev_price,
+                "new_price": r.new_price,
+                "note": r.note,
+                "created_at": r.created_at.strftime("%d/%m/%Y %H:%M:%S") if r.created_at else None,
+            }
+            for r in rows
+        ],
+        meta={
+            "total": total,
+            "page": page,
+            "page_size": page_size,
+            "summary": {
+                "total": int(all_count),
+                "stock_in_count": int(stock_in_count),
+                "restock_approve_count": int(restock_approve_count),
+                "allocate_count": int(allocate_count),
+            },
+        },
+    )
 
 
 @router.get("/restock-requests")
@@ -499,7 +599,7 @@ def restocks(db: Session = Depends(get_db), _: User = Depends(require_admin)):
 
 
 @router.patch("/restock-requests/{request_id}")
-def decide_restock(request_id: str, payload: RestockDecision, db: Session = Depends(get_db), _: User = Depends(require_admin)):
+def decide_restock(request_id: str, payload: RestockDecision, db: Session = Depends(get_db), current_admin: User = Depends(require_admin)):
     if payload.status not in {"APPROVED", "REJECTED"}:
         raise AppException(code="ERR_RESTOCK_001", message="Trạng thái duyệt không hợp lệ", status_code=400)
     row = db.query(RestockRequest).filter(RestockRequest.id == request_id).with_for_update().first()
@@ -508,8 +608,10 @@ def decide_restock(request_id: str, payload: RestockDecision, db: Session = Depe
     if row.status != "PENDING":
         raise AppException(code="ERR_RESTOCK_003", message=f"Phiếu yêu cầu này đã được xử lý ({row.status})", status_code=400)
 
+    target_store = db.query(Store).filter(Store.id == row.store_id).first()
+    product = db.query(Product).filter(Product.id == row.product_id).with_for_update().first()
+
     if payload.status == "APPROVED":
-        product = db.query(Product).filter(Product.id == row.product_id).with_for_update().first()
         if not product:
             db.rollback()
             raise AppException(code="ERR_PROD_001", message="Không tìm thấy sản phẩm trong Kho Tổng", status_code=404)
@@ -520,6 +622,7 @@ def decide_restock(request_id: str, payload: RestockDecision, db: Session = Depe
                 message=f"Kho tổng không đủ hàng để duyệt (còn {product.stock}, yêu cầu {row.requested_qty})",
                 status_code=409,
             )
+        prev_central = int(product.stock or 0)
         inv = (
             db.query(StoreInventory)
             .filter(StoreInventory.store_id == row.store_id, StoreInventory.product_id == row.product_id)
@@ -541,6 +644,30 @@ def decide_restock(request_id: str, payload: RestockDecision, db: Session = Depe
                 )
             )
         product.stock -= row.requested_qty
+        record_inventory_log(
+            db,
+            action_type="RESTOCK_APPROVE",
+            actor=current_admin,
+            product=product,
+            store=target_store,
+            quantity_delta=-row.requested_qty,
+            prev_central_stock=prev_central,
+            new_central_stock=product.stock,
+            note=f"Duyệt phiếu xuất {row.requested_qty} máy từ Kho Tổng → {target_store.name if target_store else row.store_id}"
+            + (f" (Ghi chú: {row.note})" if row.note else ""),
+        )
+    else:
+        record_inventory_log(
+            db,
+            action_type="RESTOCK_REJECT",
+            actor=current_admin,
+            product=product,
+            store=target_store,
+            quantity_delta=0,
+            prev_central_stock=product.stock if product else None,
+            new_central_stock=product.stock if product else None,
+            note=f"Từ chối phiếu xin nhập {row.requested_qty} máy của {target_store.name if target_store else row.store_id}",
+        )
 
     row.status = payload.status
     db.commit()
@@ -601,11 +728,12 @@ def save_product_store_allocations(
     product_id: str,
     payload: ProductStoreAllocationInput,
     db: Session = Depends(get_db),
-    _: User = Depends(require_admin),
+    current_admin: User = Depends(require_admin),
 ):
     product = db.query(Product).filter(Product.id == product_id).with_for_update().first()
     if not product:
         raise AppException(code="ERR_PROD_001", message="Không tìm thấy sản phẩm", status_code=404)
+    prev_central = int(product.stock or 0)
 
     valid_stores = {s.id: s for s in db.query(Store).all()}
     existing_invs = (
@@ -664,6 +792,21 @@ def save_product_store_allocations(
     if payload.deduct_from_central:
         product.stock = max(0, product.stock - total_delta)
 
+    record_inventory_log(
+        db,
+        action_type="STORE_UNASSIGN" if assigned_count == 0 else "STORE_ALLOCATE",
+        actor=current_admin,
+        product=product,
+        quantity_delta=(-total_delta if payload.deduct_from_central else 0),
+        prev_central_stock=prev_central,
+        new_central_stock=product.stock,
+        note=(
+            f"Gỡ gán khỏi toàn bộ cơ sở (hoàn +{abs(total_delta)} máy về Kho Tổng)"
+            if assigned_count == 0
+            else f"Phân bổ cho {assigned_count} cơ sở (biến động Kho Tổng: {-total_delta if payload.deduct_from_central else 0:+d})"
+        ),
+    )
+
     db.commit()
     return ApiResponse.ok(
         data={
@@ -680,7 +823,7 @@ def bulk_assign_products_to_store(
     store_id: str,
     payload: BulkAssignStoreProductsInput,
     db: Session = Depends(get_db),
-    _: User = Depends(require_admin),
+    current_admin: User = Depends(require_admin),
 ):
     store = db.query(Store).filter(Store.id == store_id).first()
     if not store:
@@ -741,7 +884,30 @@ def bulk_assign_products_to_store(
             created_count += 1
 
         if payload.deduct_from_central:
+            prev_c = int(product.stock or 0)
             product.stock = max(0, product.stock - delta)
+            if len(product_map) <= 15:
+                record_inventory_log(
+                    db,
+                    action_type="STORE_ALLOCATE",
+                    actor=current_admin,
+                    product=product,
+                    store=store,
+                    quantity_delta=-delta,
+                    prev_central_stock=prev_c,
+                    new_central_stock=product.stock,
+                    note=f"Gán sản phẩm cho {store.name} ({store.code}): tồn cơ sở {old_stock} → {target_stock}",
+                )
+
+    if len(product_map) > 15:
+        record_inventory_log(
+            db,
+            action_type="STORE_ALLOCATE",
+            actor=current_admin,
+            store=store,
+            quantity_delta=0,
+            note=f"Gán hàng loạt {created_count + updated_count} sản phẩm cho {store.name} ({store.code})",
+        )
 
     db.commit()
     return ApiResponse.ok(
@@ -760,7 +926,7 @@ def bulk_assign_products_to_store(
 def bulk_unassign_products_from_stores(
     payload: BulkUnassignStoreProductsInput,
     db: Session = Depends(get_db),
-    _: User = Depends(require_admin),
+    current_admin: User = Depends(require_admin),
 ):
     target_store = None
     if payload.store_id:
@@ -796,6 +962,17 @@ def bulk_unassign_products_from_stores(
             affected_products.add(inv.product_id)
         db.delete(inv)
         removed_rows += 1
+
+    scope_label = f"{target_store.name} ({target_store.code})" if target_store else "toàn bộ cơ sở"
+    record_inventory_log(
+        db,
+        action_type="STORE_UNASSIGN",
+        actor=current_admin,
+        product=next(iter(product_map.values())) if len(product_map) == 1 else None,
+        store=target_store,
+        quantity_delta=refunded_units,
+        note=f"Bỏ gán {len(affected_products)} sản phẩm khỏi {scope_label} (hoàn +{refunded_units} máy về Kho Tổng)",
+    )
 
     db.commit()
     return ApiResponse.ok(
