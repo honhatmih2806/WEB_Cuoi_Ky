@@ -137,7 +137,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
           {items.length > 0 && (
             <div className="p-5 border-t border-brand-slate/15 bg-brand-light space-y-4">
               {/* Price Breakdown */}
-              <div className="space-y-1.5 text-xs">
+              <div className="space-y-1.5 text-sm">
                 <div className="flex justify-between text-brand-slate">
                   <span>Tạm tính ({items.reduce((s, i) => s + i.quantity, 0)} sản phẩm):</span>
                   <span className="font-semibold text-brand-dark">{formatCurrency(subtotal)}</span>
@@ -146,16 +146,16 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   <span>Mã giảm giá &amp; phí vận chuyển:</span>
                   <span className="font-medium text-brand-slate">Áp dụng ở bước đặt hàng</span>
                 </div>
-                <div className="flex justify-between text-sm font-bold text-brand-dark pt-2 border-t border-brand-slate/15">
+                <div className="flex justify-between text-base font-bold text-brand-dark pt-2.5 border-t border-brand-slate/15">
                   <span>Tổng tạm tính:</span>
-                  <span className="text-base text-brand-dark">{formatCurrency(subtotal)}</span>
+                  <span className="text-lg text-brand-dark">{formatCurrency(subtotal)}</span>
                 </div>
               </div>
 
               {/* Checkout Button */}
               <button
                 onClick={() => onOpenCheckout('')}
-                className="w-full py-3 bg-brand-accent hover:bg-brand-accentHover text-brand-dark text-xs font-bold rounded-lg shadow-sm transition"
+                className="w-full py-3.5 bg-brand-accent hover:bg-brand-accentHover text-brand-dark text-sm font-bold rounded-lg shadow-sm transition"
               >
                 Tiến hành đặt hàng • {formatCurrency(subtotal)}
               </button>

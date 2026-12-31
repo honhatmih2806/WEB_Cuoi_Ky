@@ -87,6 +87,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   // Saved addresses, carriers & dynamic promotions
   const [savedAddresses, setSavedAddresses] = useState<UserAddressDTO[]>([]);
   const [selectedSavedAddrId, setSelectedSavedAddrId] = useState<string>('');
+  const [showNewAddressForm, setShowNewAddressForm] = useState<boolean>(false);
+  const pendingDistrictNameRef = useRef<string>('');
+  const pendingWardNameRef = useRef<string>('');
   const [carriers, setCarriers] = useState<ShippingCarrierDTO[]>([]);
   const [selectedCarrierId, setSelectedCarrierId] = useState<string>('');
   const [promotions, setPromotions] = useState<PromotionDTO[]>([]);
@@ -169,6 +172,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     setFieldErrors({});
     setIsStoreDropdownOpen(false);
     setUserManualStoreOverride(false);
+    setShowNewAddressForm(false);
+    setSelectedSavedAddrId('');
 
     if (provinces.length === 0) {
       fetchProvinces().then((list) => setProvinces(list));
@@ -200,6 +205,74 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     }
   }, [isOpen, authUser]);
 
+  const findLocationByName = (list: LocationOption[], targetName?: string | null): LocationOption | undefined => {
+    if (!targetName) return undefined;
+    const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
+    const target = norm(targetName);
+    if (!target) return undefined;
+    return (
+      list.find((item) => norm(item.name) === target) ||
+      list.find((item) => norm(item.name).includes(target) || target.includes(norm(item.name)))
+    );
+  };
+
+  const applySavedAddress = (addr: UserAddressDTO) => {
+    setSelectedSavedAddrId(addr.id);
+    setShowNewAddressForm(false);
+    setFieldErrors({});
+    setUserManualStoreOverride(false);
+
+    // Fallback parsing from full_address ("Số nhà, Phường/Xã, Quận/Huyện, Tỉnh/TP") if structured fields are missing
+    const parts = (addr.full_address || '').split(',').map((p) => p.trim()).filter(Boolean);
+    const provinceName = addr.province_name || (parts.length >= 3 ? parts[parts.length - 1] : '');
+    const districtName = addr.district_name || (parts.length >= 3 ? parts[parts.length - 2] : '');
+    const wardName = addr.ward_name || (parts.length >= 4 ? parts[parts.length - 3] : '');
+    const streetDetail =
+      addr.street_detail ||
+      (parts.length >= 4 ? parts.slice(0, parts.length - 3).join(', ') : parts[0] || '');
+
+    setFormData((prev) => ({
+      ...prev,
+      name: addr.recipient_name,
+      phone: sanitizePhoneInput(addr.phone),
+      streetDetail,
+    }));
+
+    const matchedProvince = findLocationByName(provinces, provinceName);
+    if (!matchedProvince) return;
+
+    const nextProvCode = String(matchedProvince.code);
+    if (nextProvCode === selectedProvinceCode) {
+      const matchedDistrict = findLocationByName(districts, districtName);
+      if (matchedDistrict) {
+        const nextDistCode = String(matchedDistrict.code);
+        if (nextDistCode === selectedDistrictCode) {
+          const matchedWard = findLocationByName(wards, wardName);
+          if (matchedWard) setSelectedWardCode(String(matchedWard.code));
+        } else {
+          pendingWardNameRef.current = wardName;
+          setSelectedDistrictCode(nextDistCode);
+        }
+      }
+    } else {
+      pendingDistrictNameRef.current = districtName;
+      pendingWardNameRef.current = wardName;
+      setSelectedProvinceCode(nextProvCode);
+    }
+  };
+
+  // Auto-select default saved address once addresses & provinces are loaded
+  useEffect(() => {
+    if (!isOpen || showNewAddressForm || selectedSavedAddrId || savedAddresses.length === 0 || provinces.length === 0) {
+      return;
+    }
+    const defaultAddr = savedAddresses.find((a) => a.is_default) || savedAddresses[0];
+    if (defaultAddr) {
+      applySavedAddress(defaultAddr);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, savedAddresses, provinces, showNewAddressForm, selectedSavedAddrId]);
+
   // Load official districts when Province changes
   useEffect(() => {
     if (!selectedProvinceCode) {
@@ -219,6 +292,13 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
       if (!active) return;
       setDistricts(list);
       setLoadingDistricts(false);
+      if (pendingDistrictNameRef.current) {
+        const matched = findLocationByName(list, pendingDistrictNameRef.current);
+        pendingDistrictNameRef.current = '';
+        if (matched) {
+          setSelectedDistrictCode(String(matched.code));
+        }
+      }
     });
     return () => {
       active = false;
@@ -240,6 +320,13 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
       if (!active) return;
       setWards(list);
       setLoadingWards(false);
+      if (pendingWardNameRef.current) {
+        const matched = findLocationByName(list, pendingWardNameRef.current);
+        pendingWardNameRef.current = '';
+        if (matched) {
+          setSelectedWardCode(String(matched.code));
+        }
+      }
     });
     return () => {
       active = false;
@@ -599,6 +686,71 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 </div>
               )}
 
+              {/* Saved Address Quick Picker (top of form for one-click autofill) */}
+              {savedAddresses.length > 0 && (
+                <div className="space-y-2 pb-4 border-b border-gray-100">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-xs font-bold text-brand-dark uppercase tracking-wider">
+                      Chọn nhanh từ Sổ Địa Chỉ ({savedAddresses.length})
+                    </h3>
+                    {!showNewAddressForm ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedSavedAddrId('');
+                          setShowNewAddressForm(true);
+                          pendingDistrictNameRef.current = '';
+                          pendingWardNameRef.current = '';
+                          setSelectedProvinceCode('');
+                          setFormData((prev) => ({ ...prev, streetDetail: '' }));
+                        }}
+                        className="text-xs text-teal-700 underline font-semibold hover:text-teal-900"
+                      >
+                        + Nhập địa chỉ mới
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const defaultAddr = savedAddresses.find((a) => a.is_default) || savedAddresses[0];
+                          if (defaultAddr) applySavedAddress(defaultAddr);
+                        }}
+                        className="text-xs text-brand-slate underline font-semibold hover:text-brand-dark"
+                      >
+                        Dùng địa chỉ đã lưu
+                      </button>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 gap-2">
+                    {savedAddresses.map((addr) => {
+                      const active = selectedSavedAddrId === addr.id;
+                      return (
+                        <button
+                          key={addr.id}
+                          type="button"
+                          onClick={() => applySavedAddress(addr)}
+                          className={`text-left p-3 rounded-lg border text-xs transition ${
+                            active
+                              ? 'border-brand-accent bg-teal-50/60'
+                              : 'border-brand-slate/15 bg-white hover:border-brand-slate/40'
+                          }`}
+                        >
+                          <div className="font-bold text-brand-dark">
+                            {addr.recipient_name} · {addr.phone}{' '}
+                            {addr.is_default && (
+                              <span className="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-brand-dark text-brand-accent">
+                                Mặc định
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-xs text-brand-slate mt-0.5">{addr.full_address}</div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               {/* Customer Info & Delivery Address (placed BEFORE branch selector so nearest branch auto-recommends as customer picks Province/District) */}
               <div className="space-y-3">
                 <h3 className="text-xs font-bold text-brand-dark uppercase tracking-wider">
@@ -669,7 +821,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   />
                 </div>
 
-                {/* Structured Real Vietnam Address */}
+                {/* Structured Real Vietnam Address — only shown when user has no saved addresses or clicks "Nhập địa chỉ mới" */}
+                {(savedAddresses.length === 0 || showNewAddressForm) && (
                 <div className="space-y-2.5">
                   <label className="text-[11px] font-semibold text-brand-navy block">
                     Địa Chỉ Giao Hàng Có Thật *{' '}
@@ -771,6 +924,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     )}
                   </div>
                 </div>
+                )}
 
                 <div>
                   <label className="text-[11px] font-semibold text-brand-navy block mb-1">
@@ -1011,61 +1165,6 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   </div>
                 </div>
               </div>
-
-              {/* Saved Address Quick Picker */}
-              {savedAddresses.length > 0 && (
-                <div className="space-y-2 pt-2 border-t border-gray-100">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-xs font-bold text-brand-dark uppercase tracking-wider">
-                      Chọn nhanh từ Sổ Địa Chỉ ({savedAddresses.length})
-                    </h3>
-                    {selectedSavedAddrId && (
-                      <button
-                        type="button"
-                        onClick={() => setSelectedSavedAddrId('')}
-                        className="text-[11px] text-teal-700 underline font-semibold"
-                      >
-                        Nhập địa chỉ mới
-                      </button>
-                    )}
-                  </div>
-                  <div className="grid grid-cols-1 gap-2">
-                    {savedAddresses.map((addr) => {
-                      const active = selectedSavedAddrId === addr.id;
-                      return (
-                        <button
-                          key={addr.id}
-                          type="button"
-                          onClick={() => {
-                            setSelectedSavedAddrId(addr.id);
-                            setFormData((prev) => ({
-                              ...prev,
-                              name: addr.recipient_name,
-                              phone: sanitizePhoneInput(addr.phone),
-                            }));
-                            setFieldErrors({});
-                          }}
-                          className={`text-left p-2.5 rounded-lg border text-xs transition ${
-                            active
-                              ? 'border-brand-accent bg-teal-50/60'
-                              : 'border-brand-slate/15 bg-white hover:border-brand-slate/40'
-                          }`}
-                        >
-                          <div className="font-bold text-brand-dark">
-                            {addr.recipient_name} · {addr.phone}{' '}
-                            {addr.is_default && (
-                              <span className="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-brand-dark text-brand-accent">
-                                Mặc định
-                              </span>
-                            )}
-                          </div>
-                          <div className="text-[11px] text-brand-slate mt-0.5">{addr.full_address}</div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
 
               {/* Shipping Carrier Picker */}
               {carriers.length > 0 && (
