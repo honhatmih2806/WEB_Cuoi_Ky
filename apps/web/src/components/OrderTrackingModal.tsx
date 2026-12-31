@@ -194,7 +194,7 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
                       }}
                       className={`px-2.5 py-1.5 rounded-lg border text-xs font-mono transition ${
                         isSelected
-                          ? 'bg-brand-dark text-brand-accent border-brand-dark font-bold'
+                          ? 'bg-brand-dark text-white border-brand-dark font-bold'
                           : 'bg-brand-light text-brand-dark border-brand-slate/20 hover:border-brand-accent'
                       }`}
                     >

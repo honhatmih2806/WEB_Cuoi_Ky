@@ -9,12 +9,12 @@ module.exports = {
     extend: {
       colors: {
         brand: {
-          dark: "#0B132B",
-          navy: "#1C2541",
-          slate: "#3A506B",
-          accent: "#5BC0BE",
-          accentHover: "#48ACA9",
-          light: "#F4F7FA",
+          dark: "#1A1A1D",
+          navy: "#3B1C32",
+          slate: "#3F3F46",
+          accent: "#A64D79",
+          accentHover: "#6A1E55",
+          light: "#F5F3F5",
         },
         nvidia: {
           green: "#76B900",
@@ -34,7 +34,7 @@ module.exports = {
         }
       },
       fontFamily: {
-        sans: ["Inter", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "sans-serif"],
+        sans: ["var(--font-be-vietnam)", "Be Vietnam Pro", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "sans-serif"],
       }
     },
   },

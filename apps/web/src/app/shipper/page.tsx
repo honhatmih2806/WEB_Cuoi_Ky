@@ -362,7 +362,7 @@ export default function ShipperPortalPage() {
           {/* Header + Mode Switcher */}
           <div className="space-y-3">
             <div className="flex justify-between items-center">
-              <span className="inline-block px-2.5 py-1 rounded bg-brand-dark text-brand-accent text-xs font-bold uppercase tracking-wider">
+              <span className="inline-block px-2.5 py-1 rounded bg-brand-dark text-white text-xs font-bold uppercase tracking-wider">
                 SHIPPER PORTAL
               </span>
               <a href={portalUrls.shop} className="text-sm text-brand-slate hover:text-brand-dark underline">
@@ -490,7 +490,7 @@ export default function ShipperPortalPage() {
                   <button
                     type="button"
                     onClick={() => setAuthMode('apply')}
-                    className="text-teal-700 font-bold hover:underline"
+                    className="text-[#6A1E55] font-bold hover:underline"
                   >
                     Nộp hồ sơ ứng tuyển Shipper ngay →
                   </button>
@@ -511,7 +511,7 @@ export default function ShipperPortalPage() {
               <div className="max-w-md mx-auto p-4 rounded-xl bg-brand-light border border-brand-slate/15 text-left text-sm space-y-1.5">
                 <div>Ứng viên: <strong className="text-brand-dark">{submittedAppInfo.full_name}</strong></div>
                 <div>Email đăng nhập: <strong className="text-brand-dark">{submittedAppInfo.email}</strong></div>
-                <div>Chi nhánh đăng ký: <strong className="text-teal-800">{submittedAppInfo.store_name}</strong></div>
+                <div>Chi nhánh đăng ký: <strong className="text-[#6A1E55]">{submittedAppInfo.store_name}</strong></div>
                 <div>Trạng thái: <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold text-xs">CHỜ ADMIN / MANAGER DUYỆT</span></div>
               </div>
               <button
@@ -570,16 +570,16 @@ export default function ShipperPortalPage() {
               </div>
 
               {/* Section 2: Store Selection */}
-              <div className="p-4 rounded-xl bg-teal-50/50 border border-teal-200 space-y-2">
+              <div className="p-4 rounded-xl bg-[#F6EEF3] border border-brand-accent/40 space-y-2">
                 <label className="block font-bold text-brand-dark inline-flex items-center gap-1.5">
-                  <StoreIcon className="w-4 h-4 text-teal-700" />
+                  <StoreIcon className="w-4 h-4 text-[#6A1E55]" />
                   Chọn Cửa Hàng / Chi Nhánh Đăng Ký Làm Việc *
                 </label>
                 <select
                   required
                   value={applyForm.store_id}
                   onChange={(e) => setApplyForm({ ...applyForm, store_id: e.target.value })}
-                  className="w-full px-3 py-2.5 border border-teal-300 rounded-lg bg-white font-semibold text-brand-dark"
+                  className="w-full px-3 py-2.5 border border-brand-accent/40 rounded-lg bg-white font-semibold text-brand-dark"
                 >
                   <option value="">— Chọn chi nhánh muốn ứng tuyển —</option>
                   {stores.map((s) => (
@@ -588,7 +588,7 @@ export default function ShipperPortalPage() {
                     </option>
                   ))}
                 </select>
-                <p className="text-xs text-teal-800">
+                <p className="text-xs text-[#6A1E55]">
                   Hồ sơ sẽ được gửi thẳng cho <strong>Quản lý chi nhánh này</strong> và <strong>Admin chuỗi</strong> xét duyệt.
                 </p>
               </div>
@@ -814,7 +814,7 @@ export default function ShipperPortalPage() {
               <button
                 type="submit"
                 disabled={submittingApp || uploadingPortrait}
-                className="w-full py-3 rounded-xl bg-brand-accent hover:bg-brand-accentHover text-brand-dark font-extrabold text-sm transition disabled:opacity-50"
+                className="w-full py-3 rounded-xl bg-brand-accent hover:bg-brand-accentHover text-white font-extrabold text-sm transition disabled:opacity-50"
               >
                 {submittingApp ? 'Đang gửi hồ sơ ứng tuyển...' : 'Gửi Hồ Sơ Ứng Tuyển Shipper'}
               </button>
@@ -834,7 +834,7 @@ export default function ShipperPortalPage() {
               href={portalUrls.shop}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-8 h-8 rounded-lg bg-brand-accent text-brand-dark font-black text-sm flex items-center justify-center"
+              className="w-8 h-8 rounded-lg bg-brand-accent text-white font-black text-sm flex items-center justify-center"
             >
               UTE
             </a>
@@ -845,7 +845,7 @@ export default function ShipperPortalPage() {
               title="Bấm để thêm / đổi ảnh đại diện"
             >
               <UserAvatar name={authUser?.full_name} avatarUrl={authUser?.avatar_url} size="md" />
-              <span className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-brand-accent text-brand-dark flex items-center justify-center shadow">
+              <span className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-brand-accent text-white flex items-center justify-center shadow">
                 <Camera className="w-2.5 h-2.5" />
               </span>
             </button>
@@ -940,7 +940,7 @@ export default function ShipperPortalPage() {
                 </div>
                 <div className="bg-white border border-brand-slate/15 rounded-xl p-4">
                   <div className="text-xs font-bold uppercase text-brand-slate">COD đã thu</div>
-                  <div className="text-lg font-extrabold text-teal-700 mt-1">{formatCurrency(stats.cod_collected)}</div>
+                  <div className="text-lg font-extrabold text-[#6A1E55] mt-1">{formatCurrency(stats.cod_collected)}</div>
                 </div>
               </div>
             )}
@@ -962,7 +962,7 @@ export default function ShipperPortalPage() {
                     loadData(token, f.id);
                   }}
                   className={`px-3 py-1.5 rounded-lg font-semibold ${
-                    statusFilter === f.id ? 'bg-brand-dark text-brand-accent' : 'bg-brand-light text-brand-slate'
+                    statusFilter === f.id ? 'bg-brand-dark text-white' : 'bg-brand-light text-brand-slate'
                   }`}
                 >
                   {f.label}
@@ -1058,12 +1058,12 @@ export default function ShipperPortalPage() {
                   title="Đổi ảnh chân dung / đại diện"
                 >
                   <UserAvatar name={shipperProfile.full_name} avatarUrl={shipperProfile.avatar_url} size="lg" />
-                  <span className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-brand-accent text-brand-dark flex items-center justify-center shadow">
+                  <span className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-brand-accent text-white flex items-center justify-center shadow">
                     <Camera className="w-3 h-3" />
                   </span>
                 </button>
                 <div className="min-w-0">
-                  <span className="inline-block px-2 py-0.5 rounded bg-brand-dark text-brand-accent text-xs font-bold uppercase">
+                  <span className="inline-block px-2 py-0.5 rounded bg-brand-dark text-white text-xs font-bold uppercase">
                     {shipperProfile.role}
                   </span>
                   <h2 className="text-lg font-extrabold text-brand-dark mt-1 truncate">{shipperProfile.full_name}</h2>
@@ -1105,7 +1105,7 @@ export default function ShipperPortalPage() {
                 </div>
                 {shipperProfile.store_name ? (
                   <div className="space-y-1">
-                    <div className="text-base font-extrabold text-teal-800">
+                    <div className="text-base font-extrabold text-[#6A1E55]">
                       {shipperProfile.store_name} ({shipperProfile.store_code})
                     </div>
                     {shipperProfile.store_address && (
@@ -1157,7 +1157,7 @@ export default function ShipperPortalPage() {
                       </span>
                       <p className="text-base font-extrabold text-brand-dark">
                         {shipperProfile.application.vehicle_type === 'TRUCK' ? 'Xe bán tải / Tải nhỏ' : 'Xe máy'} ·{' '}
-                        <span className="font-mono text-teal-800">{shipperProfile.application.vehicle_plate}</span>
+                        <span className="font-mono text-[#6A1E55]">{shipperProfile.application.vehicle_plate}</span>
                       </p>
                     </div>
                     <div className="p-4 rounded-xl bg-brand-light/70 border border-brand-slate/10 space-y-1">
