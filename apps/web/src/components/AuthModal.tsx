@@ -14,14 +14,15 @@ import { sanitizePhoneInput, validateVietnamesePhone } from '../services/validat
 
 interface AuthModalProps {
   isOpen: boolean;
+  initialMode?: 'login' | 'register';
   onClose: () => void;
   onSuccess: (user: AuthUser) => void;
 }
 
 type AuthMode = 'login' | 'register' | 'otp' | 'forgot' | 'reset';
 
-export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess }) => {
-  const [mode, setMode] = useState<AuthMode>('login');
+export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, initialMode = 'login', onClose, onSuccess }) => {
+  const [mode, setMode] = useState<AuthMode>(initialMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
@@ -41,24 +42,28 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
   const [resending, setResending] = useState(false);
   const [cooldown, setCooldown] = useState(0);
 
-  // Reset modal state whenever closed so users never get stuck in OTP/reset mode.
+  // Sync mode when opening and reset state whenever closed so users never get stuck in OTP/reset mode.
   useEffect(() => {
-    if (!isOpen) {
-      setMode('login');
-      setPassword('');
-      setOtp('');
-      setIdentifier('');
-      setMaskedEmail('');
-      setNewPassword('');
-      setConfirmPassword('');
+    if (isOpen) {
+      setMode(initialMode);
       setError('');
       setInfo('');
-      setDevOtp('');
-      setBusy(false);
-      setResending(false);
-      setCooldown(0);
+      return;
     }
-  }, [isOpen]);
+    setMode(initialMode);
+    setPassword('');
+    setOtp('');
+    setIdentifier('');
+    setMaskedEmail('');
+    setNewPassword('');
+    setConfirmPassword('');
+    setError('');
+    setInfo('');
+    setDevOtp('');
+    setBusy(false);
+    setResending(false);
+    setCooldown(0);
+  }, [isOpen, initialMode]);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -187,24 +192,24 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
 
   return (
     <div className="fixed inset-0 z-[90] flex items-center justify-center bg-brand-dark/60 backdrop-blur-sm px-4" onMouseDown={onClose}>
-      <section className="w-full max-w-md rounded-2xl bg-white border border-brand-slate/20 overflow-hidden shadow-2xl" onMouseDown={(e) => e.stopPropagation()}>
-        <div className="flex items-start justify-between bg-brand-dark text-white px-6 py-4">
+      <section className="w-full max-w-lg rounded-2xl bg-white border border-brand-slate/20 overflow-hidden shadow-2xl" onMouseDown={(e) => e.stopPropagation()}>
+        <div className="flex items-start justify-between bg-brand-dark text-white px-7 py-5">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-widest text-brand-accent">UteTechStore</p>
-            <h2 className="mt-0.5 text-xl font-bold text-white">{titleMap[mode]}</h2>
+            <p className="text-xs font-bold uppercase tracking-widest text-brand-accent">UteTechStore</p>
+            <h2 className="mt-1 text-2xl font-bold text-white">{titleMap[mode]}</h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="text-2xl leading-none text-brand-light/70 hover:text-white"
+            className="text-3xl leading-none text-brand-light/70 hover:text-white"
             aria-label="Đóng"
           >
             ×
           </button>
         </div>
 
-        <div className="p-6">
-        <form onSubmit={submit} className="space-y-3">
+        <div className="p-7">
+        <form onSubmit={submit} className="space-y-4">
           {mode === 'register' && (
             <>
               <input
@@ -213,7 +218,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Họ và tên *"
-                className="w-full rounded-lg border border-brand-slate/25 bg-brand-light px-3 py-2.5 text-sm text-brand-dark focus:bg-white focus:border-brand-accent focus:outline-none"
+                className="w-full rounded-xl border border-brand-slate/25 bg-brand-light px-4 py-3 text-base text-brand-dark focus:bg-white focus:border-brand-accent focus:outline-none"
               />
               <input
                 required
@@ -223,12 +228,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
                 value={phone}
                 onChange={(e) => setPhone(sanitizePhoneInput(e.target.value))}
                 placeholder="Số điện thoại 10 số * (VD: 0912345678)"
-                className="w-full rounded-lg border border-brand-slate/25 bg-brand-light px-3 py-2.5 text-sm font-mono text-brand-dark focus:bg-white focus:border-brand-accent focus:outline-none"
+                className="w-full rounded-xl border border-brand-slate/25 bg-brand-light px-4 py-3 text-base font-mono text-brand-dark focus:bg-white focus:border-brand-accent focus:outline-none"
               />
               {phone.length > 0 && !validateVietnamesePhone(phone).valid && (
-                <p className="text-xs text-rose-600 -mt-2">{validateVietnamesePhone(phone).error}</p>
+                <p className="text-sm text-rose-600 -mt-2">{validateVietnamesePhone(phone).error}</p>
               )}
-              <p className="text-[11px] text-brand-slate -mt-1">
+              <p className="text-xs text-brand-slate -mt-1">
                 Lưu ý: Mỗi email và mỗi số điện thoại chỉ được đăng ký 1 tài khoản duy nhất.
               </p>
             </>
@@ -241,7 +246,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="Email *"
-              className="w-full rounded-lg border border-brand-slate/25 bg-brand-light px-3 py-2.5 text-sm text-brand-dark focus:bg-white focus:border-brand-accent focus:outline-none disabled:bg-brand-slate/10 disabled:text-brand-slate"
+              className="w-full rounded-xl border border-brand-slate/25 bg-brand-light px-4 py-3 text-base text-brand-dark focus:bg-white focus:border-brand-accent focus:outline-none disabled:bg-brand-slate/10 disabled:text-brand-slate"
               disabled={mode === 'otp'}
             />
           )}
@@ -254,7 +259,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder={mode === 'register' ? 'Mật khẩu (tối thiểu 8 ký tự) *' : 'Mật khẩu *'}
-              className="w-full rounded-lg border border-brand-slate/25 bg-brand-light px-3 py-2.5 text-sm text-brand-dark focus:bg-white focus:border-brand-accent focus:outline-none"
+              className="w-full rounded-xl border border-brand-slate/25 bg-brand-light px-4 py-3 text-base text-brand-dark focus:bg-white focus:border-brand-accent focus:outline-none"
             />
           )}
 
@@ -263,7 +268,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
               <button
                 type="button"
                 onClick={() => switchMode('forgot')}
-                className="text-xs font-medium text-brand-slate hover:text-brand-dark underline underline-offset-2"
+                className="text-sm font-medium text-brand-slate hover:text-brand-dark underline underline-offset-2"
               >
                 Quên mật khẩu?
               </button>
@@ -272,7 +277,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
 
           {mode === 'forgot' && (
             <>
-              <p className="text-xs text-brand-slate leading-relaxed">
+              <p className="text-sm text-brand-slate leading-relaxed">
                 Nhập <strong className="text-brand-dark">tên tài khoản (username)</strong> hoặc <strong className="text-brand-dark">email</strong> đã đăng ký. Hệ thống sẽ gửi mã OTP 6 chữ số về email gắn với tài khoản đó.
               </p>
               <input
@@ -282,14 +287,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
                 placeholder="Tên tài khoản hoặc Email *"
-                className="w-full rounded-lg border border-brand-slate/25 bg-brand-light px-3 py-2.5 text-sm text-brand-dark focus:bg-white focus:border-brand-accent focus:outline-none"
+                className="w-full rounded-xl border border-brand-slate/25 bg-brand-light px-4 py-3 text-base text-brand-dark focus:bg-white focus:border-brand-accent focus:outline-none"
               />
             </>
           )}
 
           {mode === 'reset' && (
             <>
-              <div className="rounded-lg bg-brand-light border border-brand-slate/15 px-3 py-2 text-xs text-brand-slate">
+              <div className="rounded-xl bg-brand-light border border-brand-slate/15 px-4 py-2.5 text-sm text-brand-slate">
                 Tài khoản: <strong className="text-brand-dark">{identifier}</strong>
                 {maskedEmail && (
                   <>
@@ -304,7 +309,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
                 value={otp}
                 onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
                 placeholder="Nhập mã OTP 6 chữ số *"
-                className="w-full rounded-lg border border-brand-slate/25 bg-brand-light px-3 py-2.5 text-center font-mono text-base text-brand-dark tracking-[0.35em] focus:bg-white focus:border-brand-accent focus:outline-none"
+                className="w-full rounded-xl border border-brand-slate/25 bg-brand-light px-4 py-3 text-center font-mono text-lg text-brand-dark tracking-[0.4em] focus:bg-white focus:border-brand-accent focus:outline-none"
               />
               <input
                 required
@@ -313,7 +318,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="Mật khẩu mới (tối thiểu 8 ký tự) *"
-                className="w-full rounded-lg border border-brand-slate/25 bg-brand-light px-3 py-2.5 text-sm text-brand-dark focus:bg-white focus:border-brand-accent focus:outline-none"
+                className="w-full rounded-xl border border-brand-slate/25 bg-brand-light px-4 py-3 text-base text-brand-dark focus:bg-white focus:border-brand-accent focus:outline-none"
               />
               <input
                 required
@@ -322,7 +327,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Nhập lại mật khẩu mới *"
-                className="w-full rounded-lg border border-brand-slate/25 bg-brand-light px-3 py-2.5 text-sm text-brand-dark focus:bg-white focus:border-brand-accent focus:outline-none"
+                className="w-full rounded-xl border border-brand-slate/25 bg-brand-light px-4 py-3 text-base text-brand-dark focus:bg-white focus:border-brand-accent focus:outline-none"
               />
             </>
           )}
@@ -335,30 +340,30 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
               value={otp}
               onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
               placeholder="Nhập mã OTP 6 chữ số"
-              className="w-full rounded-lg border border-brand-slate/25 bg-brand-light px-3 py-2.5 text-center font-mono text-base text-brand-dark tracking-[0.35em] focus:bg-white focus:border-brand-accent focus:outline-none"
+              className="w-full rounded-xl border border-brand-slate/25 bg-brand-light px-4 py-3 text-center font-mono text-lg text-brand-dark tracking-[0.4em] focus:bg-white focus:border-brand-accent focus:outline-none"
             />
           )}
 
           {(mode === 'otp' || mode === 'reset') && devOtp && (
-            <p className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-800">
+            <p className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-2.5 text-sm text-amber-800">
               Chế độ test (SMTP chưa cấu hình): Mã OTP của bạn là <strong className="font-mono">{devOtp}</strong>.
             </p>
           )}
 
           {info && (
-            <p className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs text-emerald-800">
+            <p className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-2.5 text-sm text-emerald-800">
               {info}
             </p>
           )}
           {error && (
-            <p className="rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+            <p className="rounded-xl bg-red-50 border border-red-200 px-4 py-2.5 text-sm text-red-700">
               {error}
             </p>
           )}
 
           <button
             disabled={busy}
-            className="w-full rounded-lg bg-brand-accent hover:bg-brand-accentHover py-3 text-sm font-bold text-brand-dark transition shadow-sm disabled:opacity-50"
+            className="w-full rounded-xl bg-brand-accent hover:bg-brand-accentHover py-3.5 text-base font-bold text-brand-dark transition shadow-sm disabled:opacity-50"
           >
             {busy
               ? 'Đang xử lý…'
@@ -375,7 +380,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
         </form>
 
         {mode === 'otp' || mode === 'reset' ? (
-          <div className="mt-4 flex items-center justify-between text-xs">
+          <div className="mt-5 flex items-center justify-between text-sm">
             <button
               type="button"
               onClick={() => switchMode(mode === 'reset' ? 'forgot' : 'login')}
@@ -396,7 +401,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
           <button
             type="button"
             onClick={() => switchMode('login')}
-            className="mt-4 w-full text-xs text-brand-slate hover:text-brand-dark underline"
+            className="mt-5 w-full text-sm text-brand-slate hover:text-brand-dark underline"
           >
             ← Quay lại đăng nhập
           </button>
@@ -404,7 +409,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
           <button
             type="button"
             onClick={() => switchMode(mode === 'login' ? 'register' : 'login')}
-            className="mt-4 w-full text-xs text-brand-slate hover:text-brand-dark underline"
+            className="mt-5 w-full text-sm font-medium text-brand-slate hover:text-brand-dark underline"
           >
             {mode === 'login' ? 'Chưa có tài khoản? Đăng ký ngay' : 'Đã có tài khoản? Quay lại đăng nhập'}
           </button>

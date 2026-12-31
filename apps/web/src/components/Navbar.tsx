@@ -9,7 +9,6 @@ import { UserAvatar } from './UserAvatar';
 interface NavbarProps {
   cartCount: number;
   onOpenCart: () => void;
-  onOpenAdvisor: () => void;
   onOpenTracking: () => void;
   searchQuery: string;
   onSearchChange: (q: string) => void;
@@ -18,6 +17,7 @@ interface NavbarProps {
   selectedBrand: string;
   onSelectBrand: (brandSlug: string) => void;
   onOpenLogin: () => void;
+  onOpenRegister: () => void;
   authUser: AuthUser | null;
   onLogout: () => void;
 }
@@ -25,7 +25,6 @@ interface NavbarProps {
 export const Navbar: React.FC<NavbarProps> = ({
   cartCount,
   onOpenCart,
-  onOpenAdvisor,
   onOpenTracking,
   searchQuery,
   onSearchChange,
@@ -34,6 +33,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   selectedBrand,
   onSelectBrand,
   onOpenLogin,
+  onOpenRegister,
   authUser,
   onLogout,
 }) => {
@@ -55,14 +55,14 @@ export const Navbar: React.FC<NavbarProps> = ({
       {/* Top Announcement Bar */}
       <div className="bg-brand-dark border-b border-brand-navy py-2 px-4 text-xs text-brand-light">
         <div className="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-2">
-          <div className="flex items-center gap-3 sm:gap-4 text-[11px] font-medium tracking-wide text-brand-light/90">
+          <div className="flex items-center gap-3 sm:gap-4 text-xs font-medium tracking-wide text-brand-light/90">
             <span>Giao hàng bảo hiểm hỏa tốc toàn quốc</span>
             <span className="hidden sm:inline text-brand-slate">•</span>
             <span className="hidden sm:inline">Hiển thị rõ nguồn tham chiếu sản phẩm</span>
             <span className="hidden lg:inline text-brand-slate">•</span>
             <span className="hidden lg:inline">Bảo hành 1 đổi 1 trong 30 ngày</span>
           </div>
-          <div className="flex items-center gap-3 sm:gap-4 text-[11px]">
+          <div className="flex items-center gap-3 sm:gap-4 text-xs">
             {(authUser?.role === 'ADMIN' || authUser?.role === 'SUPERADMIN') && (
               <>
                 <a
@@ -143,11 +143,11 @@ export const Navbar: React.FC<NavbarProps> = ({
               <span className="text-base sm:text-lg font-bold tracking-tight text-brand-dark group-hover:text-brand-slate transition-colors">
                 UteTechStore
               </span>
-              <span className="hidden xs:inline-block sm:inline-block text-[9px] font-bold tracking-widest px-1.5 py-0.5 bg-brand-navy text-brand-accent uppercase rounded">
+              <span className="hidden xs:inline-block sm:inline-block text-xs font-bold tracking-widest px-1.5 py-0.5 bg-brand-navy text-brand-accent uppercase rounded">
                 PREMIUM
               </span>
             </div>
-            <p className="text-[10px] text-brand-slate tracking-wider font-medium uppercase hidden sm:block">
+            <p className="text-xs text-brand-slate tracking-wider font-medium uppercase hidden sm:block">
               Hệ Thống Thiết Bị Công Nghệ Cao Cấp
             </p>
           </div>
@@ -162,7 +162,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder="Tìm theo tên sản phẩm, thương hiệu hoặc nhu cầu..."
-              className="w-full pl-10 pr-4 py-2 bg-brand-light border border-brand-slate/20 rounded-lg text-xs text-brand-dark placeholder-brand-slate/60 focus:outline-none focus:border-brand-accent focus:bg-white transition"
+              className="w-full pl-10 pr-4 py-2.5 bg-brand-light border border-brand-slate/20 rounded-lg text-sm text-brand-dark placeholder-brand-slate/60 focus:outline-none focus:border-brand-accent focus:bg-white transition"
             />
           </div>
         </div>
@@ -183,46 +183,48 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div className="flex items-center gap-1.5">
               <a
                 href="/profile"
-                className="inline-flex items-center gap-1.5 max-w-[160px] sm:max-w-[220px] truncate rounded-lg border border-brand-slate/25 bg-brand-light/70 px-2 sm:px-2.5 py-1.5 text-xs font-semibold text-brand-dark hover:border-brand-accent hover:bg-white transition"
+                className="inline-flex items-center gap-1.5 max-w-[170px] sm:max-w-[230px] truncate rounded-lg border border-brand-slate/25 bg-brand-light/70 px-2.5 sm:px-3 py-2 text-sm font-semibold text-brand-dark hover:border-brand-accent hover:bg-white transition"
                 title="Hồ sơ & Đơn hàng của tôi"
               >
                 <UserAvatar name={authUser.full_name} avatarUrl={authUser.avatar_url} size="xs" />
                 <span className="truncate">{authUser.full_name}</span>
-                <span className="hidden sm:inline text-[10px] px-1.5 py-0.5 rounded bg-brand-dark text-brand-accent font-bold">
+                <span className="hidden sm:inline text-xs px-1.5 py-0.5 rounded bg-brand-dark text-brand-accent font-bold">
                   {authUser.role}
                 </span>
               </a>
               <button
                 onClick={onLogout}
-                className="rounded-lg border border-brand-slate/20 px-2.5 py-2 text-xs font-medium text-brand-slate hover:border-brand-dark hover:text-brand-dark transition"
+                className="rounded-lg border border-brand-slate/20 px-3 py-2 text-sm font-medium text-brand-slate hover:border-brand-dark hover:text-brand-dark transition"
                 title="Đăng xuất"
               >
                 Thoát
               </button>
             </div>
           ) : (
-            <button
-              onClick={onOpenLogin}
-              className="rounded-lg border border-brand-slate/30 px-2.5 sm:px-3.5 py-2 text-xs font-semibold text-brand-dark hover:border-brand-navy hover:bg-brand-light transition whitespace-nowrap"
-            >
-              Đăng nhập
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={onOpenLogin}
+                className="rounded-lg border border-brand-slate/30 px-3 sm:px-4 py-2 text-sm font-semibold text-brand-dark hover:border-brand-navy hover:bg-brand-light transition whitespace-nowrap"
+              >
+                Đăng nhập
+              </button>
+              <button
+                onClick={onOpenRegister}
+                className="rounded-lg border border-brand-slate/30 px-3 sm:px-4 py-2 text-sm font-semibold text-brand-dark hover:border-brand-navy hover:bg-brand-light transition whitespace-nowrap"
+              >
+                Đăng ký
+              </button>
+            </div>
           )}
-          <button
-            onClick={onOpenAdvisor}
-            className="hidden sm:inline-flex px-3.5 py-2 text-xs font-semibold text-brand-dark border border-brand-slate/30 hover:border-brand-navy hover:bg-brand-light rounded-lg transition whitespace-nowrap"
-          >
-            Tư vấn cấu hình
-          </button>
 
           <button
             onClick={onOpenCart}
-            className="relative flex items-center gap-2 px-3 sm:px-3.5 py-2 bg-brand-dark hover:bg-brand-navy text-white text-xs font-semibold rounded-lg transition"
+            className="relative flex items-center gap-2 px-3.5 sm:px-4 py-2 bg-brand-dark hover:bg-brand-navy text-white text-sm font-semibold rounded-lg transition"
           >
             <ShoppingBag className="w-4 h-4 text-brand-accent" />
             <span className="hidden sm:inline">Giỏ hàng</span>
             {cartCount > 0 && (
-              <span className="w-5 h-5 rounded-full bg-brand-accent text-brand-dark text-[10px] font-black flex items-center justify-center">
+              <span className="w-5 h-5 rounded-full bg-brand-accent text-brand-dark text-xs font-black flex items-center justify-center">
                 {cartCount}
               </span>
             )}
@@ -230,29 +232,23 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
       </div>
 
-      {/* Mobile Search & Advisor Bar */}
-      <div className="px-4 pb-3 md:hidden flex gap-2">
-        <div className="relative flex-1">
+      {/* Mobile Search Bar */}
+      <div className="px-4 pb-3 md:hidden">
+        <div className="relative">
           <Search className="w-4 h-4 text-brand-slate/70 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Tìm theo sản phẩm hoặc thương hiệu..."
-            className="w-full pl-10 pr-3 py-2 bg-brand-light border border-brand-slate/20 rounded-lg text-xs text-brand-dark placeholder-brand-slate/60 focus:outline-none focus:border-brand-accent focus:bg-white transition"
+            className="w-full pl-10 pr-3 py-2.5 bg-brand-light border border-brand-slate/20 rounded-lg text-sm text-brand-dark placeholder-brand-slate/60 focus:outline-none focus:border-brand-accent focus:bg-white transition"
           />
         </div>
-        <button
-          onClick={onOpenAdvisor}
-          className="sm:hidden px-3 py-2 text-xs font-semibold text-brand-dark border border-brand-slate/30 bg-brand-light rounded-lg whitespace-nowrap"
-        >
-          Tư vấn
-        </button>
       </div>
 
       {/* Category Navigation Bar */}
-      <nav className="border-t border-brand-slate/10 bg-white">
-        <div className="max-w-7xl mx-auto px-4 flex items-center gap-1 overflow-x-auto no-scrollbar py-1">
+      <nav className="border-t border-brand-slate/15 bg-[#ECEFF4]">
+        <div className="max-w-7xl mx-auto px-4 flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1.5">
           {categoriesList.map((cat) => {
             const isActive = selectedCategory === cat.slug;
             return (
@@ -262,7 +258,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   onSelectCategory(cat.slug);
                   onSelectBrand('all');
                 }}
-                className={`whitespace-nowrap px-3.5 py-2 text-xs font-medium transition-colors border-b-2 ${
+                className={`whitespace-nowrap px-3.5 py-2 text-sm font-medium transition-colors border-b-2 ${
                   isActive
                     ? 'border-brand-accent text-brand-dark font-semibold'
                     : 'border-transparent text-brand-slate hover:text-brand-dark hover:border-brand-slate/30'

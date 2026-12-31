@@ -318,17 +318,17 @@ export default function ShipperPortalPage() {
 
   if (!loading && forbiddenRole && !token) {
     return (
-      <main className="min-h-screen bg-brand-light flex items-center justify-center p-4">
+      <main className="min-h-screen flex items-center justify-center p-4">
         <div className="max-w-md w-full bg-white border border-rose-200 rounded-2xl p-8 text-center space-y-4 shadow-sm">
-          <span className="inline-block px-2.5 py-1 rounded bg-rose-50 text-rose-700 text-[10px] font-bold uppercase">
+          <span className="inline-block px-2.5 py-1 rounded bg-rose-50 text-rose-700 text-xs font-bold uppercase">
             403 · KHÔNG CÓ QUYỀN TRUY CẬP
           </span>
           <h1 className="text-lg font-extrabold text-brand-dark">Khu vực dành riêng cho Shipper</h1>
-          <p className="text-xs text-brand-slate">
+          <p className="text-sm text-brand-slate">
             Bạn đang đăng nhập với quyền <strong>{forbiddenRole}</strong>, không được phép truy cập Cổng Giao Hàng.
           </p>
           <div className="flex gap-2 pt-2">
-            <a href={portalUrls.shop} className="flex-1 py-2.5 rounded-lg bg-brand-dark text-white text-xs font-bold">
+            <a href={portalUrls.shop} className="flex-1 py-2.5 rounded-lg bg-brand-dark text-white text-sm font-bold">
               Về Cửa Hàng
             </a>
             <button
@@ -337,7 +337,7 @@ export default function ShipperPortalPage() {
                 clearStoredAuth();
                 setForbiddenRole('');
               }}
-              className="flex-1 py-2.5 rounded-lg border border-brand-slate/25 text-xs font-semibold hover:bg-brand-light"
+              className="flex-1 py-2.5 rounded-lg border border-brand-slate/25 text-sm font-semibold hover:bg-brand-light"
             >
               Đăng xuất &amp; đổi tài khoản
             </button>
@@ -355,7 +355,7 @@ export default function ShipperPortalPage() {
       : null;
 
     return (
-      <main className="min-h-screen bg-brand-light flex items-center justify-center p-4 py-8">
+      <main className="min-h-screen flex items-center justify-center p-4 py-8">
         <div
           className={`w-full bg-white border border-brand-slate/15 rounded-2xl p-6 sm:p-8 shadow-sm space-y-5 transition-all ${
             authMode === 'apply' ? 'max-w-2xl' : 'max-w-md'
@@ -364,15 +364,15 @@ export default function ShipperPortalPage() {
           {/* Header + Mode Switcher */}
           <div className="space-y-3">
             <div className="flex justify-between items-center">
-              <span className="inline-block px-2.5 py-1 rounded bg-brand-dark text-brand-accent text-[10px] font-bold uppercase tracking-wider">
+              <span className="inline-block px-2.5 py-1 rounded bg-brand-dark text-brand-accent text-xs font-bold uppercase tracking-wider">
                 SHIPPER PORTAL
               </span>
-              <a href={portalUrls.shop} className="text-xs text-brand-slate hover:text-brand-dark underline">
+              <a href={portalUrls.shop} className="text-sm text-brand-slate hover:text-brand-dark underline">
                 Về cửa hàng
               </a>
             </div>
 
-            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-brand-light border border-brand-slate/15 text-xs font-bold">
+            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-brand-light border border-brand-slate/15 text-sm font-bold">
               <button
                 type="button"
                 onClick={() => {
@@ -402,12 +402,12 @@ export default function ShipperPortalPage() {
           </div>
 
           {errorMsg && (
-            <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium">
+            <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-sm text-rose-700 font-medium">
               {errorMsg}
             </div>
           )}
           {toast && (
-            <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-medium">
+            <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-sm text-emerald-800 font-medium">
               {toast}
             </div>
           )}
@@ -416,14 +416,14 @@ export default function ShipperPortalPage() {
             <>
               <div>
                 <h1 className="text-2xl font-extrabold text-brand-dark">Cổng Giao Hàng (Shipper)</h1>
-                <p className="text-xs text-brand-slate mt-1">
+                <p className="text-sm text-brand-slate mt-1">
                   Đăng nhập tài khoản Shipper để nhận đơn phân công, cập nhật trạng thái giao hàng và xem hồ sơ chi nhánh.
                 </p>
               </div>
 
               {loginStatusNotice && (
                 <div
-                  className={`p-4 rounded-xl border text-xs space-y-1 ${
+                  className={`p-4 rounded-xl border text-sm space-y-1 ${
                     loginStatusNotice.type === 'pending'
                       ? 'bg-amber-50 border-amber-300 text-amber-950'
                       : 'bg-rose-50 border-rose-300 text-rose-900'
@@ -438,7 +438,7 @@ export default function ShipperPortalPage() {
                 </div>
               )}
 
-              <form onSubmit={handleShipperLogin} className="space-y-4 text-xs">
+              <form onSubmit={handleShipperLogin} className="space-y-4 text-sm">
                 <div>
                   <label className="block font-semibold mb-1">Email Shipper</label>
                   <input
@@ -464,7 +464,7 @@ export default function ShipperPortalPage() {
                   <button
                     type="button"
                     onClick={() => setShowForgotModal(true)}
-                    className="text-xs font-medium text-brand-slate hover:text-brand-dark underline underline-offset-2"
+                    className="text-sm font-medium text-brand-slate hover:text-brand-dark underline underline-offset-2"
                   >
                     Quên mật khẩu?
                   </button>
@@ -483,7 +483,7 @@ export default function ShipperPortalPage() {
                   notify('Đặt lại mật khẩu thành công! Vui lòng đăng nhập lại.');
                 }}
               />
-              <div className="pt-3 border-t border-gray-100 text-[11px] text-brand-slate space-y-1">
+              <div className="pt-3 border-t border-gray-100 text-xs text-brand-slate space-y-1">
                 <div>
                   Tài khoản mẫu: <code>shipper@utetechstore.com</code> / <code>Shipper@123</code>
                 </div>
@@ -506,15 +506,15 @@ export default function ShipperPortalPage() {
               </div>
               <div className="space-y-1">
                 <h2 className="text-lg font-extrabold text-brand-dark">Nộp Hồ Sơ Ứng Tuyển Thành Công!</h2>
-                <p className="text-xs text-brand-slate max-w-md mx-auto leading-relaxed">
+                <p className="text-sm text-brand-slate max-w-md mx-auto leading-relaxed">
                   {submittedAppInfo.message}
                 </p>
               </div>
-              <div className="max-w-md mx-auto p-4 rounded-xl bg-brand-light border border-brand-slate/15 text-left text-xs space-y-1.5">
+              <div className="max-w-md mx-auto p-4 rounded-xl bg-brand-light border border-brand-slate/15 text-left text-sm space-y-1.5">
                 <div>Ứng viên: <strong className="text-brand-dark">{submittedAppInfo.full_name}</strong></div>
                 <div>Email đăng nhập: <strong className="text-brand-dark">{submittedAppInfo.email}</strong></div>
                 <div>Chi nhánh đăng ký: <strong className="text-teal-800">{submittedAppInfo.store_name}</strong></div>
-                <div>Trạng thái: <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold text-[10px]">CHỜ ADMIN / MANAGER DUYỆT</span></div>
+                <div>Trạng thái: <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold text-xs">CHỜ ADMIN / MANAGER DUYỆT</span></div>
               </div>
               <button
                 type="button"
@@ -522,16 +522,16 @@ export default function ShipperPortalPage() {
                   setAuthMode('login');
                   setSubmittedAppInfo(null);
                 }}
-                className="px-6 py-2.5 rounded-lg bg-brand-dark hover:bg-brand-navy text-white text-xs font-bold"
+                className="px-6 py-2.5 rounded-lg bg-brand-dark hover:bg-brand-navy text-white text-sm font-bold"
               >
                 Quay Lại Trang Đăng Nhập
               </button>
             </div>
           ) : (
-            <form onSubmit={handleSubmitApplication} className="space-y-5 text-xs">
+            <form onSubmit={handleSubmitApplication} className="space-y-5 text-sm">
               <div>
                 <h1 className="text-xl font-extrabold text-brand-dark">Hồ Sơ Đăng Ký Làm Shipper UteTechStore</h1>
-                <p className="text-xs text-brand-slate mt-1">
+                <p className="text-sm text-brand-slate mt-1">
                   Điền đầy đủ thông tin cá nhân, CCCD, biển số xe, ảnh chân dung và chọn cửa hàng muốn làm việc. Admin hoặc Quản lý chi nhánh sẽ xét duyệt hồ sơ của bạn.
                 </p>
               </div>
@@ -548,13 +548,13 @@ export default function ShipperPortalPage() {
                   ) : (
                     <div className="w-20 h-20 rounded-xl bg-white border-2 border-dashed border-brand-slate/30 flex flex-col items-center justify-center text-brand-slate">
                       <Camera className="w-6 h-6 mb-1" />
-                      <span className="text-[10px]">Chân dung</span>
+                      <span className="text-xs">Chân dung</span>
                     </div>
                   )}
                 </div>
                 <div className="flex-1 text-center sm:text-left space-y-1.5">
                   <div className="font-bold text-brand-dark">Ảnh chân dung ứng viên *</div>
-                  <p className="text-[11px] text-brand-slate">
+                  <p className="text-xs text-brand-slate">
                     Chụp rõ mặt, định dạng JPG/PNG/WEBP (tối đa 5MB). Ảnh sẽ dùng làm hồ sơ xét duyệt và ảnh đại diện Shipper.
                   </p>
                   <label className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-brand-dark hover:bg-brand-navy text-white font-semibold cursor-pointer transition">
@@ -590,14 +590,14 @@ export default function ShipperPortalPage() {
                     </option>
                   ))}
                 </select>
-                <p className="text-[11px] text-teal-800">
+                <p className="text-xs text-teal-800">
                   Hồ sơ sẽ được gửi thẳng cho <strong>Quản lý chi nhánh này</strong> và <strong>Admin chuỗi</strong> xét duyệt.
                 </p>
               </div>
 
               {/* Section 3: Personal & Account Info */}
               <div className="space-y-3">
-                <h3 className="font-bold text-brand-navy uppercase text-[11px] tracking-wider border-b border-brand-slate/15 pb-1">
+                <h3 className="font-bold text-brand-navy uppercase text-xs tracking-wider border-b border-brand-slate/15 pb-1">
                   1. Thông tin cá nhân &amp; tài khoản đăng nhập
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -649,7 +649,7 @@ export default function ShipperPortalPage() {
                       className="w-full px-3 py-2 border border-brand-slate/25 rounded-lg font-mono"
                     />
                     {applyForm.phone.length > 0 && !validateVietnamesePhone(applyForm.phone).valid && (
-                      <p className="text-[11px] text-rose-600 mt-1">{validateVietnamesePhone(applyForm.phone).error}</p>
+                      <p className="text-xs text-rose-600 mt-1">{validateVietnamesePhone(applyForm.phone).error}</p>
                     )}
                   </div>
                 </div>
@@ -744,7 +744,7 @@ export default function ShipperPortalPage() {
 
               {/* Section 4: CCCD, Vehicle & Work Shift */}
               <div className="space-y-3">
-                <h3 className="font-bold text-brand-navy uppercase text-[11px] tracking-wider border-b border-brand-slate/15 pb-1">
+                <h3 className="font-bold text-brand-navy uppercase text-xs tracking-wider border-b border-brand-slate/15 pb-1">
                   2. Hồ sơ giấy tờ &amp; phương tiện giao hàng
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -816,7 +816,7 @@ export default function ShipperPortalPage() {
               <button
                 type="submit"
                 disabled={submittingApp || uploadingPortrait}
-                className="w-full py-3 rounded-xl bg-brand-accent hover:bg-brand-accentHover text-brand-dark font-extrabold text-xs transition disabled:opacity-50"
+                className="w-full py-3 rounded-xl bg-brand-accent hover:bg-brand-accentHover text-brand-dark font-extrabold text-sm transition disabled:opacity-50"
               >
                 {submittingApp ? 'Đang gửi hồ sơ ứng tuyển...' : 'Gửi Hồ Sơ Ứng Tuyển Shipper'}
               </button>
@@ -828,7 +828,7 @@ export default function ShipperPortalPage() {
   }
 
   return (
-    <main className="min-h-screen bg-brand-light text-brand-dark">
+    <main className="min-h-screen text-brand-dark">
       <header className="bg-brand-dark text-white border-b border-brand-navy sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -836,7 +836,7 @@ export default function ShipperPortalPage() {
               href={portalUrls.shop}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-8 h-8 rounded-lg bg-brand-accent text-brand-dark font-black text-xs flex items-center justify-center"
+              className="w-8 h-8 rounded-lg bg-brand-accent text-brand-dark font-black text-sm flex items-center justify-center"
             >
               UTE
             </a>
@@ -852,8 +852,8 @@ export default function ShipperPortalPage() {
               </span>
             </button>
             <div>
-              <h1 className="text-sm font-bold">Cổng Giao Hàng (Shipper Portal)</h1>
-              <p className="text-[11px] text-brand-light/75">
+              <h1 className="text-base font-bold">Cổng Giao Hàng (Shipper Portal)</h1>
+              <p className="text-xs text-brand-light/75">
                 {authUser ? `${authUser.full_name} (${authUser.role})` : ''}
                 {shipperProfile?.store_name ? ` · ${shipperProfile.store_name} (${shipperProfile.store_code})` : ''}
               </p>
@@ -873,7 +873,7 @@ export default function ShipperPortalPage() {
               href={portalUrls.shop}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-3 py-1.5 text-xs border border-brand-slate/50 rounded-lg hover:bg-brand-navy"
+              className="px-3 py-1.5 text-sm border border-brand-slate/50 rounded-lg hover:bg-brand-navy"
             >
               Về Cửa Hàng
             </a>
@@ -884,7 +884,7 @@ export default function ShipperPortalPage() {
                 setAuthUser(null);
                 setShipperProfile(null);
               }}
-              className="px-3 py-1.5 text-xs font-semibold bg-brand-navy hover:bg-brand-slate rounded-lg"
+              className="px-3 py-1.5 text-sm font-semibold bg-brand-navy hover:bg-brand-slate rounded-lg"
             >
               Đăng Xuất
             </button>
@@ -893,7 +893,7 @@ export default function ShipperPortalPage() {
 
         {/* Shipper Portal Tabs */}
         <div className="bg-white text-brand-dark border-t border-brand-slate/15">
-          <div className="max-w-6xl mx-auto px-4 flex gap-6 text-xs font-semibold">
+          <div className="max-w-6xl mx-auto px-4 flex gap-6 text-sm font-semibold">
             <button
               type="button"
               onClick={() => setActiveTab('orders')}
@@ -924,7 +924,7 @@ export default function ShipperPortalPage() {
 
       <div className="max-w-6xl mx-auto px-4 py-6 space-y-6">
         {toast && (
-          <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-semibold flex items-center justify-between gap-3">
+          <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-sm text-emerald-800 font-semibold flex items-center justify-between gap-3">
             <span>{toast}</span>
             <button
               type="button"
@@ -932,12 +932,12 @@ export default function ShipperPortalPage() {
               aria-label="Đóng thông báo"
               className="p-1 rounded hover:bg-emerald-200/60 text-emerald-800 shrink-0 transition"
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="w-4 h-4" />
             </button>
           </div>
         )}
         {errorMsg && (
-          <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700 font-semibold flex items-center justify-between gap-3">
+          <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-sm text-rose-700 font-semibold flex items-center justify-between gap-3">
             <span>{errorMsg}</span>
             <button
               type="button"
@@ -945,7 +945,7 @@ export default function ShipperPortalPage() {
               aria-label="Đóng cảnh báo"
               className="p-1 rounded hover:bg-rose-200/60 text-rose-700 shrink-0 transition"
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="w-4 h-4" />
             </button>
           </div>
         )}
@@ -956,32 +956,32 @@ export default function ShipperPortalPage() {
             {stats && (
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
                 <div className="bg-white border border-brand-slate/15 rounded-xl p-4">
-                  <div className="text-[10px] font-bold uppercase text-brand-slate">Tổng đơn phân công</div>
+                  <div className="text-xs font-bold uppercase text-brand-slate">Tổng đơn phân công</div>
                   <div className="text-2xl font-extrabold text-brand-dark mt-1">{stats.total_assigned}</div>
                 </div>
                 <div className="bg-white border border-brand-slate/15 rounded-xl p-4">
-                  <div className="text-[10px] font-bold uppercase text-brand-slate">Chờ lấy hàng</div>
+                  <div className="text-xs font-bold uppercase text-brand-slate">Chờ lấy hàng</div>
                   <div className="text-2xl font-extrabold text-amber-600 mt-1">{stats.waiting_pickup}</div>
                 </div>
                 <div className="bg-white border border-brand-slate/15 rounded-xl p-4">
-                  <div className="text-[10px] font-bold uppercase text-brand-slate">Đang giao</div>
+                  <div className="text-xs font-bold uppercase text-brand-slate">Đang giao</div>
                   <div className="text-2xl font-extrabold text-indigo-600 mt-1">{stats.delivering}</div>
                 </div>
                 <div className="bg-white border border-brand-slate/15 rounded-xl p-4">
-                  <div className="text-[10px] font-bold uppercase text-brand-slate">Giao thành công</div>
+                  <div className="text-xs font-bold uppercase text-brand-slate">Giao thành công</div>
                   <div className="text-2xl font-extrabold text-emerald-600 mt-1">
-                    {stats.delivered} <span className="text-xs font-semibold">({stats.success_rate}%)</span>
+                    {stats.delivered} <span className="text-sm font-semibold">({stats.success_rate}%)</span>
                   </div>
                 </div>
                 <div className="bg-white border border-brand-slate/15 rounded-xl p-4">
-                  <div className="text-[10px] font-bold uppercase text-brand-slate">COD đã thu</div>
+                  <div className="text-xs font-bold uppercase text-brand-slate">COD đã thu</div>
                   <div className="text-lg font-extrabold text-teal-700 mt-1">{formatCurrency(stats.cod_collected)}</div>
                 </div>
               </div>
             )}
 
             {/* Filter Bar */}
-            <div className="flex flex-wrap gap-2 bg-white p-3 rounded-xl border border-brand-slate/15 text-xs">
+            <div className="flex flex-wrap gap-2 bg-white p-3 rounded-xl border border-brand-slate/15 text-sm">
               {[
                 { id: '', label: 'Tất cả đơn phân công' },
                 { id: 'PROCESSING', label: 'Chờ lấy hàng' },
@@ -1007,9 +1007,9 @@ export default function ShipperPortalPage() {
 
             {/* Orders List */}
             {loading ? (
-              <p className="text-xs text-brand-slate">Đang tải danh sách đơn giao...</p>
+              <p className="text-sm text-brand-slate">Đang tải danh sách đơn giao...</p>
             ) : orders.length === 0 ? (
-              <div className="bg-white border border-brand-slate/15 rounded-2xl p-10 text-center text-xs text-brand-slate">
+              <div className="bg-white border border-brand-slate/15 rounded-2xl p-10 text-center text-sm text-brand-slate">
                 Chưa có đơn hàng nào được phân công cho bạn ở trạng thái này.
               </div>
             ) : (
@@ -1021,24 +1021,24 @@ export default function ShipperPortalPage() {
                       <div className="flex flex-wrap justify-between items-start gap-3">
                         <div>
                           <div className="flex items-center gap-2">
-                            <span className="font-mono font-extrabold text-sm text-brand-dark">{ord.order_code}</span>
-                            <span className={`px-2 py-0.5 rounded border text-[11px] font-semibold ${meta.badgeClass}`}>
+                            <span className="font-mono font-extrabold text-base text-brand-dark">{ord.order_code}</span>
+                            <span className={`px-2 py-0.5 rounded border text-xs font-semibold ${meta.badgeClass}`}>
                               {meta.label}
                             </span>
                             {ord.carrier_name && (
-                              <span className="px-2 py-0.5 rounded bg-brand-light border text-[10px] font-semibold text-brand-slate">
+                              <span className="px-2 py-0.5 rounded bg-brand-light border text-xs font-semibold text-brand-slate">
                                 {ord.carrier_name}
                               </span>
                             )}
                           </div>
-                          <p className="text-xs text-brand-slate mt-1">
+                          <p className="text-sm text-brand-slate mt-1">
                             Khách: <strong className="text-brand-dark">{ord.customer_name}</strong> · SĐT: {ord.customer_phone}
                           </p>
-                          <p className="text-xs text-brand-slate">Địa chỉ: {ord.shipping_address}</p>
+                          <p className="text-sm text-brand-slate">Địa chỉ: {ord.shipping_address}</p>
                         </div>
                         <div className="text-right">
-                          <div className="text-[11px] text-brand-slate">Thanh toán: {ord.payment_method}</div>
-                          <div className="text-base font-extrabold text-brand-dark">{formatCurrency(ord.final_amount)}</div>
+                          <div className="text-xs text-brand-slate">Thanh toán: {ord.payment_method}</div>
+                          <div className="text-lg font-extrabold text-brand-dark">{formatCurrency(ord.final_amount)}</div>
                         </div>
                       </div>
 
@@ -1049,7 +1049,7 @@ export default function ShipperPortalPage() {
                           <button
                             type="button"
                             onClick={() => handleUpdateStatus(ord.id, 'SHIPPED')}
-                            className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold"
+                            className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold"
                           >
                             Đã Lấy Hàng → Bắt Đầu Giao
                           </button>
@@ -1059,14 +1059,14 @@ export default function ShipperPortalPage() {
                             <button
                               type="button"
                               onClick={() => handleUpdateStatus(ord.id, 'DELIVERED')}
-                              className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
+                              className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold"
                             >
                               ✓ Xác Nhận Giao Thành Công
                             </button>
                             <button
                               type="button"
                               onClick={() => handleUpdateStatus(ord.id, 'RETURNED')}
-                              className="px-4 py-2 rounded-lg border border-orange-300 text-orange-700 hover:bg-orange-50 text-xs font-bold"
+                              className="px-4 py-2 rounded-lg border border-orange-300 text-orange-700 hover:bg-orange-50 text-sm font-bold"
                             >
                               Báo Hoàn Trả Hàng
                             </button>
@@ -1082,7 +1082,7 @@ export default function ShipperPortalPage() {
         )}
 
         {activeTab === 'profile' && shipperProfile && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 text-xs">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 text-sm">
             {/* Left Card: Personal Profile & Portrait */}
             <div className="lg:col-span-5 bg-white border border-brand-slate/15 rounded-2xl p-6 shadow-sm space-y-5">
               <div className="flex items-center gap-4">
@@ -1098,10 +1098,10 @@ export default function ShipperPortalPage() {
                   </span>
                 </button>
                 <div className="min-w-0">
-                  <span className="inline-block px-2 py-0.5 rounded bg-brand-dark text-brand-accent text-[10px] font-bold uppercase">
+                  <span className="inline-block px-2 py-0.5 rounded bg-brand-dark text-brand-accent text-xs font-bold uppercase">
                     {shipperProfile.role}
                   </span>
-                  <h2 className="text-base font-extrabold text-brand-dark mt-1 truncate">{shipperProfile.full_name}</h2>
+                  <h2 className="text-lg font-extrabold text-brand-dark mt-1 truncate">{shipperProfile.full_name}</h2>
                   <p className="text-brand-slate truncate">{shipperProfile.email}</p>
                 </div>
               </div>
@@ -1117,7 +1117,7 @@ export default function ShipperPortalPage() {
                 </div>
                 <div className="py-2.5 flex justify-between gap-2">
                   <span className="text-brand-slate">Trạng thái tài khoản</span>
-                  <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[10px]">
+                  <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-xs">
                     {shipperProfile.is_active ? 'ĐANG HOẠT ĐỘNG' : 'TẠM KHÓA'}
                   </span>
                 </div>
@@ -1134,26 +1134,26 @@ export default function ShipperPortalPage() {
                     <StoreIcon className="w-4 h-4 text-brand-accent" />
                     Kho / Chi nhánh trực thuộc
                   </span>
-                  <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded bg-gray-200 text-brand-navy">
+                  <span className="inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded bg-gray-200 text-brand-navy">
                     <Lock className="w-3 h-3" /> Chỉ đọc
                   </span>
                 </div>
                 {shipperProfile.store_name ? (
                   <div className="space-y-1">
-                    <div className="text-sm font-extrabold text-teal-800">
+                    <div className="text-base font-extrabold text-teal-800">
                       {shipperProfile.store_name} ({shipperProfile.store_code})
                     </div>
                     {shipperProfile.store_address && (
-                      <p className="text-[11px] text-brand-slate">{shipperProfile.store_address}</p>
+                      <p className="text-xs text-brand-slate">{shipperProfile.store_address}</p>
                     )}
                     {shipperProfile.store_phone && (
-                      <p className="text-[11px] text-brand-slate">SĐT chi nhánh: {shipperProfile.store_phone}</p>
+                      <p className="text-xs text-brand-slate">SĐT chi nhánh: {shipperProfile.store_phone}</p>
                     )}
                   </div>
                 ) : (
                   <p className="text-brand-slate">Chưa gán chi nhánh cụ thể (Phục vụ toàn chuỗi).</p>
                 )}
-                <p className="text-[11px] text-brand-slate pt-1 border-t border-brand-slate/10">
+                <p className="text-xs text-brand-slate pt-1 border-t border-brand-slate/10">
                   Việc thay đổi kho/chi nhánh trực thuộc chỉ do <strong>Admin hệ thống</strong> thực hiện.
                 </p>
               </div>
@@ -1162,10 +1162,10 @@ export default function ShipperPortalPage() {
             {/* Right Card: Job Application Record */}
             <div className="lg:col-span-7 bg-white border border-brand-slate/15 rounded-2xl p-6 shadow-sm space-y-5">
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-brand-accent">
+                <span className="text-xs font-bold uppercase tracking-wider text-brand-accent">
                   HỒ SƠ ĐỐI TÁC GIAO HÀNG
                 </span>
-                <h2 className="text-base font-extrabold text-brand-dark mt-0.5">
+                <h2 className="text-lg font-extrabold text-brand-dark mt-0.5">
                   Thông Tin CCCD, Phương Tiện &amp; Phê Duyệt
                 </h2>
               </div>
@@ -1174,15 +1174,15 @@ export default function ShipperPortalPage() {
                 <div className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="p-4 rounded-xl bg-brand-light/70 border border-brand-slate/10 space-y-1">
-                      <span className="text-[10px] font-bold uppercase text-brand-slate inline-flex items-center gap-1">
+                      <span className="text-xs font-bold uppercase text-brand-slate inline-flex items-center gap-1">
                         <CreditCard className="w-3.5 h-3.5" /> Số CCCD (12 chữ số)
                       </span>
-                      <p className="text-sm font-mono font-extrabold text-brand-dark">
+                      <p className="text-base font-mono font-extrabold text-brand-dark">
                         {shipperProfile.application.national_id}
                       </p>
                     </div>
                     <div className="p-4 rounded-xl bg-brand-light/70 border border-brand-slate/10 space-y-1">
-                      <span className="text-[10px] font-bold uppercase text-brand-slate inline-flex items-center gap-1">
+                      <span className="text-xs font-bold uppercase text-brand-slate inline-flex items-center gap-1">
                         {shipperProfile.application.vehicle_type === 'TRUCK' ? (
                           <Truck className="w-3.5 h-3.5" />
                         ) : (
@@ -1190,17 +1190,17 @@ export default function ShipperPortalPage() {
                         )}
                         Phương tiện &amp; Biển số xe
                       </span>
-                      <p className="text-sm font-extrabold text-brand-dark">
+                      <p className="text-base font-extrabold text-brand-dark">
                         {shipperProfile.application.vehicle_type === 'TRUCK' ? 'Xe bán tải / Tải nhỏ' : 'Xe máy'} ·{' '}
                         <span className="font-mono text-teal-800">{shipperProfile.application.vehicle_plate}</span>
                       </p>
                     </div>
                     <div className="p-4 rounded-xl bg-brand-light/70 border border-brand-slate/10 space-y-1">
-                      <span className="text-[10px] font-bold uppercase text-brand-slate">Ngày sinh</span>
+                      <span className="text-xs font-bold uppercase text-brand-slate">Ngày sinh</span>
                       <p className="font-bold text-brand-dark">{shipperProfile.application.date_of_birth || 'Chưa cập nhật'}</p>
                     </div>
                     <div className="p-4 rounded-xl bg-brand-light/70 border border-brand-slate/10 space-y-1">
-                      <span className="text-[10px] font-bold uppercase text-brand-slate">Ca làm việc</span>
+                      <span className="text-xs font-bold uppercase text-brand-slate">Ca làm việc</span>
                       <p className="font-bold text-brand-dark">
                         {shipperProfile.application.work_shift === 'PART_TIME'
                           ? 'Bán thời gian (Part-time)'
@@ -1210,7 +1210,7 @@ export default function ShipperPortalPage() {
                   </div>
 
                   <div className="p-4 rounded-xl bg-brand-light/70 border border-brand-slate/10 space-y-1">
-                    <span className="text-[10px] font-bold uppercase text-brand-slate inline-flex items-center gap-1">
+                    <span className="text-xs font-bold uppercase text-brand-slate inline-flex items-center gap-1">
                       <MapPin className="w-3.5 h-3.5" /> Địa chỉ thường trú
                     </span>
                     <p className="font-semibold text-brand-dark">{shipperProfile.application.permanent_address}</p>
@@ -1218,7 +1218,7 @@ export default function ShipperPortalPage() {
 
                   {shipperProfile.application.experience_note && (
                     <div className="p-4 rounded-xl bg-brand-light/70 border border-brand-slate/10 space-y-1">
-                      <span className="text-[10px] font-bold uppercase text-brand-slate">Kinh nghiệm &amp; Ghi chú ứng tuyển</span>
+                      <span className="text-xs font-bold uppercase text-brand-slate">Kinh nghiệm &amp; Ghi chú ứng tuyển</span>
                       <p className="text-brand-dark leading-relaxed">{shipperProfile.application.experience_note}</p>
                     </div>
                   )}
@@ -1228,7 +1228,7 @@ export default function ShipperPortalPage() {
                       <ShieldCheck className="w-4 h-4 text-emerald-700" />
                       Hồ sơ đã được phê duyệt
                     </div>
-                    <div className="text-[11px] text-emerald-800">
+                    <div className="text-xs text-emerald-800">
                       Người duyệt: <strong>{shipperProfile.application.reviewed_by_name || 'Quản trị viên'}</strong>
                       {shipperProfile.application.reviewed_by_role ? ` (${shipperProfile.application.reviewed_by_role})` : ''}
                       {shipperProfile.application.reviewed_at ? ` · ${shipperProfile.application.reviewed_at}` : ''}

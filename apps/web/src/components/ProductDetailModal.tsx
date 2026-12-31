@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Check, ChevronDown, MessageSquare, ShieldCheck, Star, Store as StoreIcon, X } from 'lucide-react';
+import { Check, ChevronDown, Cpu, Layers, MessageSquare, Search, ShieldCheck, Star, Store as StoreIcon, X } from 'lucide-react';
 import { Product, Review, StoreInfo, StoreRatingSummary } from '../types';
 import { formatCurrency } from './ProductCard';
 import { ProductImage } from './ProductImage';
@@ -44,6 +44,8 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   const [quantity, setQuantity] = useState<number>(1);
   const [activeTab, setActiveTab] = useState<'specs' | 'desc' | 'reviews'>('specs');
   const [isSpecsOpen, setIsSpecsOpen] = useState(false);
+  const [specSearch, setSpecSearch] = useState<string>('');
+  const [activeSpecGroup, setActiveSpecGroup] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(false);
 
   // Per-store Reviews & Q&A state
@@ -329,11 +331,11 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
         {/* Header Bar (SKU hidden from customer view per TEAM_TASKS.md) */}
         <div className="p-4 sm:p-5 border-b border-brand-slate/15 flex items-center justify-between bg-brand-dark text-white">
           <div className="flex flex-wrap items-center gap-2.5">
-            <span className="px-2.5 py-0.5 rounded bg-brand-accent text-brand-dark text-[10px] font-bold uppercase tracking-wider">
+            <span className="px-2.5 py-0.5 rounded bg-brand-accent text-brand-dark text-xs font-bold uppercase tracking-wider">
               {product.brand_name || 'CHÍNH HÃNG'}
             </span>
             <span
-              className={`text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded ${
+              className={`text-xs font-semibold uppercase tracking-wide px-2 py-0.5 rounded ${
                 product.data_status === 'verified'
                   ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/30'
                   : 'bg-amber-500/20 text-amber-200 border border-amber-400/30'
@@ -342,12 +344,12 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
               {product.data_status === 'verified' ? 'Đã đối chiếu nguồn hãng' : 'Đang rà soát dữ liệu'}
             </span>
             {product.business_status === 'DISCONTINUED' && (
-              <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-rose-600 text-white">
+              <span className="text-xs font-bold uppercase px-2 py-0.5 rounded bg-rose-600 text-white">
                 Ngừng kinh doanh
               </span>
             )}
             {product.business_status === 'PAUSED' && (
-              <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-amber-500 text-white">
+              <span className="text-xs font-bold uppercase px-2 py-0.5 rounded bg-amber-500 text-white">
                 Tạm ngưng bán
               </span>
             )}
@@ -461,7 +463,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                     </span>
                   )}
                 </div>
-                <p className="text-[11px] text-brand-slate">
+                <p className="text-xs text-brand-slate">
                   Giá đã bao gồm thuế VAT và bảo hiểm vận chuyển toàn quốc.
                 </p>
               </div>
@@ -474,7 +476,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
               )}
 
               {/* Trust Badges */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-brand-slate pt-2 border-t border-brand-slate/10">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-brand-slate pt-2 border-t border-brand-slate/10">
                 <div className="p-2.5 rounded-lg border border-brand-slate/15 bg-brand-light/60">
                   <strong className="text-brand-dark">Nguồn thông số:</strong> Đối chiếu theo trang hãng hoặc nguồn phân phối được ghi rõ.
                 </div>
@@ -626,7 +628,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                       {Object.values(groupedSpecs).flat().slice(0, 6).map((s, idx) => (
                         <div key={idx} className="rounded-xl border border-brand-slate/15 bg-white p-4">
-                          <p className="text-[11px] font-medium text-brand-slate">{s.key}</p>
+                          <p className="text-xs font-medium text-brand-slate">{s.key}</p>
                           <p className="mt-1 text-sm font-semibold leading-snug text-brand-dark">{s.value}</p>
                         </div>
                       ))}
@@ -664,7 +666,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                   )}
 
                   <div className="p-4 rounded-xl bg-brand-light border border-brand-slate/15 space-y-1.5 text-xs">
-                    <h4 className="font-bold text-brand-dark uppercase tracking-wider text-[11px]">
+                    <h4 className="font-bold text-brand-dark uppercase tracking-wider text-xs">
                       Quyền lợi &amp; Bộ sản phẩm tiêu chuẩn
                     </h4>
                     <p className="text-brand-slate">
@@ -698,11 +700,11 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                     {storeRatings.length > 0 && (
                       <div className="rounded-xl border border-brand-slate/15 bg-brand-light/70 p-4 space-y-2.5">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="text-[11px] font-bold uppercase tracking-wider text-brand-dark inline-flex items-center gap-1.5">
+                          <span className="text-xs font-bold uppercase tracking-wider text-brand-dark inline-flex items-center gap-1.5">
                             <StoreIcon className="w-3.5 h-3.5 text-brand-accent" />
                             Đánh giá &amp; Hỏi đáp theo cửa hàng
                           </span>
-                          <span className="text-[11px] text-brand-slate">
+                          <span className="text-xs text-brand-slate">
                             {purchasedStoreIds.length > 0
                               ? 'Đã tự động chọn chi nhánh bạn đã mua · Có thể đổi sang chi nhánh khác'
                               : `${storeRatings.length} chi nhánh · Mỗi chi nhánh có điểm sao riêng`}
@@ -721,13 +723,13 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                                 {selectedStoreMeta ? selectedStoreMeta.store_name : 'Chọn cửa hàng'}
                               </span>
                               {selectedStoreMeta?.store_code && (
-                                <span className="font-mono text-[10px] text-brand-slate">
+                                <span className="font-mono text-xs text-brand-slate">
                                   ({selectedStoreMeta.store_code})
                                 </span>
                               )}
                               {selectedStoreMeta && (
                                 <span
-                                  className={`inline-flex items-center gap-0.5 text-[11px] font-bold px-2 py-0.5 rounded-md ${
+                                  className={`inline-flex items-center gap-0.5 text-xs font-bold px-2 py-0.5 rounded-md ${
                                     selectedStoreMeta.rating_count > 0
                                       ? 'bg-amber-50 text-amber-700 border border-amber-200'
                                       : 'bg-gray-100 text-brand-slate'
@@ -744,7 +746,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                                 </span>
                               )}
                               {selectedStoreMeta && purchasedStoreIds.includes(selectedStoreMeta.store_id) && (
-                                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                <span className="inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
                                   <ShieldCheck className="w-3 h-3" />
                                   Đã mua tại đây
                                 </span>
@@ -779,9 +781,9 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                                   >
                                     <div className="flex flex-wrap items-center gap-2 min-w-0">
                                       <span className="font-bold text-brand-dark">{st.store_name}</span>
-                                      <span className="font-mono text-[10px] text-brand-slate">({st.store_code})</span>
+                                      <span className="font-mono text-xs text-brand-slate">({st.store_code})</span>
                                       {boughtHere && (
-                                        <span className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                        <span className="inline-flex items-center gap-1 text-xs font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
                                           <ShieldCheck className="w-3 h-3" />
                                           Đã mua
                                         </span>
@@ -789,7 +791,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                                     </div>
                                     <div className="flex items-center gap-2 shrink-0">
                                       <span
-                                        className={`inline-flex items-center gap-0.5 text-[11px] font-bold px-2 py-0.5 rounded ${
+                                        className={`inline-flex items-center gap-0.5 text-xs font-bold px-2 py-0.5 rounded ${
                                           st.rating_count > 0
                                             ? 'bg-amber-50 text-amber-700 border border-amber-200'
                                             : 'bg-gray-100 text-brand-slate'
@@ -805,7 +807,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                                         )}
                                       </span>
                                       {st.qa_count > 0 && (
-                                        <span className="text-[10px] text-brand-slate">
+                                        <span className="text-xs text-brand-slate">
                                           {st.qa_count} hỏi đáp
                                         </span>
                                       )}
@@ -826,7 +828,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                       <div className="lg:col-span-5 rounded-xl border border-brand-slate/15 bg-white p-5 space-y-4">
                         <div className="flex items-center justify-between gap-3">
                           <div>
-                            <p className="text-[10px] font-bold uppercase tracking-wider text-brand-slate">
+                            <p className="text-xs font-bold uppercase tracking-wider text-brand-slate">
                               Điểm sao tại chi nhánh
                             </p>
                             <p className="text-xs font-bold text-brand-dark mt-0.5">
@@ -864,7 +866,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                                 ? Math.round((count / reviewSummary.rating_count) * 100)
                                 : 0;
                             return (
-                              <div key={starNum} className="flex items-center gap-2 text-[11px]">
+                              <div key={starNum} className="flex items-center gap-2 text-xs">
                                 <span className="w-10 font-semibold text-brand-dark inline-flex items-center gap-0.5">
                                   {starNum} <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
                                 </span>
@@ -882,7 +884,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                           })}
                         </div>
 
-                        <div className="flex items-center justify-between text-[11px] text-brand-slate pt-2 border-t border-brand-slate/10">
+                        <div className="flex items-center justify-between text-xs text-brand-slate pt-2 border-t border-brand-slate/10">
                           <span>Đánh giá sao đã mua: <strong className="text-brand-dark">{reviewSummary.rating_count}</strong></span>
                           <span>Bình luận hỏi đáp: <strong className="text-brand-dark">{reviewSummary.qa_count}</strong></span>
                         </div>
@@ -897,7 +899,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                               <p className="text-xs font-bold text-brand-dark">
                                 Đăng nhập để đánh giá sao hoặc gửi câu hỏi đáp
                               </p>
-                              <p className="text-[11px] text-brand-slate mt-1 max-w-md">
+                              <p className="text-xs text-brand-slate mt-1 max-w-md">
                                 Khách đã nhận hàng thành công tại chi nhánh được đánh giá sao vàng (1–5★) kèm bình luận. Khách chưa mua hoặc đang chờ giao hàng có thể đặt câu hỏi để Quản lý chi nhánh hoặc Admin tư vấn.
                               </p>
                             </div>
@@ -918,7 +920,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                                   : `Đặt câu hỏi tư vấn tại ${selectedStoreMeta?.store_name || 'chi nhánh'}`}
                               </span>
                               {canRateSelectedStore && (
-                                <div className="inline-flex rounded-lg border border-brand-slate/20 bg-white p-0.5 text-[11px]">
+                                <div className="inline-flex rounded-lg border border-brand-slate/20 bg-white p-0.5 text-xs">
                                   <button
                                     type="button"
                                     onClick={() => setComposerMode('REVIEW')}
@@ -948,10 +950,10 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                             {canRateSelectedStore && composerMode === 'REVIEW' ? (
                               <div className="p-3 rounded-xl bg-white border border-amber-200 space-y-1.5">
                                 <div className="flex items-center justify-between gap-2">
-                                  <span className="text-[11px] font-semibold text-brand-dark">
+                                  <span className="text-xs font-semibold text-brand-dark">
                                     Chọn mức đánh giá sao vàng (1–5 sao):
                                   </span>
-                                  <span className="text-[11px] font-bold text-amber-600">
+                                  <span className="text-xs font-bold text-amber-600">
                                     {STAR_LABELS[hoverStars || selectedStars]}
                                   </span>
                                 </div>
@@ -981,7 +983,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                                 </div>
                               </div>
                             ) : (
-                              <div className="p-3 rounded-xl bg-sky-50/80 border border-sky-200/80 text-[11px] text-sky-900 leading-relaxed">
+                              <div className="p-3 rounded-xl bg-sky-50/80 border border-sky-200/80 text-xs text-sky-900 leading-relaxed">
                                 {canRateSelectedStore ? (
                                   <span>
                                     Bạn đang gửi ở chế độ <strong>Hỏi đáp (không chấm sao)</strong>. Quản lý chi nhánh hoặc Admin sẽ trực tiếp trả lời bình luận của bạn.
@@ -1015,18 +1017,18 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                             </div>
 
                             {reviewError && (
-                              <p className="text-[11px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
+                              <p className="text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
                                 {reviewError}
                               </p>
                             )}
                             {reviewNotice && (
-                              <p className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
+                              <p className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
                                 {reviewNotice}
                               </p>
                             )}
 
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-[11px] text-brand-slate">
+                              <span className="text-xs text-brand-slate">
                                 Gửi dưới tên: <strong className="text-brand-dark">{authUser.full_name}</strong>
                               </span>
                               <button
@@ -1059,7 +1061,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                               key={f.id}
                               type="button"
                               onClick={() => setReviewFilter(f.id)}
-                              className={`px-3 py-1.5 rounded-lg border text-[11px] font-semibold transition ${
+                              className={`px-3 py-1.5 rounded-lg border text-xs font-semibold transition ${
                                 reviewFilter === f.id
                                   ? 'bg-brand-dark text-white border-brand-dark'
                                   : 'bg-white text-brand-slate border-brand-slate/20 hover:border-brand-accent hover:text-brand-dark'
@@ -1070,7 +1072,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                           ))}
                         </div>
                         {reviewsLoading && (
-                          <span className="text-[11px] text-brand-slate animate-pulse">Đang đồng bộ...</span>
+                          <span className="text-xs text-brand-slate animate-pulse">Đang đồng bộ...</span>
                         )}
                       </div>
 
@@ -1087,18 +1089,18 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                                   <div className="flex flex-wrap items-center gap-2">
                                     <span className="font-bold text-brand-dark">{rev.author_name}</span>
                                     {isStarReview ? (
-                                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                      <span className="inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
                                         <ShieldCheck className="w-3 h-3" />
                                         Đã mua tại {rev.store_name || 'chi nhánh'}
                                       </span>
                                     ) : (
-                                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200">
+                                      <span className="inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200">
                                         <MessageSquare className="w-3 h-3" />
                                         Hỏi đáp · {rev.store_name || 'Chi nhánh'}
                                       </span>
                                     )}
                                   </div>
-                                  <span className="text-[11px] text-brand-slate">{rev.created_at}</span>
+                                  <span className="text-xs text-brand-slate">{rev.created_at}</span>
                                 </div>
 
                                 {/* Gold Stars for Verified Purchase Review (ALWAYS preserved even if comment was moderated) */}
@@ -1114,7 +1116,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                                         }`}
                                       />
                                     ))}
-                                    <span className="ml-1 text-[11px] font-bold text-amber-700">
+                                    <span className="ml-1 text-xs font-bold text-amber-700">
                                       {rev.rating}/5 sao
                                     </span>
                                   </div>
@@ -1122,7 +1124,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
 
                                 {/* Comment Body or Deleted Notice */}
                                 {rev.is_comment_deleted ? (
-                                  <p className="text-[11px] italic text-brand-slate/75 bg-brand-light/70 border border-dashed border-brand-slate/25 rounded-lg px-3 py-2">
+                                  <p className="text-xs italic text-brand-slate/75 bg-brand-light/70 border border-dashed border-brand-slate/25 rounded-lg px-3 py-2">
                                     Nội dung bình luận đã được quản trị viên gỡ bỏ (số sao đánh giá của khách hàng vẫn được giữ nguyên).
                                   </p>
                                 ) : (
@@ -1162,19 +1164,19 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                                   <div className="ml-4 pl-3.5 border-l-2 border-brand-accent bg-brand-light/80 rounded-r-xl p-3 space-y-1">
                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                       <div className="flex items-center gap-1.5">
-                                        <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-brand-dark text-brand-accent">
+                                        <span className="text-xs font-bold uppercase px-2 py-0.5 rounded bg-brand-dark text-brand-accent">
                                           {rev.replied_by_role === 'ADMIN'
                                             ? 'Phản hồi từ Admin'
                                             : 'Phản hồi từ Quản lý chi nhánh'}
                                         </span>
                                         {rev.replied_by_name && (
-                                          <span className="text-[11px] font-semibold text-brand-dark">
+                                          <span className="text-xs font-semibold text-brand-dark">
                                             {rev.replied_by_name}
                                           </span>
                                         )}
                                       </div>
                                       {rev.replied_at && (
-                                        <span className="text-[10px] text-brand-slate">{rev.replied_at}</span>
+                                        <span className="text-xs text-brand-slate">{rev.replied_at}</span>
                                       )}
                                     </div>
                                     <p className="text-xs text-brand-dark leading-relaxed whitespace-pre-line">
@@ -1203,48 +1205,250 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
 
       {isSpecsOpen && (
         <LayerShell
-          title="Thông số kỹ thuật"
+          title="Thông số kỹ thuật chi tiết"
           breadcrumb={`Trang chủ › ${product.category_name || 'Sản phẩm'} › ${product.title} › Thông số`}
-          onClose={closeSpecsLayer}
+          onClose={() => {
+            setSpecSearch('');
+            closeSpecsLayer();
+          }}
         >
-          <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-5 py-6 sm:px-8 lg:grid-cols-[220px_1fr] lg:py-10">
-            <aside className="hidden lg:block">
-              <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-brand-slate">Nhóm thông số</p>
-              <nav className="sticky top-6 space-y-1">
-                {Object.keys(groupedSpecs).map((groupName) => (
-                  <a
-                    key={groupName}
-                    href={`#spec-${groupName}`}
-                    className="block rounded-lg px-3 py-2 text-sm text-brand-slate hover:bg-brand-light hover:text-brand-dark"
-                  >
-                    {groupName}
-                  </a>
-                ))}
-              </nav>
-            </aside>
-            <div className="max-w-3xl space-y-8">
-              <div className="border-b border-brand-slate/15 pb-6">
-                <p className="text-xs font-medium text-brand-slate">Cấu hình đang xem</p>
-                <h3 className="mt-2 text-2xl font-bold tracking-tight text-brand-dark">{product.title}</h3>
-                <p className="mt-3 text-sm leading-6 text-brand-slate">
-                  Thông số được phân nhóm rõ ràng để tiện đối chiếu trước khi đặt hàng.
-                </p>
-              </div>
-              {Object.entries(groupedSpecs).map(([groupName, specs]) => (
-                <section key={groupName} id={`spec-${groupName}`} className="scroll-mt-24">
-                  <h4 className="mb-3 text-base font-bold text-brand-dark">{groupName}</h4>
-                  <div className="divide-y divide-brand-slate/15 border-y border-brand-slate/15">
-                    {specs.map((spec, index) => (
-                      <div key={index} className="grid grid-cols-1 gap-1 py-3.5 sm:grid-cols-[200px_1fr] sm:gap-6">
-                        <div className="text-sm text-brand-slate">{spec.key}</div>
-                        <div className="text-sm font-semibold leading-6 text-brand-dark">{spec.value}</div>
+          {(() => {
+            const allEntries = Object.entries(groupedSpecs);
+            const totalSpecsCount = allEntries.reduce((sum, [, list]) => sum + list.length, 0);
+            const keyword = specSearch.trim().toLowerCase();
+            const filteredEntries = keyword
+              ? allEntries
+                  .map(([groupName, specs]) => [
+                    groupName,
+                    specs.filter(
+                      (s) =>
+                        s.key.toLowerCase().includes(keyword) ||
+                        s.value.toLowerCase().includes(keyword) ||
+                        groupName.toLowerCase().includes(keyword),
+                    ),
+                  ] as [string, { key: string; value: string }[]])
+                  .filter(([, specs]) => specs.length > 0)
+              : allEntries;
+
+            const currentActiveGroup =
+              activeSpecGroup && filteredEntries.some(([g]) => g === activeSpecGroup)
+                ? activeSpecGroup
+                : filteredEntries[0]?.[0] || '';
+
+            const scrollToSpecGroup = (groupName: string) => {
+              setActiveSpecGroup(groupName);
+              const el = document.getElementById(`spec-${groupName}`);
+              if (el) {
+                el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }
+            };
+
+            return (
+              <div className="min-h-full bg-[#E6EDF5]">
+                <div className="mx-auto max-w-6xl space-y-6 px-5 py-6 sm:px-8 lg:py-8">
+                  {/* Product Summary & Quick Search Header Card */}
+                  <div className="rounded-2xl border border-brand-slate/15 bg-white p-5 shadow-sm sm:p-6">
+                    <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+                      <div className="flex items-start gap-4">
+                        <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-brand-slate/15 bg-[#F8FAFC] p-1.5 sm:h-20 sm:w-20">
+                          <ProductImage
+                            src={activeImage || product.thumbnail || ''}
+                            alt={product.title}
+                            className="h-full w-full object-contain"
+                          />
+                        </div>
+                        <div className="min-w-0 space-y-1.5">
+                          <div className="flex flex-wrap items-center gap-2">
+                            {product.brand_name && (
+                              <span className="rounded-md bg-brand-dark px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-white">
+                                {product.brand_name}
+                              </span>
+                            )}
+                            {product.category_name && (
+                              <span className="rounded-md border border-brand-accent/40 bg-brand-accent/10 px-2.5 py-0.5 text-xs font-semibold text-brand-navy">
+                                {product.category_name}
+                              </span>
+                            )}
+                            <span className="rounded-md bg-brand-light px-2.5 py-0.5 text-xs font-medium text-brand-slate">
+                              {allEntries.length} nhóm · {totalSpecsCount} thông số
+                            </span>
+                          </div>
+                          <h3 className="text-xl font-bold leading-snug tracking-tight text-brand-dark sm:text-2xl">
+                            {product.title}
+                          </h3>
+                          <p className="text-sm text-brand-slate">
+                            Bảng thông số được phân nhóm rõ ràng giúp bạn đối chiếu cấu hình trước khi đặt hàng.
+                          </p>
+                        </div>
                       </div>
-                    ))}
+
+                      {product.price > 0 && (
+                        <div className="shrink-0 rounded-xl border border-brand-slate/15 bg-[#F8FAFC] px-4 py-3 text-left md:text-right">
+                          <p className="text-xs font-medium text-brand-slate">Giá niêm yết</p>
+                          <p className="mt-0.5 text-xl font-extrabold text-brand-dark">
+                            {formatCurrency(product.price)}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Quick Filter Bar */}
+                    <div className="mt-5 flex flex-col gap-3 border-t border-brand-slate/10 pt-4 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="relative flex-1 sm:max-w-md">
+                        <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-brand-slate" />
+                        <input
+                          type="text"
+                          value={specSearch}
+                          onChange={(e) => setSpecSearch(e.target.value)}
+                          placeholder="Tìm nhanh thông số (VD: CPU, RAM, SSD, cổng kết nối...)"
+                          className="w-full rounded-xl border border-brand-slate/20 bg-[#F8FAFC] py-2.5 pl-10 pr-9 text-sm text-brand-dark placeholder:text-brand-slate/70 focus:border-brand-accent focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-accent/20"
+                        />
+                        {specSearch && (
+                          <button
+                            type="button"
+                            onClick={() => setSpecSearch('')}
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-brand-slate hover:bg-brand-light hover:text-brand-dark"
+                            aria-label="Xóa từ khóa tìm kiếm"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Mobile Group Pills */}
+                      <div className="flex items-center gap-2 overflow-x-auto pb-1 lg:hidden">
+                        {filteredEntries.map(([groupName, specs]) => {
+                          const isActive = currentActiveGroup === groupName;
+                          return (
+                            <button
+                              key={groupName}
+                              type="button"
+                              onClick={() => scrollToSpecGroup(groupName)}
+                              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                                isActive
+                                  ? 'bg-brand-dark text-white'
+                                  : 'border border-brand-slate/20 bg-white text-brand-slate hover:bg-brand-light hover:text-brand-dark'
+                              }`}
+                            >
+                              <span>{groupName}</span>
+                              <span
+                                className={`rounded-full px-1.5 py-0.5 text-xs ${
+                                  isActive ? 'bg-brand-accent/25 text-brand-accent' : 'bg-brand-light text-brand-slate'
+                                }`}
+                              >
+                                {specs.length}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
                   </div>
-                </section>
-              ))}
-            </div>
-          </div>
+
+                  {/* Main 2-Column Content */}
+                  <div className="grid grid-cols-1 gap-6 lg:grid-cols-[260px_1fr] lg:items-start">
+                    {/* Sticky Left Sidebar Navigation */}
+                    <aside className="hidden lg:sticky lg:top-6 lg:block">
+                      <div className="rounded-2xl border border-brand-slate/15 bg-white p-4 shadow-sm">
+                        <div className="mb-3 flex items-center gap-2 border-b border-brand-slate/10 pb-3">
+                          <Layers className="h-4 w-4 text-brand-accent" />
+                          <p className="text-xs font-bold uppercase tracking-wider text-brand-dark">
+                            Nhóm thông số
+                          </p>
+                        </div>
+                        <nav className="space-y-1.5">
+                          {filteredEntries.map(([groupName, specs]) => {
+                            const isActive = currentActiveGroup === groupName;
+                            return (
+                              <button
+                                key={groupName}
+                                type="button"
+                                onClick={() => scrollToSpecGroup(groupName)}
+                                className={`flex w-full items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-left text-sm font-semibold transition-all ${
+                                  isActive
+                                    ? 'bg-brand-dark text-white shadow-sm'
+                                    : 'text-brand-slate hover:bg-[#F4F7FA] hover:text-brand-dark'
+                                }`}
+                              >
+                                <span className="truncate">{groupName}</span>
+                                <span
+                                  className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${
+                                    isActive
+                                      ? 'bg-brand-accent/20 text-brand-accent'
+                                      : 'bg-[#ECEFF4] text-brand-slate'
+                                  }`}
+                                >
+                                  {specs.length}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </nav>
+                      </div>
+                    </aside>
+
+                    {/* Right Spec Cards */}
+                    <div className="space-y-6">
+                      {filteredEntries.length === 0 ? (
+                        <div className="rounded-2xl border border-brand-slate/15 bg-white p-10 text-center shadow-sm">
+                          <p className="text-base font-semibold text-brand-dark">
+                            Không tìm thấy thông số khớp với &ldquo;{specSearch}&rdquo;
+                          </p>
+                          <p className="mt-1 text-sm text-brand-slate">
+                            Thử tìm với từ khóa ngắn hơn như CPU, RAM, SSD hoặc màn hình.
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => setSpecSearch('')}
+                            className="mt-4 rounded-xl bg-brand-dark px-4 py-2 text-sm font-semibold text-white hover:bg-brand-navy"
+                          >
+                            Hiển thị lại toàn bộ thông số
+                          </button>
+                        </div>
+                      ) : (
+                        filteredEntries.map(([groupName, specs]) => (
+                          <section
+                            key={groupName}
+                            id={`spec-${groupName}`}
+                            className="scroll-mt-6 overflow-hidden rounded-2xl border border-brand-slate/15 bg-white shadow-sm"
+                          >
+                            {/* Section Card Header */}
+                            <div className="flex items-center justify-between gap-3 border-b border-brand-slate/15 bg-[#EEF2F6] px-5 py-3.5 sm:px-6">
+                              <div className="flex items-center gap-3">
+                                <span className="h-5 w-1.5 rounded-full bg-brand-accent" />
+                                <Cpu className="h-4 w-4 text-brand-navy" />
+                                <h4 className="text-base font-bold text-brand-dark">{groupName}</h4>
+                              </div>
+                              <span className="rounded-full border border-brand-slate/15 bg-white px-2.5 py-0.5 text-xs font-semibold text-brand-slate">
+                                {specs.length} mục
+                              </span>
+                            </div>
+
+                            {/* Zebra-Striped Spec Table */}
+                            <div className="divide-y divide-brand-slate/10">
+                              {specs.map((spec, index) => (
+                                <div
+                                  key={`${groupName}-${index}`}
+                                  className="grid grid-cols-1 gap-1.5 px-5 py-3.5 transition-colors odd:bg-white even:bg-[#F8FAFC] hover:bg-brand-accent/[0.06] sm:grid-cols-[240px_1fr] sm:gap-0 sm:px-6"
+                                >
+                                  <div className="pr-4 text-sm font-semibold text-brand-navy/75">
+                                    {spec.key}
+                                  </div>
+                                  <div className="break-words text-sm font-medium leading-6 text-brand-dark sm:border-l sm:border-brand-slate/10 sm:pl-6">
+                                    {spec.value}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </section>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
         </LayerShell>
       )}
     </div>

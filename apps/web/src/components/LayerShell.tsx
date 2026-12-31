@@ -25,7 +25,7 @@ export const LayerShell: React.FC<LayerShellProps> = ({ title, breadcrumb, onClo
       <section className={`relative flex h-full flex-col overflow-hidden bg-brand-light shadow-2xl ${fullScreen ? 'rounded-none sm:rounded-2xl' : 'mx-auto max-w-3xl rounded-none sm:rounded-2xl'}`}>
         <header className="sticky top-0 z-10 flex items-center justify-between border-b border-brand-slate/15 bg-brand-dark px-5 py-4 text-white sm:px-8">
           <div className="min-w-0">
-            {breadcrumb && <p className="mb-1 truncate text-[11px] font-medium text-brand-light/75">{breadcrumb}</p>}
+            {breadcrumb && <p className="mb-1 truncate text-xs font-medium text-brand-light/75">{breadcrumb}</p>}
             <h2 className="truncate text-lg font-semibold tracking-tight text-white sm:text-xl">{title}</h2>
           </div>
           <div className="ml-4 flex shrink-0 items-center gap-2">
