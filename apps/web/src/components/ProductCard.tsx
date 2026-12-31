@@ -35,7 +35,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   return (
     <div className="group relative flex flex-col justify-between rounded-2xl bg-white border border-brand-slate/20 shadow-sm hover:border-brand-accent hover:shadow-xl hover:shadow-brand-dark/10 hover:-translate-y-1 transition-all duration-200 overflow-hidden">
       {/* Top Image Container */}
-      <div className="relative aspect-square w-full bg-gradient-to-b from-[#F8FAFC] to-[#EEF3F8] p-6 flex items-center justify-center overflow-hidden border-b border-brand-slate/15">
+      <div className="relative aspect-square w-full bg-gradient-to-b from-[#FAF6F8] to-[#F1E6EC] p-6 flex items-center justify-center overflow-hidden border-b border-brand-slate/15">
         {/* Badges */}
         <div className="absolute top-3 left-3 z-10 flex flex-col gap-1.5 items-start">
           {product.business_status === 'DISCONTINUED' ? (
@@ -48,7 +48,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             </span>
           ) : (
             product.badge && (
-              <span className="px-2.5 py-0.5 bg-brand-dark text-brand-accent text-xs font-bold uppercase tracking-wider rounded-md shadow-sm">
+              <span className="px-2.5 py-0.5 bg-brand-dark text-white text-xs font-bold uppercase tracking-wider rounded-md shadow-sm">
                 {product.badge}
               </span>
             )
@@ -143,7 +143,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 <span
                   key={key}
                   title={`${key}: ${val}`}
-                  className="max-w-full truncate px-2 py-0.5 rounded bg-brand-light text-brand-slate text-xs font-medium border border-brand-slate/10"
+                  className="max-w-full truncate px-2 py-0.5 rounded bg-[#F3F2F4] text-brand-dark text-xs font-medium border border-brand-dark/10"
                 >
                   {val}
                 </span>
@@ -156,7 +156,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         <div className="pt-3 border-t border-brand-slate/15 space-y-3">
           <div className="flex items-baseline justify-between gap-2">
             <div>
-              <div className="text-xl font-extrabold text-rose-600 tracking-tight">
+              <div className="text-xl font-extrabold text-[#6A1E55] tracking-tight">
                 {formatCurrency(product.price)}
               </div>
               {product.original_price > product.price && (
@@ -194,7 +194,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             disabled={!isAvailableToBuy}
             className={`w-full py-2.5 px-3 rounded-xl text-sm font-bold transition-all shadow-sm ${
               isAvailableToBuy
-                ? 'bg-gradient-to-r from-brand-dark to-brand-navy hover:from-brand-accent hover:to-teal-400 hover:text-brand-dark text-white'
+                ? 'bg-gradient-to-r from-brand-dark to-brand-navy hover:from-brand-slate hover:to-brand-accent text-white'
                 : 'bg-brand-light text-brand-slate/60 border border-brand-slate/15 cursor-not-allowed shadow-none'
             }`}
           >

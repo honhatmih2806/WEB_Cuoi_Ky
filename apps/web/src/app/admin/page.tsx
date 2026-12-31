@@ -909,7 +909,7 @@ export default function AdminWarehousePage() {
           <div className="flex flex-col sm:flex-row gap-2 pt-2">
             <a
               href={forbiddenRole === 'MANAGER' ? portalUrls.manager : portalUrls.shop}
-              className="flex-1 py-2.5 bg-brand-accent hover:bg-brand-accentHover text-brand-dark text-sm font-bold rounded-lg"
+              className="flex-1 py-2.5 bg-brand-accent hover:bg-brand-accentHover text-white text-sm font-bold rounded-lg"
             >
               {forbiddenRole === 'MANAGER' ? 'Về Cổng Manager' : 'Về Trang Cửa Hàng'}
             </a>
@@ -931,7 +931,7 @@ export default function AdminWarehousePage() {
         <div className="w-full max-w-md bg-white border border-brand-slate/20 rounded-2xl overflow-hidden shadow-md">
           <div className="bg-brand-dark text-white p-6">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-bold tracking-widest uppercase px-2 py-0.5 bg-brand-navy text-brand-accent rounded">
+              <span className="text-xs font-bold tracking-widest uppercase px-2 py-0.5 bg-brand-navy text-white rounded">
                 UTETECHSTORE ADMIN
               </span>
               <a href={portalUrls.shop} className="text-sm text-brand-light/80 hover:text-brand-accent underline">
@@ -992,7 +992,7 @@ export default function AdminWarehousePage() {
             </div>
             <button
               type="submit"
-              className="w-full py-2.5 bg-brand-accent hover:bg-brand-accentHover text-brand-dark text-sm font-bold rounded-lg transition"
+              className="w-full py-2.5 bg-brand-accent hover:bg-brand-accentHover text-white text-sm font-bold rounded-lg transition"
             >
               Đăng Nhập Hệ Thống
             </button>
@@ -1066,7 +1066,7 @@ export default function AdminWarehousePage() {
               href={portalUrls.shop}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-8 h-8 rounded-lg bg-brand-accent text-brand-dark font-black text-sm flex items-center justify-center shrink-0"
+              className="w-8 h-8 rounded-lg bg-brand-accent text-white font-black text-sm flex items-center justify-center shrink-0"
               title="Mở Cửa Hàng Khách Hàng ở tab mới"
             >
               UTE
@@ -1086,7 +1086,7 @@ export default function AdminWarehousePage() {
               <button
                 type="button"
                 onClick={() => updateSidebarMode('expanded')}
-                className="px-3 py-1.5 text-sm font-bold bg-brand-accent text-brand-dark rounded-lg hover:bg-brand-accentHover transition inline-flex items-center gap-1.5"
+                className="px-3 py-1.5 text-sm font-bold bg-brand-accent text-white rounded-lg hover:bg-brand-accentHover transition inline-flex items-center gap-1.5"
               >
                 <Menu className="w-3.5 h-3.5" />
                 Hiện Menu
@@ -1100,7 +1100,7 @@ export default function AdminWarehousePage() {
             >
               <span className="relative">
                 <UserAvatar name={adminProfile.full_name} avatarUrl={adminProfile.avatar_url} size="sm" />
-                <span className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-brand-accent text-brand-dark flex items-center justify-center">
+                <span className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-brand-accent text-white flex items-center justify-center">
                   <Camera className="w-2 h-2" />
                 </span>
               </span>
@@ -1146,7 +1146,7 @@ export default function AdminWarehousePage() {
                   <span className="text-xs font-bold uppercase tracking-wider text-brand-slate truncate">
                     Danh Mục Quản Trị
                   </span>
-                  <span className="text-xs font-semibold text-teal-700 bg-teal-50 border border-teal-200/70 px-1.5 py-0.5 rounded shrink-0">
+                  <span className="text-xs font-semibold text-[#6A1E55] bg-[#F6EEF3] border border-brand-accent/40/70 px-1.5 py-0.5 rounded shrink-0">
                     11 mục
                   </span>
                 </div>
@@ -1300,7 +1300,7 @@ export default function AdminWarehousePage() {
                       aria-label={`${item.index}. ${item.label}`}
                       className={`relative w-11 h-11 rounded-xl transition flex items-center justify-center shrink-0 ${
                         isActive
-                          ? 'bg-brand-dark text-brand-accent shadow-sm'
+                          ? 'bg-brand-dark text-white shadow-sm'
                           : 'text-brand-slate hover:bg-brand-light hover:text-brand-dark'
                       }`}
                     >
@@ -1326,7 +1326,7 @@ export default function AdminWarehousePage() {
                     <div
                       className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition ${
                         isActive
-                          ? 'bg-brand-accent text-brand-dark'
+                          ? 'bg-brand-accent text-white'
                           : 'bg-brand-light text-brand-slate group-hover:bg-white group-hover:text-brand-dark'
                       }`}
                     >
@@ -1343,7 +1343,7 @@ export default function AdminWarehousePage() {
                               isActive
                                 ? 'bg-brand-accent/20 text-brand-accent'
                                 : item.badgeType === 'accent'
-                                ? 'bg-teal-50 text-teal-700 border border-teal-200/70'
+                                ? 'bg-[#F6EEF3] text-[#6A1E55] border border-brand-accent/40/70'
                                 : item.badgeType === 'warn'
                                 ? 'bg-amber-50 text-amber-700 border border-amber-200'
                                 : 'bg-gray-100 text-brand-slate'
@@ -1419,7 +1419,7 @@ export default function AdminWarehousePage() {
                 </div>
                 <button
                   onClick={() => setActiveTab('warehouse')}
-                  className="px-3.5 py-2 bg-brand-accent hover:bg-brand-accentHover text-brand-dark text-sm font-bold rounded-lg transition"
+                  className="px-3.5 py-2 bg-brand-accent hover:bg-brand-accentHover text-white text-sm font-bold rounded-lg transition"
                 >
                   Nhập Kho Ngay
                 </button>
@@ -1862,7 +1862,7 @@ export default function AdminWarehousePage() {
                                   notify(err.message || 'Lỗi phân công shipper');
                                 }
                               }}
-                              className="w-full px-2.5 py-1.5 border border-teal-200 bg-teal-50/40 rounded-lg text-xs font-semibold text-teal-900"
+                              className="w-full px-2.5 py-1.5 border border-brand-accent/40 bg-[#F6EEF3] rounded-lg text-xs font-semibold text-[#6A1E55]"
                             >
                               <option value="">-- Phân công Shipper --</option>
                               {shippers.map((sp) => (
@@ -2040,7 +2040,7 @@ export default function AdminWarehousePage() {
               </div>
               <button
                 onClick={handleTriggerAutoImport}
-                className="px-4 py-2 bg-brand-accent hover:bg-brand-accentHover text-brand-dark text-sm font-bold rounded-lg transition"
+                className="px-4 py-2 bg-brand-accent hover:bg-brand-accentHover text-white text-sm font-bold rounded-lg transition"
               >
                 Nhập Hàng Tự Động Ngay
               </button>
@@ -2089,7 +2089,7 @@ export default function AdminWarehousePage() {
                               onClick={() => handleSelectBatch(b.id)}
                               className={`px-3 py-1.5 border rounded-lg font-semibold transition ${
                                 selectedBatchId === b.id
-                                  ? 'bg-brand-dark text-brand-accent border-brand-dark'
+                                  ? 'bg-brand-dark text-white border-brand-dark'
                                   : 'border-brand-slate/30 text-brand-dark hover:border-brand-accent hover:bg-brand-light'
                               }`}
                             >
@@ -2254,7 +2254,7 @@ export default function AdminWarehousePage() {
                             <>
                               <button
                                 onClick={() => handleReviewRestock(rq.id, 'APPROVED')}
-                                className="px-3 py-1.5 bg-brand-accent hover:bg-brand-accentHover text-brand-dark rounded-lg font-bold transition"
+                                className="px-3 py-1.5 bg-brand-accent hover:bg-brand-accentHover text-white rounded-lg font-bold transition"
                               >
                                 Duyệt Nhập
                               </button>
@@ -2301,7 +2301,7 @@ export default function AdminWarehousePage() {
                 </p>
               </div>
               <div className="bg-white border border-brand-slate/15 rounded-xl p-4 shadow-sm">
-                <span className="text-xs font-bold text-teal-700 uppercase tracking-wider">SHIPPER GIAO HÀNG</span>
+                <span className="text-xs font-bold text-[#6A1E55] uppercase tracking-wider">SHIPPER GIAO HÀNG</span>
                 <p className="text-2xl font-extrabold text-brand-dark mt-1">
                   {users.filter((u) => u.role === 'SHIPPER').length}
                 </p>
@@ -2353,7 +2353,7 @@ export default function AdminWarehousePage() {
                 <button
                   type="button"
                   onClick={() => setShowCreateUserModal(true)}
-                  className="px-4 py-2 bg-brand-accent hover:bg-brand-accentHover text-brand-dark text-sm font-bold rounded-lg transition"
+                  className="px-4 py-2 bg-brand-accent hover:bg-brand-accentHover text-white text-sm font-bold rounded-lg transition"
                 >
                   + Tạo Tài Khoản Manager / User
                 </button>
@@ -2708,7 +2708,7 @@ export default function AdminWarehousePage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block font-semibold text-brand-navy mb-1">
-                        Mã chi nhánh <span className="font-normal text-teal-700">(tự động tạo)</span>
+                        Mã chi nhánh <span className="font-normal text-[#6A1E55]">(tự động tạo)</span>
                       </label>
                       <input
                         type="text"

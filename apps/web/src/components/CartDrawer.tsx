@@ -155,7 +155,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               {/* Checkout Button */}
               <button
                 onClick={() => onOpenCheckout('')}
-                className="w-full py-3.5 bg-brand-accent hover:bg-brand-accentHover text-brand-dark text-sm font-bold rounded-lg shadow-sm transition"
+                className="w-full py-3.5 bg-brand-accent hover:bg-brand-slate text-white text-sm font-bold rounded-lg shadow-sm transition"
               >
                 Tiến hành đặt hàng • {formatCurrency(subtotal)}
               </button>

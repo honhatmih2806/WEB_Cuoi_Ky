@@ -88,7 +88,7 @@ export const OpsManagementPanel: React.FC<Props> = ({ token, onNotify }) => {
             onClick={() => setSubTab(t.id as any)}
             className={`px-3.5 py-2 rounded-lg font-bold transition ${
               subTab === t.id
-                ? 'bg-brand-dark text-brand-accent'
+                ? 'bg-brand-dark text-white'
                 : 'bg-brand-light text-brand-slate hover:text-brand-dark'
             }`}
           >
@@ -309,7 +309,7 @@ export const OpsManagementPanel: React.FC<Props> = ({ token, onNotify }) => {
                         Đơn tối thiểu: {formatCurrency(p.min_order_amount)} · Tối đa: {formatCurrency(p.max_discount)}
                       </div>
                     </td>
-                    <td className="py-2.5 font-bold text-teal-700">
+                    <td className="py-2.5 font-bold text-[#6A1E55]">
                       {p.discount_type === 'SHIPPING_PERCENT'
                         ? `-${p.discount_value}% ship`
                         : p.discount_type === 'FIXED_AMOUNT'

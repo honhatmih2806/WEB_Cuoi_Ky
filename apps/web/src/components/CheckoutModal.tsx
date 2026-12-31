@@ -704,7 +704,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                           setSelectedProvinceCode('');
                           setFormData((prev) => ({ ...prev, streetDetail: '' }));
                         }}
-                        className="text-xs text-teal-700 underline font-semibold hover:text-teal-900"
+                        className="text-xs text-[#6A1E55] underline font-semibold hover:text-[#6A1E55]"
                       >
                         + Nhập địa chỉ mới
                       </button>
@@ -731,14 +731,14 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                           onClick={() => applySavedAddress(addr)}
                           className={`text-left p-3 rounded-lg border text-xs transition ${
                             active
-                              ? 'border-brand-accent bg-teal-50/60'
+                              ? 'border-brand-accent bg-[#F6EEF3]'
                               : 'border-brand-slate/15 bg-white hover:border-brand-slate/40'
                           }`}
                         >
                           <div className="font-bold text-brand-dark">
                             {addr.recipient_name} · {addr.phone}{' '}
                             {addr.is_default && (
-                              <span className="ml-1 text-xs px-1.5 py-0.5 rounded bg-brand-dark text-brand-accent">
+                              <span className="ml-1 text-xs px-1.5 py-0.5 rounded bg-brand-dark text-white">
                                 Mặc định
                               </span>
                             )}
@@ -996,7 +996,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
                       <div className="flex items-center gap-1.5 shrink-0">
                         {selectedStoreCanFulfill && selectedStoreObj?.is_recommended && (
-                          <span className="hidden sm:inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded-md bg-teal-50 border border-teal-200 text-teal-800">
+                          <span className="hidden sm:inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded-md bg-[#F6EEF3] border border-brand-accent/40 text-[#6A1E55]">
                             ★ Gần nhất
                           </span>
                         )}
@@ -1066,7 +1066,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                                       <span className="font-mono font-normal text-xs opacity-80">({st.code})</span>
                                     </span>
                                     {st.is_recommended && !isDisabled && (
-                                      <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-teal-50 border border-teal-200 text-teal-800">
+                                      <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-[#F6EEF3] border border-brand-accent/40 text-[#6A1E55]">
                                         ★ Đề xuất gần nhất
                                       </span>
                                     )}
@@ -1103,7 +1103,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                       className={`px-3 py-2 rounded-lg border text-xs flex flex-wrap items-center justify-between gap-2 ${
                         availability.routing_note.includes('→')
                           ? 'bg-amber-50 border-amber-200 text-amber-900'
-                          : 'bg-teal-50/70 border-teal-200 text-teal-900'
+                          : 'bg-[#F6EEF3] border-brand-accent/40 text-[#6A1E55]'
                       }`}
                     >
                       <span className="flex items-start gap-1.5 flex-1">
@@ -1117,7 +1117,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                             onSelectStore(recommendedStoreObj.id);
                             setUserManualStoreOverride(false);
                           }}
-                          className="px-2 py-0.5 rounded bg-white border border-teal-300 text-teal-900 font-semibold hover:bg-teal-100 shrink-0"
+                          className="px-2 py-0.5 rounded bg-white border border-brand-accent/40 text-[#6A1E55] font-semibold hover:bg-[#EFE1EA] shrink-0"
                         >
                           Chọn lại kho gần nhất
                         </button>
@@ -1189,7 +1189,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                         >
                           <div className="flex items-center justify-between text-xs">
                             <strong className="text-brand-dark">{c.name}</strong>
-                            <span className="font-bold text-teal-700">{formatCurrency(fee)}</span>
+                            <span className="font-bold text-[#6A1E55]">{formatCurrency(fee)}</span>
                           </div>
                           <div className="text-xs text-brand-slate mt-0.5">Dự kiến: {c.estimated_days}</div>
                         </button>
@@ -1228,9 +1228,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                           onClick={() => setActiveVoucherCode(p.code)}
                           className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition ${
                             active
-                              ? 'bg-teal-600 text-white border-teal-700'
+                              ? 'bg-brand-accent text-white border-teal-700'
                               : eligible
-                              ? 'bg-teal-50/70 text-teal-900 border-teal-200 hover:border-teal-500'
+                              ? 'bg-[#F6EEF3] text-[#6A1E55] border-brand-accent/40 hover:border-brand-accent/40'
                               : 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
                           }`}
                           title={p.name}

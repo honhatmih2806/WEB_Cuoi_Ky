@@ -363,7 +363,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, initialMode = 'log
 
           <button
             disabled={busy}
-            className="w-full rounded-xl bg-brand-accent hover:bg-brand-accentHover py-3.5 text-base font-bold text-brand-dark transition shadow-sm disabled:opacity-50"
+            className="w-full rounded-xl bg-brand-accent hover:bg-brand-accentHover py-3.5 text-base font-bold text-white transition shadow-sm disabled:opacity-50"
           >
             {busy
               ? 'Đang xử lý…'

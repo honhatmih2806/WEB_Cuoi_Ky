@@ -88,7 +88,7 @@ function formatCompactVnd(value: number): string {
 }
 
 const MACRO_COLORS: Record<string, string> = {
-  'Miền Nam': '#0D9488',
+  'Miền Nam': '#6A1E55',
   'Miền Bắc': '#0F172A',
   'Miền Trung': '#F59E0B',
   'Khác': '#94A3B8',
@@ -430,8 +430,8 @@ export const AdminRevenueDashboard: React.FC<{ token: string }> = ({ token }) =>
               <span className="inline-flex items-center gap-1.5 text-brand-dark">
                 <span className="w-3 h-3 rounded-sm bg-brand-dark" /> Doanh thu
               </span>
-              <span className="inline-flex items-center gap-1.5 text-teal-700">
-                <span className="w-3 h-3 rounded-sm bg-teal-500" /> Lợi nhuận
+              <span className="inline-flex items-center gap-1.5 text-[#6A1E55]">
+                <span className="w-3 h-3 rounded-sm bg-brand-accent" /> Lợi nhuận
               </span>
             </div>
           </div>
@@ -445,7 +445,7 @@ export const AdminRevenueDashboard: React.FC<{ token: string }> = ({ token }) =>
                 </span>
                 <span className="shrink-0 text-brand-slate">
                   DT: <strong className="text-brand-dark">{formatCurrency(hoveredStore.revenue)}</strong> · LN:{' '}
-                  <strong className="text-teal-700">{formatCurrency(hoveredStore.profit)}</strong> ({hoveredStore.orders} đơn)
+                  <strong className="text-[#6A1E55]">{formatCurrency(hoveredStore.profit)}</strong> ({hoveredStore.orders} đơn)
                 </span>
               </>
             ) : (
@@ -513,7 +513,7 @@ export const AdminRevenueDashboard: React.FC<{ token: string }> = ({ token }) =>
                           width="30"
                           height={revH}
                           rx="6"
-                          fill={isHovered ? '#1E293B' : '#0B132B'}
+                          fill={isHovered ? '#1E293B' : '#1A1A1D'}
                         />
                         <rect
                           x={cx + 4}
@@ -521,7 +521,7 @@ export const AdminRevenueDashboard: React.FC<{ token: string }> = ({ token }) =>
                           width="26"
                           height={profH}
                           rx="6"
-                          fill={isHovered ? '#0D9488' : '#14B8A6'}
+                          fill={isHovered ? '#6A1E55' : '#A64D79'}
                         />
                         <text
                           x={cx}
@@ -571,7 +571,7 @@ export const AdminRevenueDashboard: React.FC<{ token: string }> = ({ token }) =>
                       <div className="text-right shrink-0">
                         <div className="font-bold text-brand-dark">
                           {formatCurrency(st.revenue)}{' '}
-                          <span className="text-xs font-semibold text-teal-700">({share}%)</span>
+                          <span className="text-xs font-semibold text-[#6A1E55]">({share}%)</span>
                         </div>
                         <div className="text-xs text-brand-slate">
                           Lợi nhuận: {formatCompactVnd(st.profit)} · {st.orders} đơn
@@ -609,7 +609,7 @@ export const AdminRevenueDashboard: React.FC<{ token: string }> = ({ token }) =>
                 </span>
                 <span className="text-brand-slate">
                   DT: <strong className="text-brand-dark">{formatCurrency(hoveredDay.revenue)}</strong> · LN:{' '}
-                  <strong className="text-teal-700">{formatCurrency(hoveredDay.profit)}</strong> ·{' '}
+                  <strong className="text-[#6A1E55]">{formatCurrency(hoveredDay.profit)}</strong> ·{' '}
                   <strong>{hoveredDay.orders} đơn</strong>
                 </span>
               </>
@@ -634,8 +634,8 @@ export const AdminRevenueDashboard: React.FC<{ token: string }> = ({ token }) =>
               >
                 <defs>
                   <linearGradient id="revAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#0D9488" stopOpacity="0.22" />
-                    <stop offset="100%" stopColor="#0D9488" stopOpacity="0.02" />
+                    <stop offset="0%" stopColor="#6A1E55" stopOpacity="0.22" />
+                    <stop offset="100%" stopColor="#6A1E55" stopOpacity="0.02" />
                   </linearGradient>
                 </defs>
 
@@ -666,7 +666,7 @@ export const AdminRevenueDashboard: React.FC<{ token: string }> = ({ token }) =>
                     <polyline
                       points={revPolyline}
                       fill="none"
-                      stroke="#0B132B"
+                      stroke="#1A1A1D"
                       strokeWidth="2.5"
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -674,7 +674,7 @@ export const AdminRevenueDashboard: React.FC<{ token: string }> = ({ token }) =>
                     <polyline
                       points={profPolyline}
                       fill="none"
-                      stroke="#14B8A6"
+                      stroke="#A64D79"
                       strokeWidth="2"
                       strokeDasharray="4 3"
                       strokeLinecap="round"
@@ -710,7 +710,7 @@ export const AdminRevenueDashboard: React.FC<{ token: string }> = ({ token }) =>
                             width="26"
                             height={chartBottomY - pt.revY}
                             rx="6"
-                            fill="#0B132B"
+                            fill="#1A1A1D"
                           />
                           <rect
                             x={pt.cx + 4}
@@ -718,7 +718,7 @@ export const AdminRevenueDashboard: React.FC<{ token: string }> = ({ token }) =>
                             width="22"
                             height={chartBottomY - pt.profY}
                             rx="6"
-                            fill="#14B8A6"
+                            fill="#A64D79"
                           />
                         </>
                       ) : (
@@ -737,7 +737,7 @@ export const AdminRevenueDashboard: React.FC<{ token: string }> = ({ token }) =>
                             cx={pt.cx}
                             cy={pt.revY}
                             r={isHovered ? 6 : 4.5}
-                            fill="#0B132B"
+                            fill="#1A1A1D"
                             stroke="#FFFFFF"
                             strokeWidth="2"
                           />
@@ -745,7 +745,7 @@ export const AdminRevenueDashboard: React.FC<{ token: string }> = ({ token }) =>
                             cx={pt.cx}
                             cy={pt.profY}
                             r={isHovered ? 5 : 3.5}
-                            fill="#14B8A6"
+                            fill="#A64D79"
                             stroke="#FFFFFF"
                             strokeWidth="1.5"
                           />
@@ -837,7 +837,7 @@ export const AdminRevenueDashboard: React.FC<{ token: string }> = ({ token }) =>
                         </span>
                       </div>
                       <span className="shrink-0 font-bold text-brand-dark whitespace-nowrap">
-                        {prod.units} máy · <span className="text-teal-700">{formatCompactVnd(prod.revenue)}</span>
+                        {prod.units} máy · <span className="text-[#6A1E55]">{formatCompactVnd(prod.revenue)}</span>
                       </span>
                     </div>
                     <div className="w-full h-2.5 bg-brand-light rounded-full overflow-hidden">
@@ -845,7 +845,7 @@ export const AdminRevenueDashboard: React.FC<{ token: string }> = ({ token }) =>
                         className="h-full rounded-full transition-all duration-300"
                         style={{
                           width: `${widthPct}%`,
-                          background: idx === 0 ? 'linear-gradient(90deg, #0B132B, #14B8A6)' : '#1C2541',
+                          background: idx === 0 ? 'linear-gradient(90deg, #1A1A1D, #A64D79)' : '#3B1C32',
                         }}
                       />
                     </div>
@@ -949,7 +949,7 @@ export const AdminRevenueDashboard: React.FC<{ token: string }> = ({ token }) =>
                         </div>
                         <span className="font-bold text-brand-dark shrink-0">
                           {formatCompactVnd(reg.revenue)}{' '}
-                          <span className="text-xs text-teal-700">({reg.share_pct}%)</span>
+                          <span className="text-xs text-[#6A1E55]">({reg.share_pct}%)</span>
                         </span>
                       </div>
                       <div className="w-full h-2.5 bg-brand-light rounded-full overflow-hidden">
@@ -957,7 +957,7 @@ export const AdminRevenueDashboard: React.FC<{ token: string }> = ({ token }) =>
                           className="h-full rounded-full"
                           style={{
                             width: `${pctBar}%`,
-                            backgroundColor: MACRO_COLORS[reg.macro_region] || '#0D9488',
+                            backgroundColor: MACRO_COLORS[reg.macro_region] || '#6A1E55',
                           }}
                         />
                       </div>
@@ -991,7 +991,7 @@ export const AdminRevenueDashboard: React.FC<{ token: string }> = ({ token }) =>
               >
                 <div className="flex items-center justify-between gap-2 text-sm">
                   <span className="font-bold text-brand-dark truncate">{cat.category_name}</span>
-                  <span className="text-xs font-extrabold text-teal-700 shrink-0">{cat.share_pct}%</span>
+                  <span className="text-xs font-extrabold text-[#6A1E55] shrink-0">{cat.share_pct}%</span>
                 </div>
                 <div className="w-full h-2.5 bg-white rounded-full overflow-hidden">
                   <div

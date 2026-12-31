@@ -1164,7 +1164,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                                   <div className="ml-4 pl-3.5 border-l-2 border-brand-accent bg-brand-light/80 rounded-r-xl p-3 space-y-1">
                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                       <div className="flex items-center gap-1.5">
-                                        <span className="text-xs font-bold uppercase px-2 py-0.5 rounded bg-brand-dark text-brand-accent">
+                                        <span className="text-xs font-bold uppercase px-2 py-0.5 rounded bg-brand-dark text-white">
                                           {rev.replied_by_role === 'ADMIN'
                                             ? 'Phản hồi từ Admin'
                                             : 'Phản hồi từ Quản lý chi nhánh'}
@@ -1244,7 +1244,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
             };
 
             return (
-              <div className="min-h-full bg-[#E6EDF5]">
+              <div className="min-h-full bg-[#F2F1F3]">
                 <div className="mx-auto max-w-6xl space-y-6 px-5 py-6 sm:px-8 lg:py-8">
                   {/* Product Summary & Quick Search Header Card */}
                   <div className="rounded-2xl border border-brand-slate/15 bg-white p-5 shadow-sm sm:p-6">
