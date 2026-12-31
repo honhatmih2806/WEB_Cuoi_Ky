@@ -897,7 +897,7 @@ export default function AdminWarehousePage() {
 
   if (forbiddenRole && !token) {
     return (
-      <div className="min-h-screen bg-brand-light flex items-center justify-center p-4">
+      <div className="min-h-screen flex items-center justify-center p-4">
         <div className="w-full max-w-md bg-white border border-red-200 rounded-2xl p-8 shadow-sm space-y-4 text-center">
           <span className="inline-block text-xs font-bold tracking-widest uppercase px-2.5 py-1 bg-red-50 text-red-700 rounded">
             403 · KHÔNG CÓ QUYỀN TRUY CẬP
@@ -927,7 +927,7 @@ export default function AdminWarehousePage() {
 
   if (!token) {
     return (
-      <div className="min-h-screen bg-brand-light flex items-center justify-center p-4">
+      <div className="min-h-screen flex items-center justify-center p-4">
         <div className="w-full max-w-md bg-white border border-brand-slate/20 rounded-2xl overflow-hidden shadow-md">
           <div className="bg-brand-dark text-white p-6">
             <div className="flex items-center justify-between mb-2">
@@ -1021,7 +1021,7 @@ export default function AdminWarehousePage() {
   }
 
   return (
-    <div className="min-h-screen bg-brand-light text-brand-dark">
+    <div className="min-h-screen text-brand-dark">
       {toast && (
         <div className="fixed bottom-6 right-6 z-50 bg-brand-dark text-white px-4 py-3 rounded-lg shadow-xl text-sm font-medium flex items-center gap-2 border border-brand-accent">
           <span className="w-2 h-2 rounded-full bg-brand-accent shrink-0" />

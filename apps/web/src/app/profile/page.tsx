@@ -418,7 +418,7 @@ export default function UserProfilePage() {
 
   if (loading) {
     return (
-      <main className="min-h-screen bg-brand-light flex items-center justify-center p-4">
+      <main className="min-h-screen flex items-center justify-center p-4">
         <p className="text-sm text-brand-slate animate-pulse">Đang tải hồ sơ tài khoản...</p>
       </main>
     );
@@ -426,7 +426,7 @@ export default function UserProfilePage() {
 
   if (notSignedIn || !profile) {
     return (
-      <main className="min-h-screen bg-brand-light flex items-center justify-center p-4">
+      <main className="min-h-screen flex items-center justify-center p-4">
         <div className="w-full max-w-md bg-white border border-brand-slate/20 rounded-2xl p-8 text-center space-y-4 shadow-sm">
           <span className="inline-block text-xs font-bold tracking-widest uppercase px-2.5 py-1 bg-brand-dark text-brand-accent rounded">
             TÀI KHOẢN KHÁCH HÀNG
@@ -447,7 +447,7 @@ export default function UserProfilePage() {
   }
 
   return (
-    <main className="min-h-screen bg-brand-light text-brand-dark">
+    <main className="min-h-screen text-brand-dark">
       {/* Header */}
       <header className="bg-brand-dark text-white border-b border-brand-navy sticky top-0 z-30">
         <div className="max-w-5xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-4">

@@ -143,11 +143,11 @@ export const Navbar: React.FC<NavbarProps> = ({
               <span className="text-base sm:text-lg font-bold tracking-tight text-brand-dark group-hover:text-brand-slate transition-colors">
                 UteTechStore
               </span>
-              <span className="hidden xs:inline-block sm:inline-block text-[9px] font-bold tracking-widest px-1.5 py-0.5 bg-brand-navy text-brand-accent uppercase rounded">
+              <span className="hidden xs:inline-block sm:inline-block text-xs font-bold tracking-widest px-1.5 py-0.5 bg-brand-navy text-brand-accent uppercase rounded">
                 PREMIUM
               </span>
             </div>
-            <p className="text-[10px] text-brand-slate tracking-wider font-medium uppercase hidden sm:block">
+            <p className="text-xs text-brand-slate tracking-wider font-medium uppercase hidden sm:block">
               Hệ Thống Thiết Bị Công Nghệ Cao Cấp
             </p>
           </div>
@@ -178,7 +178,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               >
                 <UserAvatar name={authUser.full_name} avatarUrl={authUser.avatar_url} size="xs" />
                 <span className="truncate">{authUser.full_name}</span>
-                <span className="hidden sm:inline text-[11px] px-1.5 py-0.5 rounded bg-brand-dark text-brand-accent font-bold">
+                <span className="hidden sm:inline text-xs px-1.5 py-0.5 rounded bg-brand-dark text-brand-accent font-bold">
                   {authUser.role}
                 </span>
               </a>
@@ -214,7 +214,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <ShoppingBag className="w-4 h-4 text-brand-accent" />
             <span className="hidden sm:inline">Giỏ hàng</span>
             {cartCount > 0 && (
-              <span className="w-5 h-5 rounded-full bg-brand-accent text-brand-dark text-[11px] font-black flex items-center justify-center">
+              <span className="w-5 h-5 rounded-full bg-brand-accent text-brand-dark text-xs font-black flex items-center justify-center">
                 {cartCount}
               </span>
             )}

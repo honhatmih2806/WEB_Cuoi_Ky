@@ -316,7 +316,7 @@ export default function ShipperPortalPage() {
 
   if (!loading && forbiddenRole && !token) {
     return (
-      <main className="min-h-screen bg-brand-light flex items-center justify-center p-4">
+      <main className="min-h-screen flex items-center justify-center p-4">
         <div className="max-w-md w-full bg-white border border-rose-200 rounded-2xl p-8 text-center space-y-4 shadow-sm">
           <span className="inline-block px-2.5 py-1 rounded bg-rose-50 text-rose-700 text-xs font-bold uppercase">
             403 · KHÔNG CÓ QUYỀN TRUY CẬP
@@ -353,7 +353,7 @@ export default function ShipperPortalPage() {
       : null;
 
     return (
-      <main className="min-h-screen bg-brand-light flex items-center justify-center p-4 py-8">
+      <main className="min-h-screen flex items-center justify-center p-4 py-8">
         <div
           className={`w-full bg-white border border-brand-slate/15 rounded-2xl p-6 sm:p-8 shadow-sm space-y-5 transition-all ${
             authMode === 'apply' ? 'max-w-2xl' : 'max-w-md'
@@ -826,7 +826,7 @@ export default function ShipperPortalPage() {
   }
 
   return (
-    <main className="min-h-screen bg-brand-light text-brand-dark">
+    <main className="min-h-screen text-brand-dark">
       <header className="bg-brand-dark text-white border-b border-brand-navy sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">

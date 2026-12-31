@@ -69,8 +69,8 @@ export const OrderStatusProgress: React.FC<Props> = ({ status, cancelledAt, canc
     return (
       <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-800 space-y-0.5">
         <div className="font-bold">Đơn hàng đã bị hủy — Tồn kho đã được hoàn trả về chi nhánh</div>
-        {cancelledAt && <div className="text-[11px] text-rose-700">Thời gian hủy: {cancelledAt}</div>}
-        {cancelReason && <div className="text-[11px] text-rose-700">Lý do: {cancelReason}</div>}
+        {cancelledAt && <div className="text-xs text-rose-700">Thời gian hủy: {cancelledAt}</div>}
+        {cancelReason && <div className="text-xs text-rose-700">Lý do: {cancelReason}</div>}
       </div>
     );
   }
@@ -83,7 +83,7 @@ export const OrderStatusProgress: React.FC<Props> = ({ status, cancelledAt, canc
             ? 'Đơn hàng đã được Trả hàng & Hoàn tiền thành công'
             : 'Đang chờ cửa hàng xử lý yêu cầu Trả hàng - Hoàn tiền'}
         </div>
-        {cancelReason && <div className="text-[11px] text-orange-800">Lý do: {cancelReason}</div>}
+        {cancelReason && <div className="text-xs text-orange-800">Lý do: {cancelReason}</div>}
       </div>
     );
   }
@@ -91,7 +91,7 @@ export const OrderStatusProgress: React.FC<Props> = ({ status, cancelledAt, canc
   const currentStep = getOrderStatusMeta(normalized).step;
 
   return (
-    <div className="grid grid-cols-4 gap-1.5 text-center py-2 border-y border-brand-slate/15 text-[10px]">
+    <div className="grid grid-cols-4 gap-1.5 text-center py-2 border-y border-brand-slate/15 text-xs">
       {STEPS.map((s) => {
         const active = s.num <= currentStep;
         return (

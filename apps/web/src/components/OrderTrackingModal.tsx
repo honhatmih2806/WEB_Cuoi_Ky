@@ -95,7 +95,7 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
             <h2 className="text-sm font-bold text-white uppercase tracking-wide">
               Tra Cứu Vận Đơn &amp; Trạng Thái
             </h2>
-            <p className="text-[11px] text-brand-light/75">
+            <p className="text-xs text-brand-light/75">
               {authUser
                 ? 'Chọn đơn hàng gần đây của bạn hoặc nhập mã vận đơn của bạn'
                 : 'Yêu cầu đăng nhập để bảo vệ thông tin cá nhân và đơn hàng'}
@@ -172,10 +172,10 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
           {authUser && myOrders.length > 0 && (
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-brand-slate uppercase tracking-wider">
+                <span className="text-xs font-bold text-brand-slate uppercase tracking-wider">
                   Đơn hàng gần đây của bạn ({myOrders.length})
                 </span>
-                <a href="/profile" className="text-[11px] font-semibold text-brand-dark hover:text-brand-accent underline">
+                <a href="/profile" className="text-xs font-semibold text-brand-dark hover:text-brand-accent underline">
                   Mở trang Hồ sơ →
                 </a>
               </div>
@@ -192,7 +192,7 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
                         setOrderCode(o.order_code);
                         setErrorMsg('');
                       }}
-                      className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-mono transition ${
+                      className={`px-2.5 py-1.5 rounded-lg border text-xs font-mono transition ${
                         isSelected
                           ? 'bg-brand-dark text-brand-accent border-brand-dark font-bold'
                           : 'bg-brand-light text-brand-dark border-brand-slate/20 hover:border-brand-accent'
@@ -216,18 +216,18 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
             <div className="p-5 rounded-xl bg-brand-light border border-brand-slate/15 space-y-4">
               <div className="flex justify-between items-start gap-3">
                 <div>
-                  <span className="text-[10px] text-brand-slate font-semibold uppercase">Mã đơn hàng:</span>
+                  <span className="text-xs text-brand-slate font-semibold uppercase">Mã đơn hàng:</span>
                   <div className="flex items-center gap-2 mt-0.5">
                     <span className="text-sm font-bold text-brand-dark font-mono">{order.order_code}</span>
                     {order.shipping_priority === 'EXPRESS' && (
-                      <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-200 text-[10px] font-bold">
+                      <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold">
                         HỎA TỐC
                       </span>
                     )}
                   </div>
-                  <div className="text-[11px] text-brand-slate mt-0.5">Thời gian tạo: {order.created_at}</div>
+                  <div className="text-xs text-brand-slate mt-0.5">Thời gian tạo: {order.created_at}</div>
                   {order.store_name && (
-                    <div className="text-[11px] text-brand-slate mt-0.5">
+                    <div className="text-xs text-brand-slate mt-0.5">
                       Chi nhánh xử lý: <strong className="text-brand-dark">{order.store_name}</strong>
                     </div>
                   )}
@@ -253,7 +253,7 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
 
               {/* Items List */}
               <div className="border-t border-brand-slate/15 pt-3 space-y-2">
-                <span className="text-[11px] font-bold text-brand-dark uppercase">Sản Phẩm Trong Đơn</span>
+                <span className="text-xs font-bold text-brand-dark uppercase">Sản Phẩm Trong Đơn</span>
                 <div className="space-y-1.5">
                   {order.items?.map((it, idx) => (
                     <div key={idx} className="flex justify-between items-center gap-3 text-xs py-1.5 border-b border-brand-slate/10 last:border-0">
@@ -279,12 +279,12 @@ export const OrderTrackingModal: React.FC<OrderTrackingModalProps> = ({
                               title="Bấm để xem chi tiết mặt hàng đã đặt"
                             >
                               <span>{it.product_title}</span>
-                              <span className="text-[11px] text-brand-accent shrink-0">↗</span>
+                              <span className="text-xs text-brand-accent shrink-0">↗</span>
                             </a>
                           ) : (
                             <div className="font-semibold text-brand-dark">{it.product_title}</div>
                           )}
-                          <div className="text-[10px] text-brand-slate">Số lượng: {it.quantity}</div>
+                          <div className="text-xs text-brand-slate">Số lượng: {it.quantity}</div>
                         </div>
                       </div>
                       <div className="font-bold text-brand-dark shrink-0">{formatCurrency(it.subtotal)}</div>

@@ -161,7 +161,7 @@ export const SynergyAdvisorModal: React.FC<SynergyAdvisorModalProps> = ({
             <h2 className="text-sm sm:text-base font-bold text-white uppercase tracking-wide">
               Hệ Thống Tư Vấn Cấu Hình Theo Kho Thực Tế
             </h2>
-            <p className="text-[11px] text-brand-light/75">
+            <p className="text-xs text-brand-light/75">
               Đề xuất sản phẩm còn hàng từ toàn bộ danh mục cửa hàng khớp đúng nhu cầu &amp; tầm ngân sách
             </p>
           </div>
@@ -221,7 +221,7 @@ export const SynergyAdvisorModal: React.FC<SynergyAdvisorModalProps> = ({
                   }`}
                 >
                   <div className="text-xs font-bold text-brand-dark">{item.title}</div>
-                  <div className="text-[11px] text-brand-slate mt-0.5 leading-snug">{item.desc}</div>
+                  <div className="text-xs text-brand-slate mt-0.5 leading-snug">{item.desc}</div>
                 </button>
               ))}
             </div>
@@ -250,7 +250,7 @@ export const SynergyAdvisorModal: React.FC<SynergyAdvisorModalProps> = ({
                   }`}
                 >
                   <div className="text-xs font-bold text-brand-dark">{b.title}</div>
-                  <div className="text-[10px] text-brand-slate mt-0.5">{b.desc}</div>
+                  <div className="text-xs text-brand-slate mt-0.5">{b.desc}</div>
                 </button>
               ))}
             </div>
@@ -273,7 +273,7 @@ export const SynergyAdvisorModal: React.FC<SynergyAdvisorModalProps> = ({
             <div ref={resultRef} className="mt-4 scroll-mt-4 p-5 sm:p-6 rounded-xl border border-brand-slate/15 bg-brand-light space-y-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-brand-accent text-brand-dark uppercase tracking-wider">
+                  <span className="text-xs font-bold px-2 py-0.5 rounded bg-brand-accent text-brand-dark uppercase tracking-wider">
                     Đề Xuất Khớp Kho &amp; Ngân Sách
                   </span>
                   <h3 className="text-base font-bold text-brand-dark mt-1.5">
@@ -285,7 +285,7 @@ export const SynergyAdvisorModal: React.FC<SynergyAdvisorModalProps> = ({
                   <button
                     type="button"
                     onClick={handleToggleBreakdown}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-brand-accent/15 border border-brand-slate/30 hover:border-brand-accent text-brand-dark text-[11px] font-bold rounded-lg transition"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-brand-accent/15 border border-brand-slate/30 hover:border-brand-accent text-brand-dark text-xs font-bold rounded-lg transition"
                   >
                     <Table2 className="w-3.5 h-3.5 text-brand-accent" />
                     <span>Chi Tiết Cấu Hình &amp; Giá</span>
@@ -295,7 +295,7 @@ export const SynergyAdvisorModal: React.FC<SynergyAdvisorModalProps> = ({
                     <button
                       type="button"
                       onClick={handleAddAll}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-brand-dark hover:bg-brand-navy text-white text-[11px] font-semibold rounded-lg transition"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-brand-dark hover:bg-brand-navy text-white text-xs font-semibold rounded-lg transition"
                     >
                       <ShoppingCart className="w-3.5 h-3.5" />
                       <span>Thêm Cả Bộ Vào Giỏ</span>
@@ -308,17 +308,17 @@ export const SynergyAdvisorModal: React.FC<SynergyAdvisorModalProps> = ({
               {showBreakdown && (
                 <div className="rounded-xl border border-brand-accent/50 bg-white overflow-hidden shadow-sm">
                   <div className="px-4 py-2.5 bg-brand-navy text-white flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold uppercase tracking-wider">
+                    <span className="text-xs font-bold uppercase tracking-wider">
                       Bảng Chi Tiết Cấu Hình &amp; Báo Giá Từng Thành Phần ({breakdownRows.length} mục)
                     </span>
                     {loadingSpecs && (
-                      <span className="text-[10px] text-brand-accent font-medium">Đang tải thông số...</span>
+                      <span className="text-xs text-brand-accent font-medium">Đang tải thông số...</span>
                     )}
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs border-collapse">
                       <thead>
-                        <tr className="bg-brand-light border-b border-brand-slate/15 text-[10px] uppercase tracking-wider text-brand-slate">
+                        <tr className="bg-brand-light border-b border-brand-slate/15 text-xs uppercase tracking-wider text-brand-slate">
                           <th className="py-2.5 px-3 w-10 text-center">#</th>
                           <th className="py-2.5 px-3">Thành phần</th>
                           <th className="py-2.5 px-3">Thiết bị &amp; Thông số cấu hình</th>
@@ -332,16 +332,16 @@ export const SynergyAdvisorModal: React.FC<SynergyAdvisorModalProps> = ({
                           <tr key={row.id} className="hover:bg-brand-light/40 align-top">
                             <td className="py-3 px-3 text-center font-bold text-brand-slate">{idx + 1}</td>
                             <td className="py-3 px-3 whitespace-nowrap">
-                              <span className="inline-block px-2 py-0.5 rounded bg-brand-accent/15 text-brand-dark text-[10px] font-bold">
+                              <span className="inline-block px-2 py-0.5 rounded bg-brand-accent/15 text-brand-dark text-xs font-bold">
                                 {row.role}
                               </span>
-                              <div className="text-[10px] text-brand-slate mt-1">
+                              <div className="text-xs text-brand-slate mt-1">
                                 {row.product.category_name || 'Thiết bị'}
                               </div>
                             </td>
                             <td className="py-3 px-3 min-w-[240px]">
                               <div className="font-bold text-brand-dark leading-snug">{row.product.title}</div>
-                              <div className="text-[10px] text-brand-slate mt-0.5">
+                              <div className="text-xs text-brand-slate mt-0.5">
                                 Hãng: <strong className="text-brand-navy">{row.product.brand_name || 'Chính hãng'}</strong> · Tồn kho: <strong>{row.product.stock}</strong>
                               </div>
                               {row.specs.length > 0 && (
@@ -350,7 +350,7 @@ export const SynergyAdvisorModal: React.FC<SynergyAdvisorModalProps> = ({
                                     <span
                                       key={`${row.id}-sp-${sIdx}`}
                                       title={`${sp.spec_key}: ${sp.spec_value}`}
-                                      className="inline-block max-w-[260px] truncate px-2 py-0.5 rounded bg-brand-light border border-brand-slate/15 text-[10px] text-brand-navy"
+                                      className="inline-block max-w-[260px] truncate px-2 py-0.5 rounded bg-brand-light border border-brand-slate/15 text-xs text-brand-navy"
                                     >
                                       {sp.spec_key}: <strong>{sp.spec_value}</strong>
                                     </span>
@@ -386,7 +386,7 @@ export const SynergyAdvisorModal: React.FC<SynergyAdvisorModalProps> = ({
                           </td>
                         </tr>
                         <tr className="bg-brand-dark text-white">
-                          <td colSpan={5} className="py-2.5 px-3 text-right font-bold uppercase text-[11px] tracking-wider">
+                          <td colSpan={5} className="py-2.5 px-3 text-right font-bold uppercase text-xs tracking-wider">
                             Tổng thanh toán dự kiến:
                           </td>
                           <td className="py-2.5 px-3 text-right font-extrabold text-brand-accent text-sm whitespace-nowrap">
@@ -404,14 +404,14 @@ export const SynergyAdvisorModal: React.FC<SynergyAdvisorModalProps> = ({
                 {recommendation.matched_iphone && (
                   <div className="p-4 rounded-xl border border-brand-slate/15 bg-white flex flex-col justify-between gap-3">
                     <div className="space-y-1.5">
-                      <div className="flex items-center justify-between text-[10px] font-bold uppercase text-brand-slate">
+                      <div className="flex items-center justify-between text-xs font-bold uppercase text-brand-slate">
                         <span>Thiết Bị Chính Đề Xuất</span>
                         <span className="text-brand-dark">{recommendation.matched_iphone.brand_name || 'Chính hãng'}</span>
                       </div>
                       <div className="text-xs font-bold text-brand-dark leading-snug line-clamp-2">
                         {recommendation.matched_iphone.title}
                       </div>
-                      <div className="text-[11px] text-brand-slate">
+                      <div className="text-xs text-brand-slate">
                         {recommendation.matched_iphone.category_name} · Còn {recommendation.matched_iphone.stock} sản phẩm
                       </div>
                       <div className="text-sm text-brand-dark font-extrabold">
@@ -421,7 +421,7 @@ export const SynergyAdvisorModal: React.FC<SynergyAdvisorModalProps> = ({
                     <button
                       type="button"
                       onClick={() => onAddProductToCart(recommendation.matched_iphone!)}
-                      className="w-full py-2 bg-brand-dark hover:bg-brand-accent hover:text-brand-dark text-white text-[11px] font-semibold rounded-lg transition"
+                      className="w-full py-2 bg-brand-dark hover:bg-brand-accent hover:text-brand-dark text-white text-xs font-semibold rounded-lg transition"
                     >
                       Thêm Vào Giỏ Hàng
                     </button>
@@ -431,14 +431,14 @@ export const SynergyAdvisorModal: React.FC<SynergyAdvisorModalProps> = ({
                 {recommendation.matched_nvidia && (
                   <div className="p-4 rounded-xl border border-brand-slate/15 bg-white flex flex-col justify-between gap-3">
                     <div className="space-y-1.5">
-                      <div className="flex items-center justify-between text-[10px] font-bold uppercase text-brand-slate">
+                      <div className="flex items-center justify-between text-xs font-bold uppercase text-brand-slate">
                         <span>Thiết Bị Bổ Trợ Tương Thích</span>
                         <span className="text-brand-dark">{recommendation.matched_nvidia.brand_name || 'Chính hãng'}</span>
                       </div>
                       <div className="text-xs font-bold text-brand-dark leading-snug line-clamp-2">
                         {recommendation.matched_nvidia.title}
                       </div>
-                      <div className="text-[11px] text-brand-slate">
+                      <div className="text-xs text-brand-slate">
                         {recommendation.matched_nvidia.category_name} · Còn {recommendation.matched_nvidia.stock} sản phẩm
                       </div>
                       <div className="text-sm text-brand-dark font-extrabold">
@@ -448,7 +448,7 @@ export const SynergyAdvisorModal: React.FC<SynergyAdvisorModalProps> = ({
                     <button
                       type="button"
                       onClick={() => onAddProductToCart(recommendation.matched_nvidia!)}
-                      className="w-full py-2 bg-brand-dark hover:bg-brand-accent hover:text-brand-dark text-white text-[11px] font-semibold rounded-lg transition"
+                      className="w-full py-2 bg-brand-dark hover:bg-brand-accent hover:text-brand-dark text-white text-xs font-semibold rounded-lg transition"
                     >
                       Thêm Vào Giỏ Hàng
                     </button>
@@ -465,7 +465,7 @@ export const SynergyAdvisorModal: React.FC<SynergyAdvisorModalProps> = ({
               {/* Real Summary Table */}
               {recommendation.benchmark_scores && (
                 <div className="rounded-lg border border-brand-slate/15 overflow-hidden bg-white text-xs">
-                  <div className="p-2.5 bg-brand-dark font-bold text-white text-[11px] uppercase tracking-wider border-b border-brand-navy">
+                  <div className="p-2.5 bg-brand-dark font-bold text-white text-xs uppercase tracking-wider border-b border-brand-navy">
                     Tổng Hợp Ngân Sách &amp; Cấu Hình Thực Tế
                   </div>
                   {Object.entries(recommendation.benchmark_scores).map(([k, v], idx) => (
