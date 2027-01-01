@@ -92,7 +92,7 @@ const POLICY_DOCS: Record<PolicyKey, { title: string; subtitle: string; sections
       },
       {
         heading: '3. Liên hệ hỗ trợ',
-        body: 'Hotline kỹ thuật: 1800-8899 (Miễn phí) · Email: support@utetechstore.com.',
+        body: 'Hotline kỹ thuật: 1800-8899 (Miễn phí) · Email: support@protechstore.com.',
       },
     ],
   },
@@ -162,7 +162,7 @@ export const Footer: React.FC = () => {
             <div className="space-y-1.5 text-sm text-brand-light/75 pt-1">
               <p><strong className="text-white">Giấy phép kinh doanh:</strong> 0109887766 do Sở KH&amp;ĐT cấp</p>
               <p><strong className="text-white">Hotline kỹ thuật:</strong> 1800-8899 (Miễn phí 24/7)</p>
-              <p><strong className="text-white">Email:</strong> support@utetechstore.com</p>
+              <p><strong className="text-white">Email:</strong> support@protechstore.com</p>
             </div>
           </div>
 

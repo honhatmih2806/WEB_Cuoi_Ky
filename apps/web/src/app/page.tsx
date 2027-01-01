@@ -1134,7 +1134,7 @@ export default function StoreHomePage() {
                     1800-8899
                   </a>
                   <div className="text-[11px] text-brand-slate">
-                    Email báo giá: <strong className="text-brand-dark">support@utetechstore.com</strong>
+                    Email báo giá: <strong className="text-brand-dark">support@protechstore.com</strong>
                   </div>
                 </div>
                 <div className="flex flex-col sm:flex-row gap-2 pt-1">
