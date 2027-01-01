@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Check, ChevronDown, Cpu, Layers, MessageSquare, Search, ShieldCheck, Star, Store as StoreIcon, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Cpu, Layers, MessageSquare, Play, Search, ShieldCheck, Star, Store as StoreIcon, X } from 'lucide-react';
 import { Product, Review, StoreInfo, StoreRatingSummary } from '../types';
 import { formatCurrency } from './ProductCard';
 import { ProductImage } from './ProductImage';
@@ -236,7 +236,8 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
         if (cancelled) return;
         if (fullData) {
           setProduct(fullData);
-          if (fullData.thumbnail) setActiveImage(fullData.thumbnail);
+          const firstMedia = (fullData.gallery && fullData.gallery[0]) || fullData.thumbnail;
+          if (firstMedia) setActiveImage(firstMedia);
         }
         setLoading(false);
       });
@@ -368,36 +369,104 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
         {/* Modal Body */}
         <div className="p-5 sm:p-8 overflow-y-auto space-y-8 flex-1">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
-            {/* Gallery Left Column */}
-            <div className="md:col-span-5 space-y-3">
-              <div className="aspect-square rounded-xl bg-brand-light border border-brand-slate/15 p-6 flex items-center justify-center overflow-hidden">
-                <ProductImage
-                  src={activeImage || product.thumbnail}
-                  alt={product.title}
-                  className="max-h-full max-w-full object-contain"
-                />
-              </div>
+            {/* Gallery Left Column (Slide 1: Video if present, Swipe / Arrows -> Layer 2+: Static Images) */}
+            {(() => {
+              const mediaList =
+                product.gallery && product.gallery.length > 0
+                  ? product.gallery
+                  : [product.thumbnail];
+              const curIdx = Math.max(0, mediaList.indexOf(activeImage));
+              const currentMedia = mediaList[curIdx] || product.thumbnail;
+              const isVideoUrl = (url: string) => /\.(mp4|webm|mov|ogg)(\?.*)?$/i.test(url || '');
+              const currentIsVideo = isVideoUrl(currentMedia);
+              const goPrev = () => setActiveImage(mediaList[curIdx <= 0 ? mediaList.length - 1 : curIdx - 1]);
+              const goNext = () => setActiveImage(mediaList[curIdx >= mediaList.length - 1 ? 0 : curIdx + 1]);
 
-              {/* Thumbnails */}
-              {product.gallery && product.gallery.length > 1 && (
-                <div className="flex gap-2 overflow-x-auto pb-1">
-                  {product.gallery.map((img, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => setActiveImage(img)}
-                      className={`w-16 h-16 rounded-lg bg-brand-light border p-1 overflow-hidden transition shrink-0 ${
-                        activeImage === img
-                          ? 'border-brand-accent ring-1 ring-brand-accent'
-                          : 'border-brand-slate/20 hover:border-brand-slate'
-                      }`}
-                    >
-                      <ProductImage src={img} alt={`Hình ${idx + 1}`} className="w-full h-full object-contain" />
-                    </button>
-                  ))}
+              return (
+                <div className="md:col-span-5 space-y-3">
+                  <div className="relative aspect-square rounded-xl bg-brand-light border border-brand-slate/15 p-3 sm:p-4 flex items-center justify-center overflow-hidden select-none">
+                    <div className="absolute top-3 left-3 z-10 px-2.5 py-1 rounded-full bg-brand-dark/80 text-white text-[10px] font-bold flex items-center gap-1.5 backdrop-blur-sm">
+                      {currentIsVideo && <Play className="w-3 h-3 text-brand-accent fill-brand-accent" />}
+                      <span>
+                        {curIdx + 1} / {mediaList.length} · {currentIsVideo ? 'Video sản phẩm' : 'Ảnh sản phẩm'}
+                      </span>
+                    </div>
+
+                    {currentIsVideo ? (
+                      <video
+                        key={currentMedia}
+                        src={currentMedia}
+                        poster={product.thumbnail}
+                        controls
+                        playsInline
+                        preload="metadata"
+                        className="w-full h-full rounded-lg bg-black object-contain"
+                      />
+                    ) : (
+                      <ProductImage
+                        src={currentMedia}
+                        alt={product.title}
+                        className="max-h-full max-w-full object-contain"
+                      />
+                    )}
+
+                    {mediaList.length > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={goPrev}
+                          aria-label="Trang trước"
+                          className="absolute left-2.5 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-white/90 hover:bg-white border border-brand-slate/25 text-brand-dark shadow flex items-center justify-center transition"
+                        >
+                          <ChevronLeft className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={goNext}
+                          aria-label="Trang tiếp theo"
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-white/90 hover:bg-white border border-brand-slate/25 text-brand-dark shadow flex items-center justify-center transition"
+                        >
+                          <ChevronRight className="w-4 h-4" />
+                        </button>
+                      </>
+                    )}
+                  </div>
+
+                  {/* Thumbnails */}
+                  {mediaList.length > 1 && (
+                    <div className="flex gap-2 overflow-x-auto pb-1">
+                      {mediaList.map((img, idx) => {
+                        const isVid = isVideoUrl(img);
+                        return (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => setActiveImage(img)}
+                            className={`relative w-16 h-16 rounded-lg bg-brand-light border p-1 overflow-hidden transition shrink-0 ${
+                              curIdx === idx
+                                ? 'border-brand-accent ring-2 ring-brand-accent/60'
+                                : 'border-brand-slate/20 hover:border-brand-slate'
+                            }`}
+                          >
+                            <ProductImage
+                              src={isVid ? product.thumbnail : img}
+                              alt={isVid ? 'Video sản phẩm' : `Hình ${idx + 1}`}
+                              className={`w-full h-full object-contain ${isVid ? 'opacity-75' : ''}`}
+                            />
+                            {isVid && (
+                              <span className="absolute inset-0 flex flex-col items-center justify-center bg-brand-dark/45 text-white">
+                                <Play className="w-4 h-4 fill-white" />
+                                <span className="text-[8px] font-extrabold tracking-wider mt-0.5">VIDEO</span>
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
+              );
+            })()}
 
             {/* Product Right Column Info */}
             <div className="md:col-span-7 space-y-5">
