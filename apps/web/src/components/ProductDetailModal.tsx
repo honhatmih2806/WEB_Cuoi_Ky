@@ -1,10 +1,10 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Check, ChevronDown, Cpu, Layers, MessageSquare, Search, ShieldCheck, Star, Store as StoreIcon, X } from 'lucide-react';
+import { Check, ChevronDown, Cpu, Layers, MessageSquare, Play, Search, ShieldCheck, Star, Store as StoreIcon, X } from 'lucide-react';
 import { Product, Review, StoreInfo, StoreRatingSummary } from '../types';
 import { formatCurrency } from './ProductCard';
-import { ProductImage } from './ProductImage';
+import { isVideoMediaUrl, ProductImage, resolveMediaUrl } from './ProductImage';
 import { API_ORIGIN, AuthUser, fetchProductBySlug } from '../services/api';
 import { LayerShell } from './LayerShell';
 
@@ -27,6 +27,7 @@ interface ProductDetailModalProps {
   onReviewSubmitted?: () => void;
   onClose: () => void;
   onAddToCart: (product: Product, quantity: number) => void;
+  onPreOrder?: (product: Product) => void;
 }
 
 export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
@@ -38,6 +39,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   onReviewSubmitted,
   onClose,
   onAddToCart,
+  onPreOrder,
 }) => {
   const [product, setProduct] = useState<Product | null>(initialProduct);
   const [activeImage, setActiveImage] = useState<string>('');
@@ -311,10 +313,19 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
     });
   }
 
+  const effectiveChainStock =
+    product.chain_stock !== undefined ? product.chain_stock : product.stock;
+
   const isLocked =
-    product.stock <= 0 ||
+    effectiveChainStock <= 0 ||
     product.business_status === 'DISCONTINUED' ||
     product.business_status === 'PAUSED';
+
+  const canPreOrder =
+    effectiveChainStock <= 0 &&
+    product.business_status !== 'DISCONTINUED' &&
+    product.business_status !== 'PAUSED' &&
+    Boolean(onPreOrder);
 
   return (
     <div
@@ -368,36 +379,101 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
         {/* Modal Body */}
         <div className="p-5 sm:p-8 overflow-y-auto space-y-8 flex-1">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
-            {/* Gallery Left Column */}
-            <div className="md:col-span-5 space-y-3">
-              <div className="aspect-square rounded-xl bg-brand-light border border-brand-slate/15 p-6 flex items-center justify-center overflow-hidden">
-                <ProductImage
-                  src={activeImage || product.thumbnail}
-                  alt={product.title}
-                  className="max-h-full max-w-full object-contain"
-                />
-              </div>
+            {/* Gallery Left Column (Supports Images + Videos simultaneously) */}
+            {(() => {
+              const rawGallery = Array.isArray(product.gallery) ? product.gallery : [];
+              const mediaItems: string[] = [];
+              const seen = new Set<string>();
+              const pushMedia = (u?: string | null) => {
+                const clean = (u || '').trim();
+                if (clean && !seen.has(clean)) {
+                  seen.add(clean);
+                  mediaItems.push(clean);
+                }
+              };
+              pushMedia(product.thumbnail);
+              rawGallery.forEach((u) => pushMedia(u));
+              const currentMedia = activeImage || mediaItems[0] || product.thumbnail;
+              const currentIsVideo = isVideoMediaUrl(currentMedia);
+              const videoCount = mediaItems.filter((u) => isVideoMediaUrl(u)).length;
 
-              {/* Thumbnails */}
-              {product.gallery && product.gallery.length > 1 && (
-                <div className="flex gap-2 overflow-x-auto pb-1">
-                  {product.gallery.map((img, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => setActiveImage(img)}
-                      className={`w-16 h-16 rounded-lg bg-brand-light border p-1 overflow-hidden transition shrink-0 ${
-                        activeImage === img
-                          ? 'border-brand-accent ring-1 ring-brand-accent'
-                          : 'border-brand-slate/20 hover:border-brand-slate'
-                      }`}
-                    >
-                      <ProductImage src={img} alt={`Hình ${idx + 1}`} className="w-full h-full object-contain" />
-                    </button>
-                  ))}
+              return (
+                <div className="md:col-span-5 space-y-3">
+                  <div className="relative aspect-square rounded-xl bg-brand-light border border-brand-slate/15 p-4 sm:p-6 flex items-center justify-center overflow-hidden">
+                    {currentIsVideo ? (
+                      <video
+                        key={currentMedia}
+                        src={resolveMediaUrl(currentMedia)}
+                        controls
+                        playsInline
+                        className="max-h-full max-w-full w-full h-full object-contain rounded-lg bg-black"
+                      />
+                    ) : (
+                      <ProductImage
+                        src={currentMedia}
+                        alt={product.title}
+                        className="max-h-full max-w-full object-contain"
+                      />
+                    )}
+                    {videoCount > 0 && !currentIsVideo && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const firstVid = mediaItems.find((u) => isVideoMediaUrl(u));
+                          if (firstVid) setActiveImage(firstVid);
+                        }}
+                        className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-brand-dark/90 hover:bg-brand-dark text-white text-[11px] font-bold shadow-md transition"
+                      >
+                        <Play className="w-3.5 h-3.5 text-brand-accent fill-brand-accent" />
+                        Xem Video ({videoCount})
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Thumbnails (Images & Videos) */}
+                  {(mediaItems.length > 1 || videoCount > 0) && (
+                    <div className="flex gap-2 overflow-x-auto pb-1">
+                      {mediaItems.map((mediaUrl, idx) => {
+                        const isVid = isVideoMediaUrl(mediaUrl);
+                        const isSelected = currentMedia === mediaUrl;
+                        return (
+                          <button
+                            key={`${mediaUrl}-${idx}`}
+                            type="button"
+                            onClick={() => setActiveImage(mediaUrl)}
+                            title={isVid ? `Video ${idx + 1}` : `Hình ${idx + 1}`}
+                            className={`relative w-16 h-16 rounded-lg border overflow-hidden transition shrink-0 ${
+                              isVid ? 'bg-brand-dark' : 'bg-brand-light p-1'
+                            } ${
+                              isSelected
+                                ? 'border-brand-accent ring-2 ring-brand-accent'
+                                : 'border-brand-slate/20 hover:border-brand-slate'
+                            }`}
+                          >
+                            {isVid ? (
+                              <div className="w-full h-full relative flex items-center justify-center">
+                                <video
+                                  src={resolveMediaUrl(mediaUrl)}
+                                  muted
+                                  preload="metadata"
+                                  className="w-full h-full object-cover opacity-70"
+                                />
+                                <span className="absolute inset-0 flex flex-col items-center justify-center text-white">
+                                  <Play className="w-4 h-4 fill-brand-accent text-brand-accent" />
+                                  <span className="text-[9px] font-extrabold tracking-wider mt-0.5">VIDEO</span>
+                                </span>
+                              </div>
+                            ) : (
+                              <ProductImage src={mediaUrl} alt={`Hình ${idx + 1}`} className="w-full h-full object-contain" />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
+              );
+            })()}
 
             {/* Product Right Column Info */}
             <div className="md:col-span-7 space-y-5">
@@ -508,7 +584,14 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                   <button
                     type="button"
                     disabled={isLocked}
-                    onClick={() => setQuantity(Math.min(Math.max(1, product.stock), quantity + 1))}
+                    onClick={() =>
+                      setQuantity(
+                        Math.min(
+                          Math.max(1, product.stock > 0 ? product.stock : effectiveChainStock),
+                          quantity + 1
+                        )
+                      )
+                    }
                     className="px-3 py-2 text-sm text-brand-slate hover:text-brand-dark font-semibold disabled:opacity-40"
                   >
                     +
@@ -518,22 +601,31 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    onAddToCart(product, quantity);
-                    closeProductLayer();
+                    if (!isLocked) {
+                      onAddToCart(product, quantity);
+                      closeProductLayer();
+                    } else if (canPreOrder && onPreOrder) {
+                      closeProductLayer();
+                      onPreOrder(product);
+                    }
                   }}
-                  disabled={isLocked}
+                  disabled={isLocked && !canPreOrder}
                   className={`flex-1 py-3 px-5 text-xs font-bold rounded-lg transition shadow-sm ${
-                    isLocked
-                      ? 'bg-brand-light text-brand-slate/60 border border-brand-slate/20 cursor-not-allowed'
-                      : 'bg-brand-accent hover:bg-brand-accentHover text-brand-dark'
+                    !isLocked
+                      ? 'bg-brand-accent hover:bg-brand-accentHover text-brand-dark'
+                      : canPreOrder
+                      ? 'bg-amber-500 hover:bg-amber-600 text-brand-dark font-extrabold border border-amber-600/30'
+                      : 'bg-brand-light text-brand-slate/60 border border-brand-slate/20 cursor-not-allowed'
                   }`}
                 >
                   {product.business_status === 'DISCONTINUED'
                     ? 'Ngừng kinh doanh'
                     : product.business_status === 'PAUSED'
                     ? 'Tạm ngưng bán'
-                    : product.stock <= 0
-                    ? 'Hết hàng'
+                    : effectiveChainStock <= 0
+                    ? canPreOrder
+                      ? 'Đặt trước sản phẩm (Hết hàng toàn chuỗi)'
+                      : 'Hết hàng'
                     : `Thêm vào giỏ hàng • ${formatCurrency(product.price * quantity)}`}
                 </button>
               </div>
@@ -647,7 +739,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                     <h4 className="text-xs font-bold text-brand-dark uppercase tracking-wider">
                       Tổng quan &amp; Trải nghiệm sử dụng
                     </h4>
-                    <p>{product.full_desc || product.brief_desc || 'Thông tin mô tả chi tiết đang được cập nhật.'}</p>
+                    <p className="whitespace-pre-line">{product.full_desc || product.brief_desc || 'Thông tin mô tả chi tiết đang được cập nhật.'}</p>
                   </div>
 
                   {product.specifications && product.specifications.length > 0 && (

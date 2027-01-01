@@ -34,6 +34,9 @@ import { OrderTrackingModal } from '../components/OrderTrackingModal';
 import { SynergyAdvisorModal } from '../components/SynergyAdvisorModal';
 import { Footer } from '../components/Footer';
 import { AuthModal } from '../components/AuthModal';
+import { PreOrderModal } from '../components/PreOrderModal';
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
 
 export default function StoreHomePage() {
   const PAGE_SIZE = 20;
@@ -71,6 +74,14 @@ export default function StoreHomePage() {
   const [authInitialMode, setAuthInitialMode] = useState<'login' | 'register'>('login');
   const [isHotlineOpen, setIsHotlineOpen] = useState(false);
   const [copiedHotline, setCopiedHotline] = useState(false);
+  const [preOrderProduct, setPreOrderProduct] = useState<Product | null>(null);
+  const [pendingPreOrderProduct, setPendingPreOrderProduct] = useState<Product | null>(null);
+  const [preorderCheckout, setPreorderCheckout] = useState<{
+    code: string;
+    items: CartItem[];
+    storeId: string;
+    deadline?: string | null;
+  } | null>(null);
 
   const getCartStorageKey = (userId: string) => `utetech_cart_${userId}`;
 
@@ -248,7 +259,11 @@ export default function StoreHomePage() {
   }, [selectedBrand, selectedCategory, selectedStoreId, priceRange, searchQuery, sortBy]);
 
   useEffect(() => {
-    loadData(currentPage);
+    const delay = searchQuery.trim() ? 250 : 0;
+    const timer = setTimeout(() => {
+      loadData(currentPage);
+    }, delay);
+    return () => clearTimeout(timer);
   }, [selectedBrand, selectedCategory, selectedStoreId, priceRange, searchQuery, sortBy, currentPage]);
 
   // Deep-link support: refreshing /?product=... reopens the product layer.
@@ -259,6 +274,52 @@ export default function StoreHomePage() {
       if (deepLinkedProduct) setSelectedProduct(deepLinkedProduct);
     });
   }, []);
+
+  // Deep-link support for Pre-Order direct payment link: /?preorder=PRE-XXXX
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const preCode = new URLSearchParams(window.location.search).get('preorder');
+    if (!preCode) return;
+    if (!authUser?.access_token) {
+      setAuthInitialMode('login');
+      setIsLoginOpen(true);
+      showToast(`Vui lòng đăng nhập tài khoản đặt trước để thanh toán đơn ${preCode}`);
+      return;
+    }
+    let active = true;
+    fetch(`${API_BASE_URL}/preorders/by-code/${encodeURIComponent(preCode)}`, {
+      headers: { Authorization: `Bearer ${authUser.access_token}` },
+      cache: 'no-store',
+    })
+      .then((res) => res.json().then((json) => ({ ok: res.ok, json })))
+      .then(({ ok, json }) => {
+        if (!active) return;
+        if (!ok || !json?.success || !json?.data) {
+          showToast(json?.error?.message || `Không tìm thấy đơn đặt trước ${preCode}`);
+          return;
+        }
+        const d = json.data;
+        if (d.status === 'READY_TO_PAY' && d.product) {
+          setPreorderCheckout({
+            code: d.preorder_code,
+            items: [{ product: d.product as Product, quantity: Number(d.quantity || 1) }],
+            storeId: d.store_id,
+            deadline: d.payment_deadline_at || null,
+          });
+          setIsCheckoutOpen(true);
+        } else if (d.status === 'COMPLETED') {
+          showToast(`Đơn đặt trước ${preCode} đã được thanh toán hoàn tất.`);
+        } else {
+          showToast(`Đơn đặt trước ${preCode} hiện chưa sẵn sàng thanh toán (${d.status}).`);
+        }
+      })
+      .catch(() => {
+        if (active) showToast(`Không thể tải thông tin đơn đặt trước ${preCode}`);
+      });
+    return () => {
+      active = false;
+    };
+  }, [authUser?.access_token]);
 
   // Cart operations (require login so guest never pollutes another account's cart)
   const mergeProductIntoCart = (items: CartItem[], product: Product, quantity: number): CartItem[] => {
@@ -334,8 +395,21 @@ export default function StoreHomePage() {
     }
   };
 
+  const handleRequestPreOrder = (product: Product) => {
+    if (!authUser) {
+      setSelectedProduct(null);
+      setPendingPreOrderProduct(product);
+      setAuthInitialMode('login');
+      setIsLoginOpen(true);
+      showToast('Vui lòng đăng nhập để đặt trước sản phẩm');
+      return;
+    }
+    setPreOrderProduct(product);
+  };
+
   // Guest → AuthModal → Auto-redirect to CheckoutModal upon authentication
   const handleOpenCheckout = (voucher: string) => {
+    setPreorderCheckout(null);
     setCheckoutVoucher(voucher);
     setIsCartOpen(false);
     if (!authUser) {
@@ -347,6 +421,18 @@ export default function StoreHomePage() {
   };
 
   const handleOrderSuccess = (_order: Order) => {
+    if (preorderCheckout) {
+      const doneCode = preorderCheckout.code;
+      setPreorderCheckout(null);
+      if (typeof window !== 'undefined') {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('preorder');
+        window.history.replaceState({}, '', url.toString());
+      }
+      showToast(`Thanh toán đơn đặt trước ${doneCode} thành công!`);
+      loadData();
+      return;
+    }
     setCart([]);
     if (typeof window !== 'undefined' && authUser) {
       window.localStorage.removeItem(getCartStorageKey(authUser.user_id));
@@ -383,6 +469,14 @@ export default function StoreHomePage() {
     setActiveCartOwnerId(user.user_id);
     setAuthUser(user);
     setIsLoginOpen(false);
+    if (pendingPreOrderProduct) {
+      setPreOrderProduct(pendingPreOrderProduct);
+      setPendingPreOrderProduct(null);
+    }
+    if (pendingCheckout) {
+      setPendingCheckout(false);
+      setIsCheckoutOpen(true);
+    }
     // Sync persistent DB cart, wishlist & recently viewed
     syncDbCart(nextCart.map((i) => ({ product_id: i.product.id, quantity: i.quantity }))).then((synced) => {
       if (Array.isArray(synced) && synced.length > 0) {
@@ -449,6 +543,45 @@ export default function StoreHomePage() {
         }}
         authUser={authUser}
         onLogout={handleLogout}
+        onNotificationAction={(notif) => {
+          const urlStr = notif.action_url || '';
+          if (urlStr.includes('preorder=') && authUser?.access_token) {
+            try {
+              const parsed = new URL(urlStr, window.location.origin);
+              const preCode = parsed.searchParams.get('preorder');
+              if (preCode) {
+                fetch(`${API_BASE_URL}/preorders/by-code/${encodeURIComponent(preCode)}`, {
+                  headers: { Authorization: `Bearer ${authUser.access_token}` },
+                  cache: 'no-store',
+                })
+                  .then((r) => r.json().then((j) => ({ ok: r.ok, j })))
+                  .then(({ ok, j }) => {
+                    if (!ok || !j?.success || !j?.data) {
+                      showToast(j?.error?.message || `Không thể mở đơn đặt trước ${preCode}`);
+                      return;
+                    }
+                    const d = j.data;
+                    if (d.status === 'READY_TO_PAY' && d.product) {
+                      setPreorderCheckout({
+                        code: d.preorder_code,
+                        items: [{ product: d.product as Product, quantity: Number(d.quantity || 1) }],
+                        storeId: d.store_id,
+                        deadline: d.payment_deadline_at || null,
+                      });
+                      setIsCheckoutOpen(true);
+                    } else {
+                      window.location.href = `/profile?tab=preorders${notif.related_id ? `&focus=${encodeURIComponent(notif.related_id)}` : ''}`;
+                    }
+                  })
+                  .catch(() => {
+                    window.location.href = urlStr;
+                  });
+                return true;
+              }
+            } catch {}
+          }
+          return false;
+        }}
       />
       <AuthModal
         isOpen={isLoginOpen}
@@ -756,6 +889,7 @@ export default function StoreHomePage() {
                   product={product}
                   onSelectProduct={handleSelectProduct}
                   onAddToCart={(p) => handleAddToCart(p, 1)}
+                  onPreOrder={handleRequestPreOrder}
                   isLiked={wishlistIds.includes(product.id)}
                   onToggleWishlist={handleToggleWishlist}
                 />
@@ -1003,6 +1137,17 @@ export default function StoreHomePage() {
         onReviewSubmitted={() => loadData(currentPage)}
         onClose={() => setSelectedProduct(null)}
         onAddToCart={handleAddToCart}
+        onPreOrder={handleRequestPreOrder}
+      />
+
+      <PreOrderModal
+        isOpen={Boolean(preOrderProduct)}
+        product={preOrderProduct}
+        stores={stores}
+        selectedStoreId={selectedStoreId}
+        authUser={authUser}
+        onClose={() => setPreOrderProduct(null)}
+        onSuccess={(code) => showToast(`Đã gửi yêu cầu đặt trước ${code} tới chi nhánh!`)}
       />
 
       <CartDrawer
@@ -1016,18 +1161,27 @@ export default function StoreHomePage() {
 
       <CheckoutModal
         isOpen={isCheckoutOpen}
-        onClose={() => setIsCheckoutOpen(false)}
-        items={cart}
+        onClose={() => {
+          setIsCheckoutOpen(false);
+          setPreorderCheckout(null);
+        }}
+        items={preorderCheckout ? preorderCheckout.items : cart}
         voucherCode={checkoutVoucher}
         authUser={authUser}
         stores={stores}
-        selectedStoreId={selectedStoreId}
+        selectedStoreId={preorderCheckout ? preorderCheckout.storeId : selectedStoreId}
         onSelectStore={handleSelectStore}
         onOrderSuccess={handleOrderSuccess}
-        onEditCart={() => {
-          setIsCheckoutOpen(false);
-          setIsCartOpen(true);
-        }}
+        preorderCode={preorderCheckout?.code}
+        preorderDeadline={preorderCheckout?.deadline}
+        onEditCart={
+          preorderCheckout
+            ? undefined
+            : () => {
+                setIsCheckoutOpen(false);
+                setIsCartOpen(true);
+              }
+        }
       />
 
       <OrderTrackingModal

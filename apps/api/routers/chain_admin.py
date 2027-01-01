@@ -1,5 +1,5 @@
 import random
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import List, Optional
 from fastapi import APIRouter, Depends, BackgroundTasks, Query
 from pydantic import BaseModel, EmailStr, Field, field_validator
@@ -15,6 +15,7 @@ from core.validators import validate_vietnamese_address, validate_vietnamese_pho
 from models.entities import InventoryLog, Store, Order, ImportBatch, ImportItem, RestockRequest, ShipperApplication, StoreInventory, User, Product
 from services.import_service import run_import
 from services.inventory_log_service import record_inventory_log
+from services.notification_service import notify_store_managers
 
 router = APIRouter(prefix="/admin", tags=["Admin Chain"])
 
@@ -78,7 +79,9 @@ class AdminUpdateUserRoleInput(BaseModel):
 
 
 class RestockDecision(BaseModel):
-    status: str
+    status: str  # IN_TRANSIT | APPROVED | REJECTED
+    estimated_days: Optional[int] = Field(default=None, ge=1, le=90)
+    admin_note: Optional[str] = Field(default=None, max_length=500)
 
 
 class StoreAllocationItem(BaseModel):
@@ -494,7 +497,7 @@ def list_inventory_logs(
     )
     restock_approve_count = (
         db.query(func.count(InventoryLog.id))
-        .filter(InventoryLog.action_type == "RESTOCK_APPROVE")
+        .filter(InventoryLog.action_type.in_(["RESTOCK_APPROVE", "PREORDER_ARRIVED"]))
         .scalar()
         or 0
     )
@@ -588,8 +591,13 @@ def restocks(db: Session = Depends(get_db), _: User = Depends(require_admin)):
                 "product_sku": p_sku,
                 "product_title": p_title,
                 "warehouse_stock": p_stock,
+                "suggested_eta_days": 3 if int(p_stock or 0) >= int(r.requested_qty or 1) else 10,
                 "requested_qty": r.requested_qty,
                 "status": r.status,
+                "estimated_days": r.estimated_days,
+                "expected_arrival_at": r.expected_arrival_at.strftime("%d/%m/%Y") if r.expected_arrival_at else None,
+                "arrived_at": r.arrived_at.strftime("%d/%m/%Y %H:%M") if r.arrived_at else None,
+                "admin_note": r.admin_note,
                 "note": r.note,
                 "created_at": r.created_at.isoformat(),
             }
@@ -600,29 +608,77 @@ def restocks(db: Session = Depends(get_db), _: User = Depends(require_admin)):
 
 @router.patch("/restock-requests/{request_id}")
 def decide_restock(request_id: str, payload: RestockDecision, db: Session = Depends(get_db), current_admin: User = Depends(require_admin)):
-    if payload.status not in {"APPROVED", "REJECTED"}:
+    if payload.status not in {"IN_TRANSIT", "APPROVED", "REJECTED"}:
         raise AppException(code="ERR_RESTOCK_001", message="Trạng thái duyệt không hợp lệ", status_code=400)
     row = db.query(RestockRequest).filter(RestockRequest.id == request_id).with_for_update().first()
     if not row:
         raise AppException(code="ERR_RESTOCK_002", message="Không tìm thấy phiếu yêu cầu nhập hàng", status_code=404)
-    if row.status != "PENDING":
+    if payload.status == "IN_TRANSIT" and row.status != "PENDING":
+        raise AppException(code="ERR_RESTOCK_003", message=f"Phiếu yêu cầu này đã được xử lý ({row.status})", status_code=400)
+    if payload.status == "APPROVED" and row.status not in {"PENDING", "IN_TRANSIT"}:
+        raise AppException(code="ERR_RESTOCK_003", message=f"Phiếu yêu cầu này đã được xử lý ({row.status})", status_code=400)
+    if payload.status == "REJECTED" and row.status not in {"PENDING", "IN_TRANSIT"}:
         raise AppException(code="ERR_RESTOCK_003", message=f"Phiếu yêu cầu này đã được xử lý ({row.status})", status_code=400)
 
     target_store = db.query(Store).filter(Store.id == row.store_id).first()
     product = db.query(Product).filter(Product.id == row.product_id).with_for_update().first()
 
-    if payload.status == "APPROVED":
+    if payload.status == "IN_TRANSIT":
         if not product:
             db.rollback()
             raise AppException(code="ERR_PROD_001", message="Không tìm thấy sản phẩm trong Kho Tổng", status_code=404)
-        if product.stock < row.requested_qty:
+        c_stock = int(product.stock or 0)
+        eta_days = payload.estimated_days if payload.estimated_days else (3 if c_stock >= row.requested_qty else 10)
+        expected_dt = datetime.utcnow() + timedelta(days=eta_days)
+        row.estimated_days = eta_days
+        row.expected_arrival_at = expected_dt
+        row.admin_note = (payload.admin_note or "").strip() or (
+            f"Kho Tổng còn {c_stock} máy — vận chuyển nội bộ dự kiến {eta_days} ngày"
+            if c_stock >= row.requested_qty
+            else f"Kho Tổng hiện thiếu ({c_stock}/{row.requested_qty}) — nhập từ nhà cung cấp dự kiến {eta_days} ngày"
+        )
+        row.status = "IN_TRANSIT"
+        record_inventory_log(
+            db,
+            action_type="RESTOCK_ETA",
+            actor=current_admin,
+            product=product,
+            store=target_store,
+            quantity_delta=int(row.requested_qty),
+            prev_central_stock=c_stock,
+            new_central_stock=c_stock,
+            note=(
+                f"Admin duyệt phiếu nhập +{row.requested_qty} máy về {target_store.name if target_store else row.store_id} — "
+                f"dự kiến {eta_days} ngày ({expected_dt.strftime('%d/%m/%Y')}). {row.admin_note}"
+            ),
+        )
+        notify_store_managers(
+            db,
+            store_id=row.store_id,
+            notif_type="RESTOCK_ETA",
+            title=f"Phiếu nhập {row.requested_qty} × {product.sku} đã được Admin duyệt — Dự kiến {eta_days} ngày",
+            message=(
+                f"Admin đã duyệt yêu cầu nhập {row.requested_qty} × {product.title}. "
+                f"Hàng dự kiến về chi nhánh ngày {expected_dt.strftime('%d/%m/%Y')} ({eta_days} ngày). {row.admin_note}"
+            ),
+            action_url="/manager?tab=restocks",
+            action_label="Xem phiếu nhập hàng",
+            related_id=row.id,
+        )
+    elif payload.status == "APPROVED":
+        if not product:
+            db.rollback()
+            raise AppException(code="ERR_PROD_001", message="Không tìm thấy sản phẩm trong Kho Tổng", status_code=404)
+        prev_central = int(product.stock or 0)
+        # If approving directly from PENDING when central stock is insufficient, enforce stock check;
+        # if confirming arrival from IN_TRANSIT (supplier restock arrived), deliver cleanly to branch.
+        if row.status == "PENDING" and prev_central < row.requested_qty:
             db.rollback()
             raise AppException(
                 code="ERR_WAREHOUSE_STOCK",
-                message=f"Kho tổng không đủ hàng để duyệt (còn {product.stock}, yêu cầu {row.requested_qty})",
+                message=f"Kho tổng hiện chỉ còn {prev_central}/{row.requested_qty}. Hãy bấm 'Duyệt & Báo ngày dự kiến' (10 ngày nhập hãng) hoặc nhập thêm Kho Tổng trước.",
                 status_code=409,
             )
-        prev_central = int(product.stock or 0)
         inv = (
             db.query(StoreInventory)
             .filter(StoreInventory.store_id == row.store_id, StoreInventory.product_id == row.product_id)
@@ -643,20 +699,41 @@ def decide_restock(request_id: str, payload: RestockDecision, db: Session = Depe
                     updated_at=now,
                 )
             )
-        product.stock -= row.requested_qty
+        if prev_central >= row.requested_qty:
+            product.stock = prev_central - row.requested_qty
+            delta_central = -row.requested_qty
+            log_note = f"Xác nhận hàng về {target_store.name if target_store else row.store_id}: xuất {row.requested_qty} máy từ Kho Tổng ({prev_central} → {product.stock})"
+        else:
+            delta_central = row.requested_qty
+            log_note = f"Xác nhận hàng nhập hãng (+{row.requested_qty} máy) đã về kho {target_store.name if target_store else row.store_id}"
+
+        row.arrived_at = now
+        row.status = "APPROVED"
         record_inventory_log(
             db,
             action_type="RESTOCK_APPROVE",
             actor=current_admin,
             product=product,
             store=target_store,
-            quantity_delta=-row.requested_qty,
+            quantity_delta=delta_central,
             prev_central_stock=prev_central,
-            new_central_stock=product.stock,
-            note=f"Duyệt phiếu xuất {row.requested_qty} máy từ Kho Tổng → {target_store.name if target_store else row.store_id}"
-            + (f" (Ghi chú: {row.note})" if row.note else ""),
+            new_central_stock=int(product.stock or 0),
+            note=log_note + (f" (Ghi chú: {row.note})" if row.note else ""),
+        )
+        notify_store_managers(
+            db,
+            store_id=row.store_id,
+            notif_type="RESTOCK_ARRIVED",
+            title=f"Hàng nhập +{row.requested_qty} × {product.sku} đã về kho chi nhánh!",
+            message=f"Admin xác nhận đã giao +{row.requested_qty} × {product.title} vào tồn kho {target_store.name if target_store else 'chi nhánh'}.",
+            action_url="/manager?tab=restocks",
+            action_label="Kiểm tra kho chi nhánh",
+            related_id=row.id,
         )
     else:
+        row.status = "REJECTED"
+        if payload.admin_note:
+            row.admin_note = payload.admin_note.strip()
         record_inventory_log(
             db,
             action_type="RESTOCK_REJECT",
@@ -668,10 +745,26 @@ def decide_restock(request_id: str, payload: RestockDecision, db: Session = Depe
             new_central_stock=product.stock if product else None,
             note=f"Từ chối phiếu xin nhập {row.requested_qty} máy của {target_store.name if target_store else row.store_id}",
         )
+        notify_store_managers(
+            db,
+            store_id=row.store_id,
+            notif_type="RESTOCK_REJECTED",
+            title=f"Phiếu nhập {row.requested_qty} × {product.sku if product else ''} bị từ chối",
+            message=f"Admin đã từ chối phiếu yêu cầu nhập {row.requested_qty} × {product.title if product else ''}. {row.admin_note or ''}",
+            action_url="/manager?tab=restocks",
+            action_label="Xem phiếu nhập hàng",
+            related_id=row.id,
+        )
 
-    row.status = payload.status
     db.commit()
-    return ApiResponse.ok(data={"updated": True, "status": row.status})
+    return ApiResponse.ok(
+        data={
+            "updated": True,
+            "status": row.status,
+            "estimated_days": row.estimated_days,
+            "expected_arrival_at": row.expected_arrival_at.strftime("%d/%m/%Y") if row.expected_arrival_at else None,
+        }
+    )
 
 
 @router.get("/products/{product_id}/stores")

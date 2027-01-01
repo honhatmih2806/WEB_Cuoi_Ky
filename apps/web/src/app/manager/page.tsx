@@ -3,9 +3,11 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import {
   BarChart3,
+  CalendarClock,
   Camera,
   ClipboardCheck,
   EyeOff,
+  History,
   Menu,
   MessageSquare,
   Package,
@@ -19,6 +21,9 @@ import {
   X,
 } from 'lucide-react';
 import { AdminRevenueDashboard } from '../../components/AdminRevenueDashboard';
+import { BranchInventoryLogsPanel } from '../../components/BranchInventoryLogsPanel';
+import { NotificationBell } from '../../components/NotificationBell';
+import { PreOrdersManagementPanel } from '../../components/PreOrdersManagementPanel';
 import { OpsManagementPanel } from '../../components/OpsManagementPanel';
 import { opsAssignShipper, opsFetchShippers } from '../../services/api';
 import { formatCurrency } from '../../components/ProductCard';
@@ -92,6 +97,10 @@ interface RestockRequestRow {
   requested_qty: number;
   status: string;
   note: string | null;
+  estimated_days?: number | null;
+  expected_arrival_at?: string | null;
+  arrived_at?: string | null;
+  admin_note?: string | null;
   created_at: string;
 }
 
@@ -117,7 +126,13 @@ export default function ManagerPage() {
   const [managedStoreId, setManagedStoreId] = useState<string>('');
   const [adminStores, setAdminStores] = useState<{ id: string; code: string; name: string; address: string; manager_name?: string | null }[]>([]);
   const [sidebarMode, setSidebarMode] = useState<'expanded' | 'collapsed' | 'hidden'>('expanded');
-  const [activeTab, setActiveTab] = useState<'revenue' | 'orders' | 'inventory' | 'restocks' | 'customers' | 'reviews' | 'ops' | 'shipper_apps'>('revenue');
+  const [activeTab, setActiveTab] = useState<'revenue' | 'orders' | 'inventory' | 'restocks' | 'preorders' | 'customers' | 'reviews' | 'ops' | 'shipper_apps'>('revenue');
+  const [preorderCounts, setPreorderCounts] = useState<{ total: number; action_needed: number }>({ total: 0, action_needed: 0 });
+  const [focusItemId, setFocusItemId] = useState<string>('');
+  const [preorderRefreshKey, setPreorderRefreshKey] = useState<number>(0);
+  const [inventorySubTab, setInventorySubTab] = useState<'stock' | 'logs'>('stock');
+  const [branchLogCount, setBranchLogCount] = useState<number>(0);
+  const [branchLogRefreshKey, setBranchLogRefreshKey] = useState<number>(0);
   const [reviewCounts, setReviewCounts] = useState<{ total: number; unreplied: number }>({ total: 0, unreplied: 0 });
   const [shipperAppCounts, setShipperAppCounts] = useState<{ total: number; pending: number }>({ total: 0, pending: 0 });
   const [shippers, setShippers] = useState<{ id: string; full_name: string; email: string; store_id?: string | null; store_code?: string | null; store_name?: string | null }[]>([]);
@@ -195,11 +210,25 @@ export default function ManagerPage() {
 
   useEffect(() => {
     let active = true;
-    const urlStoreId =
-      typeof window !== 'undefined'
-        ? new URLSearchParams(window.location.search).get('store_id') || ''
-        : '';
+    const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+    const urlStoreId = params?.get('store_id') || '';
+    const urlTab = params?.get('tab') || '';
+    const urlFocus = params?.get('focus') || '';
     if (urlStoreId) setManagedStoreId(urlStoreId);
+    if (urlFocus) setFocusItemId(urlFocus);
+    if (
+      urlTab === 'revenue' ||
+      urlTab === 'orders' ||
+      urlTab === 'inventory' ||
+      urlTab === 'restocks' ||
+      urlTab === 'preorders' ||
+      urlTab === 'customers' ||
+      urlTab === 'reviews' ||
+      urlTab === 'ops' ||
+      urlTab === 'shipper_apps'
+    ) {
+      setActiveTab(urlTab);
+    }
 
     const stored = getStoredAuth();
     if (!stored) return;
@@ -320,15 +349,18 @@ export default function ManagerPage() {
 
       const reqUrl = new URL(`${API_BASE_URL}/manager/restock-requests`);
       const custUrl = new URL(`${API_BASE_URL}/manager/customers`);
+      const preUrl = new URL(`${API_BASE_URL}/preorders/manager`);
 
-      const [invRes, reqRes, customerRes] = await Promise.all([
+      const [invRes, reqRes, customerRes, preRes] = await Promise.all([
         fetch(appendStoreParam(invUrl), { headers: { Authorization: `Bearer ${authToken}` }, cache: 'no-store' }),
         fetch(appendStoreParam(reqUrl), { headers: { Authorization: `Bearer ${authToken}` }, cache: 'no-store' }),
         fetch(appendStoreParam(custUrl), { headers: { Authorization: `Bearer ${authToken}` }, cache: 'no-store' }),
+        fetch(appendStoreParam(preUrl), { headers: { Authorization: `Bearer ${authToken}` }, cache: 'no-store' }).catch(() => null),
       ]);
       const invJson = await invRes.json();
       const reqJson = await reqRes.json();
       const customerJson = await customerRes.json();
+      const preJson = preRes && preRes.ok ? await preRes.json().catch(() => null) : null;
       if (invRes.status === 401) {
         clearStoredAuth();
         setToken('');
@@ -344,6 +376,16 @@ export default function ManagerPage() {
       }
       setRequests(reqJson.data || []);
       setCustomers(customerJson.data || []);
+      if (preJson?.meta) {
+        const m = preJson.meta;
+        setPreorderCounts({
+          total: Number(m.total || 0),
+          action_needed:
+            Number(m.pending_manager || 0) +
+            Number(m.admin_approved_eta || 0) +
+            Number(m.arrived_at_branch || 0),
+        });
+      }
     } catch (err: any) {
       notify(err.message || 'Lỗi tải dữ liệu Manager', true);
     } finally {
@@ -380,8 +422,19 @@ export default function ManagerPage() {
         }
       })
       .catch(() => {});
+
+    const logUrl = new URL(`${API_BASE_URL}/manager/inventory-logs`);
+    logUrl.searchParams.set('page_size', '1');
+    fetch(appendStoreParam(logUrl), { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' })
+      .then((r) => r.json())
+      .then((json) => {
+        if (json?.success && json.meta?.summary) {
+          setBranchLogCount(Number(json.meta.summary.total || 0));
+        }
+      })
+      .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, isAdminMode, managedStoreId]);
+  }, [token, isAdminMode, managedStoreId, branchLogRefreshKey]);
 
   useEffect(() => {
     if (!token || (isAdminMode && !managedStoreId)) return;
@@ -473,6 +526,7 @@ export default function ManagerPage() {
           ? `Đã cập nhật ${row.sku}: tồn ${row.stock} · ${row.business_status}`
           : `Đã cập nhật trạng thái chi nhánh cho ${row.sku}: ${row.business_status}`
       );
+      setBranchLogRefreshKey((k) => k + 1);
       loadData(token, statusFilter, invPage, appliedSearch);
     } catch (err: any) {
       notify(err.message, true);
@@ -499,6 +553,7 @@ export default function ManagerPage() {
       setRestockQty(10);
       setRestockNote('');
       notify(`Đã gửi phiếu yêu cầu nhập ${restockQty} máy cho Admin!`);
+      setBranchLogRefreshKey((k) => k + 1);
       loadData(token, statusFilter);
     } catch (err: any) {
       notify(err.message, true);
@@ -715,6 +770,50 @@ export default function ManagerPage() {
               <RefreshCw className="w-4 h-4" />
               <span>Tải lại</span>
             </button>
+            <NotificationBell
+              token={token}
+              variant="light"
+              onActionClick={(notif) => {
+                const t = (notif.notif_type || '').toUpperCase();
+                const url = notif.action_url || '';
+                if (url.includes('tab=preorders') || t.startsWith('PREORDER_')) {
+                  setActiveTab('preorders');
+                  setPreorderRefreshKey((k) => k + 1);
+                  if (notif.related_id) setFocusItemId(notif.related_id);
+                  return true;
+                }
+                if (url.includes('tab=restocks') || t.startsWith('RESTOCK_')) {
+                  setActiveTab('restocks');
+                  if (notif.related_id) {
+                    setFocusItemId(notif.related_id);
+                    setTimeout(() => {
+                      document.getElementById(`manager-restock-${notif.related_id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }, 250);
+                    setTimeout(() => setFocusItemId(''), 4000);
+                  }
+                  loadData(token, statusFilter, invPage, appliedSearch);
+                  return true;
+                }
+                if (url.includes('tab=orders') || t.startsWith('ORDER_')) {
+                  setActiveTab('orders');
+                  loadOrders(token, orderStatusFilter, orderPriorityFilter, appliedOrderSearch);
+                  return true;
+                }
+                if (url.includes('tab=reviews') || t.startsWith('REVIEW_') || t.startsWith('QA_')) {
+                  setActiveTab('reviews');
+                  return true;
+                }
+                if (url.includes('tab=shipper_apps') || t.startsWith('SHIPPER_')) {
+                  setActiveTab('shipper_apps');
+                  return true;
+                }
+                if (url.includes('tab=inventory')) {
+                  setActiveTab('inventory');
+                  return true;
+                }
+                return false;
+              }}
+            />
             <a
               href={portalUrls.shop}
               target="_blank"
@@ -759,7 +858,7 @@ export default function ManagerPage() {
                     Danh Mục Cơ Sở
                   </span>
                   <span className="text-[10px] font-semibold text-teal-700 bg-teal-50 border border-teal-200/70 px-1.5 py-0.5 rounded shrink-0">
-                    8 mục
+                    9 mục
                   </span>
                 </div>
               )}
@@ -837,12 +936,30 @@ export default function ManagerPage() {
                   label: 'Phiếu Nhập Hàng',
                   subtitle: 'Yêu cầu bổ sung từ Kho Tổng',
                   icon: ClipboardCheck,
-                  badge: String(requests.length),
-                  badgeType: 'neutral' as const,
+                  badge:
+                    requests.filter((r) => r.status === 'IN_TRANSIT').length > 0
+                      ? `${requests.filter((r) => r.status === 'IN_TRANSIT').length} đang về`
+                      : String(requests.length),
+                  badgeType:
+                    requests.filter((r) => r.status === 'IN_TRANSIT').length > 0
+                      ? ('accent' as const)
+                      : ('neutral' as const),
+                },
+                {
+                  id: 'preorders' as const,
+                  index: '05',
+                  label: 'Đặt Trước (Pre-Order)',
+                  subtitle: 'Duyệt đơn đặt trước & gửi Link TT',
+                  icon: CalendarClock,
+                  badge:
+                    preorderCounts.action_needed > 0
+                      ? `${preorderCounts.action_needed} cần xử lý`
+                      : String(preorderCounts.total),
+                  badgeType: preorderCounts.action_needed > 0 ? ('warn' as const) : ('neutral' as const),
                 },
                 {
                   id: 'customers' as const,
-                  index: '05',
+                  index: '06',
                   label: 'Khách Hàng Chi Nhánh',
                   subtitle: 'Lịch sử mua sắm tại cửa hàng',
                   icon: Users,
@@ -851,7 +968,7 @@ export default function ManagerPage() {
                 },
                 {
                   id: 'reviews' as const,
-                  index: '06',
+                  index: '07',
                   label: 'Đánh Giá & Hỏi Đáp',
                   subtitle: 'Sao vàng & bình luận tại chi nhánh',
                   icon: MessageSquare,
@@ -863,7 +980,7 @@ export default function ManagerPage() {
                 },
                 {
                   id: 'ops' as const,
-                  index: '07',
+                  index: '08',
                   label: 'Danh Mục, KM & Vận Chuyển',
                   subtitle: 'CRUD danh mục, mã giảm & đối tác',
                   icon: Sliders,
@@ -872,7 +989,7 @@ export default function ManagerPage() {
                 },
                 {
                   id: 'shipper_apps' as const,
-                  index: '08',
+                  index: '09',
                   label: 'Duyệt Shipper Chi Nhánh',
                   subtitle: 'Xét duyệt hồ sơ tài xế đăng ký',
                   icon: Truck,
@@ -996,6 +1113,16 @@ export default function ManagerPage() {
             token={token}
             mode="manager"
             lockedStoreId={effectiveStoreId || undefined}
+            onNavigateTab={(tabId) => {
+              if (tabId === 'inventory') {
+                setInventorySubTab('stock');
+                setStatusFilter('OUT_OF_STOCK');
+                setInvPage(1);
+                setActiveTab('inventory');
+              } else {
+                setActiveTab(tabId as any);
+              }
+            }}
           />
         )}
 
@@ -1321,9 +1448,66 @@ export default function ManagerPage() {
           </div>
         )}
 
-        {/* TAB 02: KHO HÀNG CƠ SỞ */}
+        {/* TAB 03: KHO HÀNG CƠ SỞ (2 SUBTABS: TỒN KHO & LOG NHẬP HÀNG) */}
         {activeTab === 'inventory' && (
-          <div className="space-y-6">
+          <div className="space-y-5">
+            {/* Horizontal 2-Subtab Switcher inside Kho Hàng Cơ Sở */}
+            <div className="bg-white border border-brand-slate/15 rounded-2xl p-2 shadow-sm">
+              <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Danh mục con Kho Hàng Cơ Sở">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={inventorySubTab === 'stock'}
+                  onClick={() => setInventorySubTab('stock')}
+                  className={`px-3.5 py-2.5 rounded-xl text-xs font-bold inline-flex items-center gap-2 transition ${
+                    inventorySubTab === 'stock'
+                      ? 'bg-brand-dark text-white shadow-sm'
+                      : 'text-brand-slate hover:text-brand-dark hover:bg-brand-light'
+                  }`}
+                >
+                  <Package className={`w-3.5 h-3.5 ${inventorySubTab === 'stock' ? 'text-brand-accent' : ''}`} />
+                  <span>1. Tồn Kho Cơ Sở</span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                      inventorySubTab === 'stock'
+                        ? 'bg-brand-accent/20 text-brand-accent'
+                        : outOfStockCount > 0
+                        ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                        : 'bg-brand-light text-brand-slate'
+                    }`}
+                  >
+                    {outOfStockCount > 0 ? `${outOfStockCount} hết hàng` : invTotal.toLocaleString('vi-VN')}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={inventorySubTab === 'logs'}
+                  onClick={() => setInventorySubTab('logs')}
+                  className={`px-3.5 py-2.5 rounded-xl text-xs font-bold inline-flex items-center gap-2 transition ${
+                    inventorySubTab === 'logs'
+                      ? 'bg-brand-dark text-white shadow-sm'
+                      : 'text-brand-slate hover:text-brand-dark hover:bg-brand-light'
+                  }`}
+                >
+                  <History className={`w-3.5 h-3.5 ${inventorySubTab === 'logs' ? 'text-brand-accent' : ''}`} />
+                  <span>2. Log Nhập Hàng Cơ Sở</span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                      inventorySubTab === 'logs'
+                        ? 'bg-brand-accent/20 text-brand-accent'
+                        : 'bg-teal-50 text-teal-700 border border-teal-200/70'
+                    }`}
+                  >
+                    {branchLogCount}
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            {inventorySubTab === 'stock' && (
+              <div className="space-y-6">
             {/* Out-of-stock branch alert banner */}
             {outOfStockCount > 0 && statusFilter !== 'OUT_OF_STOCK' && !dismissedOosBanner && (
               <div className="bg-rose-50 border border-rose-200 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
@@ -1587,23 +1771,37 @@ export default function ManagerPage() {
                 </div>
               )}
             </div>
+              </div>
+            )}
+
+            {inventorySubTab === 'logs' && (
+              <BranchInventoryLogsPanel
+                token={token}
+                storeId={isAdminMode ? managedStoreId : undefined}
+                refreshKey={branchLogRefreshKey}
+                onTotalChange={setBranchLogCount}
+              />
+            )}
           </div>
         )}
 
-        {/* TAB 03: PHIẾU YÊU CẦU NHẬP HÀNG */}
+        {/* TAB 04: PHIẾU YÊU CẦU NHẬP HÀNG */}
         {activeTab === 'restocks' && (
           <div className="bg-white border border-brand-slate/15 rounded-xl overflow-hidden">
             <div className="p-4 border-b border-brand-slate/15">
               <h2 className="text-base font-bold text-brand-dark">Phiếu Yêu Cầu Nhập Hàng Đã Gửi ({requests.length})</h2>
+              <p className="text-xs text-brand-slate mt-0.5">
+                Theo dõi phản hồi từ Admin Kho Tổng: số ngày hàng về dự kiến và thông báo ngay khi hàng đã về chi nhánh.
+              </p>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead className="bg-brand-light border-b border-brand-slate/15 text-brand-slate uppercase text-xs">
                   <tr>
                     <th className="px-4 py-3">Sản phẩm</th>
-                    <th className="px-4 py-3 text-center">Số lượng xin nhập</th>
-                    <th className="px-4 py-3">Ghi chú</th>
-                    <th className="px-4 py-3">Trạng thái duyệt</th>
+                    <th className="px-4 py-3 text-center">SL xin nhập</th>
+                    <th className="px-4 py-3">Ghi chú &amp; Phản hồi Kho Tổng</th>
+                    <th className="px-4 py-3">Trạng thái &amp; Dự kiến về</th>
                     <th className="px-4 py-3">Ngày tạo</th>
                   </tr>
                 </thead>
@@ -1614,28 +1812,60 @@ export default function ManagerPage() {
                     </tr>
                   ) : (
                     requests.map((req) => (
-                      <tr key={req.id}>
+                      <tr
+                        key={req.id}
+                        id={`manager-restock-${req.id}`}
+                        className={focusItemId === req.id ? 'bg-teal-50 ring-2 ring-inset ring-brand-accent transition' : ''}
+                      >
                         <td className="px-4 py-3 font-medium text-brand-dark">
                           {req.product_sku && req.product_title
                             ? `${req.product_sku} — ${req.product_title}`
                             : productTitleMap[req.product_id] || req.product_id}
                         </td>
                         <td className="px-4 py-3 text-center font-bold">{req.requested_qty}</td>
-                        <td className="px-4 py-3 text-brand-slate">{req.note || '—'}</td>
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-3 text-xs space-y-1">
+                          <div className="text-brand-slate">{req.note || '—'}</div>
+                          {req.admin_note && (
+                            <div className="text-brand-navy font-medium">
+                              Admin: {req.admin_note}
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 space-y-1">
                           <span
-                            className={`px-2 py-0.5 rounded text-xs font-bold ${
+                            className={`inline-block px-2 py-0.5 rounded text-xs font-bold ${
                               req.status === 'APPROVED'
                                 ? 'bg-emerald-100 text-emerald-800'
+                                : req.status === 'IN_TRANSIT'
+                                ? 'bg-sky-100 text-sky-800'
                                 : req.status === 'REJECTED'
                                 ? 'bg-red-100 text-red-800'
                                 : 'bg-amber-100 text-amber-800'
                             }`}
                           >
-                            {req.status}
+                            {req.status === 'APPROVED'
+                              ? 'Hàng đã về kho (+' + req.requested_qty + ')'
+                              : req.status === 'IN_TRANSIT'
+                              ? 'Admin đã duyệt · Đang về kho'
+                              : req.status === 'REJECTED'
+                              ? 'Từ chối'
+                              : 'Chờ Admin duyệt'}
                           </span>
+                          {req.estimated_days && (
+                            <div className="text-[11px] font-semibold text-sky-900">
+                              Dự kiến: {req.estimated_days} ngày
+                              {req.expected_arrival_at ? ` (${req.expected_arrival_at})` : ''}
+                            </div>
+                          )}
+                          {req.arrived_at && (
+                            <div className="text-[11px] font-semibold text-emerald-800">
+                              Đã nhập kho lúc: {req.arrived_at}
+                            </div>
+                          )}
                         </td>
-                        <td className="px-4 py-3 text-brand-slate">{req.created_at.slice(0, 16).replace('T', ' ')}</td>
+                        <td className="px-4 py-3 text-brand-slate whitespace-nowrap">
+                          {req.created_at.slice(0, 16).replace('T', ' ')}
+                        </td>
                       </tr>
                     ))
                   )}
@@ -1643,6 +1873,23 @@ export default function ManagerPage() {
               </table>
             </div>
           </div>
+        )}
+
+        {/* TAB 05: QUẢN LÝ ĐẶT TRƯỚC (PRE-ORDER) */}
+        {activeTab === 'preorders' && (
+          <PreOrdersManagementPanel
+            token={token}
+            mode="manager"
+            storeId={isAdminMode ? managedStoreId : undefined}
+            focusId={focusItemId}
+            refreshKey={preorderRefreshKey}
+            onNotify={notify}
+            onCountsChange={setPreorderCounts}
+            onInventoryUpdated={() => {
+              setBranchLogRefreshKey((k) => k + 1);
+              loadData(token, statusFilter, invPage, appliedSearch);
+            }}
+          />
         )}
 
         {/* TAB 05: DANH MỤC, KHUYẾN MÃI & VẬN CHUYỂN */}

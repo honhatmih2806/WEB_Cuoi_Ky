@@ -131,6 +131,7 @@ class ProductListItemDTO(BaseModel):
     thumbnail: str
     brief_desc: Optional[str] = None
     stock: int
+    chain_stock: int = 0
     sold_count: int = 0
     rating: float
     review_count: int
@@ -178,6 +179,7 @@ class CheckoutInput(BaseModel):
     notes: Optional[str] = None
     items: List[CartItemInput] = Field(..., min_items=1)
     store_id: Optional[str] = None
+    preorder_code: Optional[str] = None
 
     @field_validator("customer_phone")
     @classmethod

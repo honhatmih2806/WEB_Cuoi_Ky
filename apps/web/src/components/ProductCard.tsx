@@ -8,6 +8,7 @@ interface ProductCardProps {
   product: Product;
   onSelectProduct: (product: Product) => void;
   onAddToCart: (product: Product) => void;
+  onPreOrder?: (product: Product) => void;
   isLiked?: boolean;
   onToggleWishlist?: (product: Product) => void;
 }
@@ -24,13 +25,23 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   product,
   onSelectProduct,
   onAddToCart,
+  onPreOrder,
   isLiked = false,
   onToggleWishlist,
 }) => {
+  const effectiveChainStock =
+    product.chain_stock !== undefined ? product.chain_stock : product.stock;
+
   const isAvailableToBuy =
-    product.stock > 0 &&
+    effectiveChainStock > 0 &&
     product.business_status !== 'DISCONTINUED' &&
     product.business_status !== 'PAUSED';
+
+  const canPreOrder =
+    effectiveChainStock <= 0 &&
+    product.business_status !== 'DISCONTINUED' &&
+    product.business_status !== 'PAUSED' &&
+    Boolean(onPreOrder);
 
   return (
     <div className="group relative flex flex-col justify-between rounded-2xl bg-white border border-brand-slate/20 shadow-sm hover:border-brand-accent hover:shadow-xl hover:shadow-brand-dark/10 hover:-translate-y-1 transition-all duration-200 overflow-hidden">
@@ -180,21 +191,36 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 <span className="text-xs font-semibold text-emerald-700">
                   Còn hàng ({product.stock})
                 </span>
+              ) : effectiveChainStock > 0 ? (
+                <span
+                  className="text-xs font-semibold text-teal-700"
+                  title="Chi nhánh đang lọc tạm hết, nhưng hệ thống vẫn còn hàng tại các chi nhánh khác"
+                >
+                  Còn tại CN khác ({effectiveChainStock})
+                </span>
               ) : product.availability === 'preorder' ? (
                 <span className="text-xs font-medium text-amber-700">Hàng đặt trước</span>
               ) : (
-                <span className="text-xs font-bold text-rose-600">Hết hàng</span>
+                <span className="text-xs font-bold text-rose-600">Hết hàng toàn chuỗi</span>
               )}
             </div>
           </div>
 
           {/* Action Button */}
           <button
-            onClick={() => onAddToCart(product)}
-            disabled={!isAvailableToBuy}
+            onClick={() => {
+              if (isAvailableToBuy) {
+                onAddToCart(product);
+              } else if (canPreOrder && onPreOrder) {
+                onPreOrder(product);
+              }
+            }}
+            disabled={!isAvailableToBuy && !canPreOrder}
             className={`w-full py-2.5 px-3 rounded-xl text-sm font-bold transition-all shadow-sm ${
               isAvailableToBuy
                 ? 'bg-gradient-to-r from-brand-dark to-brand-navy hover:from-brand-accent hover:to-teal-400 hover:text-brand-dark text-white'
+                : canPreOrder
+                ? 'bg-amber-500 hover:bg-amber-600 text-brand-dark font-extrabold border border-amber-600/30'
                 : 'bg-brand-light text-brand-slate/60 border border-brand-slate/15 cursor-not-allowed shadow-none'
             }`}
           >
@@ -202,8 +228,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               ? 'Ngừng kinh doanh'
               : product.business_status === 'PAUSED'
               ? 'Tạm ngưng bán'
-              : product.stock > 0
+              : effectiveChainStock > 0
               ? 'Thêm vào giỏ hàng'
+              : canPreOrder
+              ? 'Đặt trước (Hết hàng)'
               : product.availability === 'preorder'
               ? 'Liên hệ đặt trước'
               : 'Hết hàng'}

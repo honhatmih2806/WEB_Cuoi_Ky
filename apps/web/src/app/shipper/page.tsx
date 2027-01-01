@@ -45,6 +45,7 @@ import { formatCurrency } from '../../components/ProductCard';
 import { getOrderStatusMeta, OrderStatusProgress } from '../../components/OrderStatusProgress';
 import { ForgotPasswordModal } from '../../components/ForgotPasswordModal';
 import { AvatarUploadModal, UserAvatar } from '../../components/UserAvatar';
+import { NotificationBell } from '../../components/NotificationBell';
 import { usePortalUrls } from '../../services/portalUrls';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
@@ -869,6 +870,21 @@ export default function ShipperPortalPage() {
               <RefreshCw className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Tải lại</span>
             </button>
+            {token && (
+              <NotificationBell
+                token={token}
+                variant="dark"
+                onActionClick={(notif) => {
+                  const t = (notif.notif_type || '').toUpperCase();
+                  if (t.startsWith('ORDER_') || t.startsWith('SHIPPER_') || notif.action_url?.includes('/shipper')) {
+                    setActiveTab('orders');
+                    loadData(token, statusFilter);
+                    return true;
+                  }
+                  return false;
+                }}
+              />
+            )}
             <a
               href={portalUrls.shop}
               target="_blank"

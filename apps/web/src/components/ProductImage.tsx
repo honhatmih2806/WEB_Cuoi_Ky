@@ -2,6 +2,31 @@
 
 import React, { useEffect, useState } from 'react';
 
+const API_BASE_RAW = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
+const MEDIA_ORIGIN = API_BASE_RAW.replace(/\/api\/v1\/?$/, '');
+
+export function resolveMediaUrl(url?: string | null): string {
+  const raw = (url || '').trim();
+  if (!raw) return '';
+  if (raw.startsWith('/uploads/') || raw.startsWith('/static/')) {
+    return `${MEDIA_ORIGIN}${raw}`;
+  }
+  return raw;
+}
+
+export function isVideoMediaUrl(url?: string | null): boolean {
+  const clean = (url || '').split('?')[0].split('#')[0].toLowerCase().trim();
+  if (!clean) return false;
+  if (clean.startsWith('data:video/')) return true;
+  return (
+    clean.endsWith('.mp4') ||
+    clean.endsWith('.webm') ||
+    clean.endsWith('.mov') ||
+    clean.endsWith('.m4v') ||
+    clean.endsWith('.ogg')
+  );
+}
+
 const FALLBACK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
   <rect width="400" height="400" rx="24" fill="#F1F5F9"/>
   <rect x="24" y="24" width="352" height="352" rx="18" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2" stroke-dasharray="6 6"/>
@@ -27,7 +52,8 @@ export const ProductImage: React.FC<ProductImageProps> = ({ src, alt, onError, .
     setFailed(!src || !src.trim());
   }, [src]);
 
-  const effectiveSrc = failed || !src ? PRODUCT_FALLBACK_IMAGE : src;
+  const resolvedSrc = resolveMediaUrl(src);
+  const effectiveSrc = failed || !resolvedSrc ? PRODUCT_FALLBACK_IMAGE : resolvedSrc;
 
   return (
     <img

@@ -2,13 +2,15 @@ from datetime import datetime
 from typing import Optional
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
-from sqlalchemy import case, or_
+from sqlalchemy import case, func, or_
 from sqlalchemy.orm import Session, joinedload
 from core.database import get_db
 from core.envelope import ApiResponse
 from core.exceptions import AppException
 from core.security import ADMIN_ROLES, require_manager
-from models.entities import Product, RestockRequest, Store, StoreInventory, User, Order
+from models.entities import InventoryLog, Product, RestockRequest, Store, StoreInventory, User, Order
+from services.inventory_log_service import record_inventory_log
+from services.notification_service import notify_admins
 
 router = APIRouter(prefix="/manager", tags=["Manager"])
 
@@ -128,6 +130,8 @@ def update_inventory(
     inv = db.query(StoreInventory).filter(StoreInventory.store_id == target_store_id, StoreInventory.product_id == product_id).first()
     if not inv:
         raise AppException(code="ERR_STOCK_001", message="Sản phẩm chưa có tại chi nhánh", status_code=404)
+    prev_stock = int(inv.stock or 0)
+    prev_status = inv.business_status
     if payload.stock is not None:
         if user.role not in ADMIN_ROLES and payload.stock > inv.stock:
             raise AppException(
@@ -142,6 +146,25 @@ def update_inventory(
         # Branch-scoped only: never overwrite global Product.business_status across other branches
         inv.business_status = payload.business_status
     inv.updated_at = datetime.utcnow()
+
+    if inv.business_status != prev_status or int(inv.stock or 0) != prev_stock:
+        store_obj = db.query(Store).filter(Store.id == target_store_id).first()
+        prod_obj = db.query(Product).filter(Product.id == product_id).first()
+        notes_parts = []
+        if inv.business_status != prev_status:
+            notes_parts.append(f"Trạng thái KD: {prev_status} → {inv.business_status}")
+        if int(inv.stock or 0) != prev_stock:
+            notes_parts.append(f"Tồn cơ sở: {prev_stock} → {int(inv.stock or 0)}")
+        record_inventory_log(
+            db,
+            action_type="BRANCH_STATUS_CHANGE" if int(inv.stock or 0) == prev_stock else "STOCK_ADJUST",
+            actor=user,
+            product=prod_obj,
+            store=store_obj,
+            quantity_delta=int(inv.stock or 0) - prev_stock,
+            note=" · ".join(notes_parts),
+        )
+
     db.commit()
     return ApiResponse.ok(data={"product_id": product_id, "stock": inv.stock, "business_status": inv.business_status})
 
@@ -168,6 +191,10 @@ def list_restock(
                 "product_title": title,
                 "requested_qty": r.requested_qty,
                 "status": r.status,
+                "estimated_days": r.estimated_days,
+                "expected_arrival_at": r.expected_arrival_at.strftime("%d/%m/%Y") if r.expected_arrival_at else None,
+                "arrived_at": r.arrived_at.strftime("%d/%m/%Y %H:%M") if r.arrived_at else None,
+                "admin_note": r.admin_note,
                 "note": r.note,
                 "created_at": r.created_at.isoformat(),
             }
@@ -225,10 +252,141 @@ def create_restock(
     user: User = Depends(require_manager),
 ):
     target_store_id = _resolve_target_store_id(db, user, store_id)
-    if not db.query(Product).filter(Product.id == payload.product_id).first(): raise AppException(code="ERR_PROD_001", message="Không tìm thấy sản phẩm", status_code=404)
-    row = RestockRequest(store_id=target_store_id, manager_id=user.id, product_id=payload.product_id, requested_qty=payload.requested_qty, note=payload.note)
-    db.add(row); db.commit(); db.refresh(row)
+    prod = db.query(Product).filter(Product.id == payload.product_id).first()
+    if not prod:
+        raise AppException(code="ERR_PROD_001", message="Không tìm thấy sản phẩm", status_code=404)
+    store = db.query(Store).filter(Store.id == target_store_id).first()
+    row = RestockRequest(
+        store_id=target_store_id,
+        manager_id=user.id,
+        product_id=payload.product_id,
+        requested_qty=payload.requested_qty,
+        note=payload.note,
+    )
+    db.add(row)
+    record_inventory_log(
+        db,
+        action_type="RESTOCK_REQUEST",
+        actor=user,
+        product=prod,
+        store=store,
+        quantity_delta=int(payload.requested_qty),
+        note=(
+            f"Gửi phiếu yêu cầu nhập +{payload.requested_qty} máy về {store.name if store else 'chi nhánh'}"
+            + (f" (Ghi chú: {payload.note})" if payload.note else "")
+        ),
+    )
+    notify_admins(
+        db,
+        notif_type="RESTOCK_NEW",
+        title=f"Phiếu xin nhập hàng mới từ {store.code if store else 'chi nhánh'} (+{payload.requested_qty})",
+        message=(
+            f"Manager {user.full_name} ({store.name if store else ''}) yêu cầu nhập +{payload.requested_qty} × {prod.title}. "
+            f"Vui lòng duyệt & báo ngày dự kiến hàng về."
+        ),
+        action_url="/admin?tab=warehouse_hub&sub=restocks",
+        action_label="Mở Duyệt Nhập Hàng",
+        related_id=row.id,
+    )
+    db.commit()
+    db.refresh(row)
     return ApiResponse.ok(data={"id": row.id, "status": row.status})
+
+
+@router.get("/inventory-logs")
+def list_branch_inventory_logs(
+    action_type: Optional[str] = Query(default=None),
+    search: Optional[str] = Query(default=None),
+    store_id: Optional[str] = Query(default=None),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=25, ge=1, le=100),
+    db: Session = Depends(get_db),
+    user: User = Depends(require_manager),
+):
+    target_store_id = _resolve_target_store_id(db, user, store_id)
+    base_q = db.query(InventoryLog).filter(InventoryLog.store_id == target_store_id)
+
+    all_count = base_q.with_entities(func.count(InventoryLog.id)).scalar() or 0
+    received_count = (
+        base_q.filter(InventoryLog.action_type.in_(["RESTOCK_APPROVE", "PREORDER_ARRIVED", "STORE_ALLOCATE"]))
+        .with_entities(func.count(InventoryLog.id))
+        .scalar()
+        or 0
+    )
+    request_count = (
+        base_q.filter(InventoryLog.action_type.in_(["RESTOCK_REQUEST", "PREORDER_REQUEST"]))
+        .with_entities(func.count(InventoryLog.id))
+        .scalar()
+        or 0
+    )
+    other_count = (
+        base_q.filter(
+            InventoryLog.action_type.in_(
+                ["BRANCH_STATUS_CHANGE", "STORE_UNASSIGN", "RESTOCK_REJECT", "STOCK_ADJUST", "RESTOCK_ETA", "PREORDER_ETA"]
+            )
+        )
+        .with_entities(func.count(InventoryLog.id))
+        .scalar()
+        or 0
+    )
+
+    q = base_q
+    act = (action_type or "").strip().upper()
+    if act and act != "ALL":
+        q = q.filter(InventoryLog.action_type == act)
+    term = (search or "").strip()
+    if term:
+        like = f"%{term}%"
+        q = q.filter(
+            or_(
+                InventoryLog.product_sku.ilike(like),
+                InventoryLog.product_title.ilike(like),
+                InventoryLog.actor_name.ilike(like),
+                InventoryLog.note.ilike(like),
+            )
+        )
+
+    total = q.count()
+    rows = (
+        q.order_by(InventoryLog.created_at.desc())
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+        .all()
+    )
+
+    return ApiResponse.ok(
+        data=[
+            {
+                "id": r.id,
+                "action_type": r.action_type,
+                "actor_name": r.actor_name,
+                "actor_email": r.actor_email,
+                "product_id": r.product_id,
+                "product_sku": r.product_sku,
+                "product_title": r.product_title,
+                "store_id": r.store_id,
+                "store_code": r.store_code,
+                "store_name": r.store_name,
+                "quantity_delta": r.quantity_delta,
+                "prev_central_stock": r.prev_central_stock,
+                "new_central_stock": r.new_central_stock,
+                "note": r.note,
+                "created_at": r.created_at.strftime("%d/%m/%Y %H:%M:%S") if r.created_at else None,
+            }
+            for r in rows
+        ],
+        meta={
+            "total": total,
+            "page": page,
+            "page_size": page_size,
+            "summary": {
+                "total": int(all_count),
+                "received_count": int(received_count),
+                "request_count": int(request_count),
+                "other_count": int(other_count),
+            },
+        },
+    )
 
 
 @router.get("/orders")

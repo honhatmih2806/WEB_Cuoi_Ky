@@ -100,6 +100,36 @@ const ACTION_META: Record<
     badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-300',
     kind: 'in',
   },
+  RESTOCK_REQUEST: {
+    label: 'CN yêu cầu nhập',
+    badgeClass: 'bg-sky-50 text-sky-700 border-sky-200',
+    kind: 'neutral',
+  },
+  RESTOCK_ETA: {
+    label: 'Duyệt ETA nhập CN',
+    badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+    kind: 'neutral',
+  },
+  PREORDER_REQUEST: {
+    label: 'CN chuyển đặt trước',
+    badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
+    kind: 'neutral',
+  },
+  PREORDER_ETA: {
+    label: 'Duyệt ETA đặt trước',
+    badgeClass: 'bg-blue-50 text-blue-700 border-blue-200',
+    kind: 'neutral',
+  },
+  PREORDER_ARRIVED: {
+    label: 'Giao hàng đặt trước CN',
+    badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-300',
+    kind: 'out',
+  },
+  BRANCH_STATUS_CHANGE: {
+    label: 'CN đổi trạng thái',
+    badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
+    kind: 'neutral',
+  },
 };
 
 const FILTER_OPTIONS = [
@@ -107,7 +137,12 @@ const FILTER_OPTIONS = [
   { id: 'CREATE_PRODUCT', label: 'Nhập SP mới' },
   { id: 'STOCK_IN', label: 'Nhập thêm tồn' },
   { id: 'STOCK_ADJUST', label: 'Chỉnh tồn/giá' },
+  { id: 'RESTOCK_REQUEST', label: 'CN yêu cầu nhập' },
+  { id: 'RESTOCK_ETA', label: 'Duyệt ETA nhập' },
   { id: 'RESTOCK_APPROVE', label: 'Duyệt xuất CN' },
+  { id: 'PREORDER_REQUEST', label: 'CN chuyển đặt trước' },
+  { id: 'PREORDER_ETA', label: 'Duyệt ETA đặt trước' },
+  { id: 'PREORDER_ARRIVED', label: 'Giao đặt trước CN' },
   { id: 'RESTOCK_REJECT', label: 'Từ chối phiếu' },
   { id: 'STORE_ALLOCATE', label: 'Phân bổ cơ sở' },
   { id: 'STORE_UNASSIGN', label: 'Thu hồi / Bỏ gán' },

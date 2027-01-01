@@ -14,7 +14,7 @@ from core.exceptions import AppException
 from routers import (
     products, categories, bundles, orders, advisor, admin, auth,
     manager, chain_admin, stores, locations, analytics, reviews,
-    user_features, operations, shipper,
+    user_features, operations, shipper, preorders,
 )
 
 # Create Database tables automatically on startup
@@ -54,6 +54,16 @@ def migrate_legacy_schema():
             "replied_by_name": "VARCHAR(120)",
             "replied_by_role": "VARCHAR(20)",
             "replied_at": "DATETIME",
+        },
+        "restock_requests": {
+            "estimated_days": "INTEGER",
+            "expected_arrival_at": "DATETIME",
+            "arrived_at": "DATETIME",
+            "admin_note": "TEXT",
+        },
+        "pre_orders": {
+            "payment_link_sent_at": "DATETIME",
+            "payment_deadline_at": "DATETIME",
         },
     }
     with engine.begin() as conn:
@@ -301,10 +311,12 @@ app.include_router(reviews.router, prefix=settings.API_V1_STR)
 app.include_router(user_features.router, prefix=settings.API_V1_STR)
 app.include_router(operations.router, prefix=settings.API_V1_STR)
 app.include_router(shipper.router, prefix=settings.API_V1_STR)
+app.include_router(preorders.router, prefix=settings.API_V1_STR)
 
 UPLOADS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "uploads")
 os.makedirs(os.path.join(UPLOADS_DIR, "avatars"), exist_ok=True)
 os.makedirs(os.path.join(UPLOADS_DIR, "shippers"), exist_ok=True)
+os.makedirs(os.path.join(UPLOADS_DIR, "products"), exist_ok=True)
 app.mount("/uploads", StaticFiles(directory=UPLOADS_DIR), name="uploads")
 
 static_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")

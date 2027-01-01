@@ -211,7 +211,8 @@ export async function fetchStores(): Promise<StoreInfo[]> {
 
 export async function checkStoreAvailability(
   items: { product_id: string; quantity: number }[],
-  location?: { province_name?: string; district_name?: string }
+  location?: { province_name?: string; district_name?: string },
+  preorderCode?: string
 ): Promise<StoreAvailabilityResponse | null> {
   try {
     const res = await fetch(`${API_BASE_URL}/stores/availability`, {
@@ -221,6 +222,7 @@ export async function checkStoreAvailability(
         items,
         province_name: location?.province_name || undefined,
         district_name: location?.district_name || undefined,
+        preorder_code: preorderCode || undefined,
       }),
       cache: 'no-store',
     });
@@ -262,7 +264,7 @@ export async function fetchProducts(params: {
     url.searchParams.set('page_size', String(pageSize));
 
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 5000);
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
     const res = await fetch(url.toString(), { cache: 'no-store', signal: controller.signal });
     clearTimeout(timeoutId);
 
@@ -341,7 +343,7 @@ export async function fetchProductBySlug(slug: string, storeId?: string): Promis
     const url = new URL(`${API_BASE_URL}/products/${slug}`);
     if (storeId) url.searchParams.set('store_id', storeId);
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 5000);
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
     const res = await fetch(url.toString(), { cache: 'no-store', signal: controller.signal });
     clearTimeout(timeoutId);
 
@@ -401,6 +403,7 @@ export async function submitCheckout(payload: {
   notes?: string;
   items: { product_id: string; quantity: number }[];
   store_id?: string;
+  preorder_code?: string;
 }): Promise<{ success: boolean; data?: Order; error?: string; suggested_stores?: SuggestedStore[] }> {
   try {
     const controller = new AbortController();
@@ -784,6 +787,38 @@ export async function fetchAdminWarehouse(
   };
 }
 
+export interface AdminProductSpecInput {
+  spec_group: string;
+  spec_key: string;
+  spec_value: string;
+  order_index?: number;
+}
+
+export interface UploadedProductMediaItem {
+  url: string;
+  media_type: 'image' | 'video';
+  filename: string;
+  size: number;
+}
+
+export async function uploadAdminProductMedia(
+  token: string,
+  files: File[]
+): Promise<UploadedProductMediaItem[]> {
+  const form = new FormData();
+  files.forEach((f) => form.append('files', f));
+  const res = await fetch(`${API_BASE_URL}/admin/products/upload-media`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body: form,
+  });
+  const json = await res.json();
+  if (!res.ok || !json.success) {
+    throw new Error(json?.error?.message || 'Không thể tải lên hình ảnh / video sản phẩm');
+  }
+  return Array.isArray(json.data?.items) ? json.data.items : [];
+}
+
 export async function createAdminProduct(token: string, payload: {
   title: string;
   sku: string;
@@ -793,8 +828,11 @@ export async function createAdminProduct(token: string, payload: {
   original_price?: number;
   stock: number;
   thumbnail?: string;
+  gallery?: string[];
   brief_desc?: string;
+  full_desc?: string;
   badge?: string;
+  specifications?: AdminProductSpecInput[];
   store_allocations?: { store_id: string; stock: number; business_status?: string }[];
 }) {
   const res = await fetch(`${API_BASE_URL}/admin/products`, {
@@ -804,6 +842,47 @@ export async function createAdminProduct(token: string, payload: {
   });
   const json = await res.json();
   if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Không thể thêm sản phẩm');
+  return json.data;
+}
+
+export async function fetchAdminProductDetails(token: string, productId: string) {
+  const res = await fetch(`${API_BASE_URL}/admin/products/${productId}/details`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  });
+  const json = await res.json();
+  if (!res.ok || !json.success) {
+    throw new Error(json?.error?.message || 'Không thể tải chi tiết sản phẩm');
+  }
+  return json.data;
+}
+
+export async function updateAdminProductDetails(
+  token: string,
+  productId: string,
+  payload: {
+    title?: string;
+    brand_slug?: string;
+    category_slug?: string;
+    price?: number;
+    original_price?: number;
+    badge?: string;
+    thumbnail?: string;
+    gallery?: string[];
+    brief_desc?: string;
+    full_desc?: string;
+    specifications?: AdminProductSpecInput[];
+  }
+) {
+  const res = await fetch(`${API_BASE_URL}/admin/products/${productId}/details`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify(payload),
+  });
+  const json = await res.json();
+  if (!res.ok || !json.success) {
+    throw new Error(json?.error?.message || 'Không thể cập nhật chi tiết sản phẩm');
+  }
   return json.data;
 }
 

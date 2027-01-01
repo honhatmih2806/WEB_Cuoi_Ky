@@ -5,6 +5,7 @@ import { RefreshCw, ShoppingBag, Search } from 'lucide-react';
 import { AuthUser } from '../services/api';
 import { usePortalUrls } from '../services/portalUrls';
 import { UserAvatar } from './UserAvatar';
+import { AppNotification, NotificationBell } from './NotificationBell';
 
 interface NavbarProps {
   cartCount: number;
@@ -20,6 +21,7 @@ interface NavbarProps {
   onOpenRegister: () => void;
   authUser: AuthUser | null;
   onLogout: () => void;
+  onNotificationAction?: (notif: AppNotification) => boolean | void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -36,6 +38,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenRegister,
   authUser,
   onLogout,
+  onNotificationAction,
 }) => {
   const portalUrls = usePortalUrls();
   const categoriesList = [
@@ -104,6 +107,13 @@ export const Navbar: React.FC<NavbarProps> = ({
             )}
             {authUser && (
               <>
+                <a
+                  href="/profile?tab=preorders"
+                  className="text-amber-300 hover:text-white transition font-semibold"
+                >
+                  Đặt trước của tôi
+                </a>
+                <span className="text-brand-slate">•</span>
                 <a
                   href="/profile?tab=qa"
                   className="text-brand-light hover:text-brand-accent transition font-medium"
@@ -179,6 +189,13 @@ export const Navbar: React.FC<NavbarProps> = ({
             <RefreshCw className="w-3.5 h-3.5" />
             <span className="hidden xl:inline">Tải lại</span>
           </button>
+          {authUser?.access_token && (
+            <NotificationBell
+              token={authUser.access_token}
+              variant="light"
+              onActionClick={onNotificationAction}
+            />
+          )}
           {authUser ? (
             <div className="flex items-center gap-1.5">
               <a

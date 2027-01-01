@@ -100,9 +100,42 @@ def _compute_voucher_discount(
 
 @router.post("/checkout", response_model=ApiResponse[OrderDTO], status_code=201)
 def checkout(payload: CheckoutInput, db: Session = Depends(get_db), user: User = Depends(require_user)):
+    locked_preorder = None
+    effective_store_id = payload.store_id
+    if payload.preorder_code:
+        from models.entities import PreOrder
+        locked_preorder = (
+            db.query(PreOrder)
+            .filter(
+                PreOrder.preorder_code == payload.preorder_code.strip().upper(),
+                PreOrder.user_id == user.id,
+            )
+            .with_for_update()
+            .first()
+        )
+        if not locked_preorder:
+            raise AppException(
+                code="ERR_PREORDER_404",
+                message="Không tìm thấy mã đặt trước hợp lệ thuộc tài khoản của bạn",
+                status_code=404,
+            )
+        if locked_preorder.status != "READY_TO_PAY":
+            raise AppException(
+                code="ERR_PREORDER_NOT_READY",
+                message="Đơn đặt trước này chưa sẵn sàng thanh toán hoặc đã hoàn tất",
+                status_code=400,
+            )
+        if payload.store_id and payload.store_id != locked_preorder.store_id:
+            raise AppException(
+                code="ERR_PREORDER_STORE_LOCKED",
+                message="Đơn đặt trước bắt buộc thanh toán và nhận hàng tại đúng chi nhánh đã đăng ký đặt trước",
+                status_code=400,
+            )
+        effective_store_id = locked_preorder.store_id
+
     store = (
-        db.query(Store).filter(Store.id == payload.store_id, Store.is_active == True).first()
-        if payload.store_id
+        db.query(Store).filter(Store.id == effective_store_id, Store.is_active == True).first()
+        if effective_store_id
         else db.query(Store).filter(Store.is_active == True).order_by(Store.name.asc()).first()
     )
     if not store:
@@ -130,6 +163,10 @@ def checkout(payload: CheckoutInput, db: Session = Depends(get_db), user: User =
     products = db.query(Product).filter(Product.id.in_(sorted_product_ids)).all()
     product_map = {p.id: p for p in products}
 
+    from services.preorder_reservation import get_reserved_qty_for_store_product, get_reserved_stock_map
+
+    exclude_preorder_id = locked_preorder.id if locked_preorder else None
+
     total_amount = 0
     order_items = []
     for pid in sorted_product_ids:
@@ -140,8 +177,15 @@ def checkout(payload: CheckoutInput, db: Session = Depends(get_db), user: User =
             raise AppException(code="ERR_PROD_001", message="Không tìm thấy sản phẩm", status_code=404)
 
         inv = inv_map.get(pid)
-        if product.business_status == "DISCONTINUED" or not inv or inv.business_status != "ACTIVE" or inv.stock < qty:
-            suggestions = (
+        reserved_others = (
+            get_reserved_qty_for_store_product(db, store.id, pid, exclude_preorder_id=exclude_preorder_id)
+            if inv
+            else 0
+        )
+        available_for_checkout = max(0, int(inv.stock or 0) - reserved_others) if inv else 0
+
+        if product.business_status == "DISCONTINUED" or not inv or inv.business_status != "ACTIVE" or available_for_checkout < qty:
+            raw_suggestions = (
                 db.query(Store.id, Store.code, Store.name, StoreInventory.stock)
                 .join(StoreInventory, StoreInventory.store_id == Store.id)
                 .filter(
@@ -153,23 +197,24 @@ def checkout(payload: CheckoutInput, db: Session = Depends(get_db), user: User =
                 )
                 .all()
             )
+            res_map = get_reserved_stock_map(db, [product.id], exclude_preorder_id=exclude_preorder_id)
+            suggestions = []
+            for s in raw_suggestions:
+                s_avail = max(0, int(s.stock or 0) - res_map.get((s.id, product.id), 0))
+                if s_avail >= qty:
+                    suggestions.append({"id": s.id, "code": s.code, "name": s.name, "stock": s_avail})
             db.rollback()
             if product.business_status == "DISCONTINUED" or (inv and inv.business_status == "DISCONTINUED"):
                 err_msg = f"'{product.title}' đã ngừng kinh doanh tại {store.name}"
             elif not inv or inv.business_status == "PAUSED":
                 err_msg = f"'{product.title}' hiện đang tạm ngưng bán tại {store.name}"
             else:
-                err_msg = f"'{product.title}' hiện không đủ hàng tại {store.name} (còn {inv.stock}, cần {qty})"
+                err_msg = f"'{product.title}' hiện không đủ hàng bán tự do tại {store.name} (còn {available_for_checkout}, cần {qty})"
             raise AppException(
                 code="ERR_STOCK_ROUTING",
                 message=err_msg,
                 status_code=409,
-                details={
-                    "suggested_stores": [
-                        {"id": s.id, "code": s.code, "name": s.name, "stock": s.stock}
-                        for s in suggestions
-                    ]
-                },
+                details={"suggested_stores": suggestions},
             )
 
         subtotal = product.price * qty
@@ -232,8 +277,14 @@ def checkout(payload: CheckoutInput, db: Session = Depends(get_db), user: User =
             )
         )
 
-    # Clear user's persistent DB cart after successful order
-    db.query(CartItem).filter(CartItem.user_id == user.id).delete()
+    # Clear user's persistent DB cart after successful order (only for normal cart checkout, not standalone preorder payment)
+    if not locked_preorder:
+        db.query(CartItem).filter(CartItem.user_id == user.id).delete()
+    else:
+        locked_preorder.status = "COMPLETED"
+        locked_preorder.converted_order_id = order.id
+        locked_preorder.converted_order_code = order.order_code
+        locked_preorder.updated_at = datetime.utcnow()
 
     # Commit transaction BEFORE sending SMTP email so row locks are released immediately.
     db.commit()
