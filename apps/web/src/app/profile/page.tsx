@@ -280,7 +280,19 @@ export default function UserProfilePage() {
       });
       const json = await res.json();
       if (res.ok && json?.success && json.data) {
-        setMyReviews(json.data.items || []);
+        const list = Array.isArray(json.data.items) ? json.data.items : [];
+        setMyReviews(list);
+        // Hydrate reviewedMap from persistent star ratings so F5 does not re-enable "★ Đánh giá"
+        setReviewedMap((prev) => {
+          const next = { ...prev };
+          list.forEach((rv: any) => {
+            if (rv.rating != null && rv.product_id) {
+              next[`prod:${rv.product_id}:${rv.store_id || ''}`] = true;
+              next[`prod:${rv.product_id}`] = true;
+            }
+          });
+          return next;
+        });
         setMyReviewSummary(
           json.data.summary || {
             total: 0,
@@ -371,11 +383,24 @@ export default function UserProfilePage() {
       loadMyReviews(stored.access_token);
       loadMyPreOrders(stored.access_token);
     } catch (err: any) {
-      if (String(err.message).includes('đăng nhập') || String(err.message).includes('Token')) {
+      const msg = String(err?.message || '');
+      const lower = msg.toLowerCase();
+      if (
+        lower.includes('đăng nhập') ||
+        lower.includes('token') ||
+        lower.includes('hết hạn') ||
+        lower.includes('không còn hoạt động') ||
+        lower.includes('bị khóa') ||
+        lower.includes('401') ||
+        lower.includes('403')
+      ) {
         localStorage.removeItem('utetech_auth');
+        setAuthToken('');
+        setProfile(null);
         setNotSignedIn(true);
+        setErrorMsg(msg || 'Phiên đăng nhập đã hết hạn hoặc tài khoản không còn hoạt động. Vui lòng đăng nhập lại.');
       } else {
-        notify(err.message || 'Không thể tải dữ liệu hồ sơ', true);
+        notify(msg || 'Không thể tải dữ liệu hồ sơ', true);
       }
     } finally {
       setLoading(false);
@@ -448,8 +473,8 @@ export default function UserProfilePage() {
       notify('Vui lòng đăng nhập lại để gửi đánh giá', true);
       return;
     }
-    if (reviewComment.trim().length < 50) {
-      notify(`Bình luận phải có tối thiểu 50 ký tự (hiện tại ${reviewComment.trim().length}/50 ký tự)`, true);
+    if (reviewComment.trim().length < 3) {
+      notify(`Bình luận phải có tối thiểu 3 ký tự (hiện tại ${reviewComment.trim().length}/3 ký tự)`, true);
       return;
     }
     setBusy(true);
@@ -474,7 +499,12 @@ export default function UserProfilePage() {
       if (!res.ok || json?.success === false) {
         throw new Error(json?.error?.message || 'Không thể gửi đánh giá');
       }
-      setReviewedMap((prev) => ({ ...prev, [`${reviewTarget.orderCode}:${reviewTarget.productId}`]: true }));
+      setReviewedMap((prev) => ({
+        ...prev,
+        [`${reviewTarget.orderCode}:${reviewTarget.productId}`]: true,
+        [`prod:${reviewTarget.productId}:${reviewTarget.storeId || ''}`]: true,
+        [`prod:${reviewTarget.productId}`]: true,
+      }));
       notify('Cảm ơn bạn đã đánh giá sao vàng cho sản phẩm! Đánh giá đã được ghi nhận.');
       setReviewTarget(null);
       setReviewRating(5);
@@ -567,6 +597,10 @@ export default function UserProfilePage() {
 
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (currentPass === newPass) {
+      notify('Mật khẩu mới phải khác mật khẩu hiện tại', true);
+      return;
+    }
     if (newPass !== confirmPass) {
       notify('Mật khẩu xác nhận không khớp với mật khẩu mới', true);
       return;
@@ -574,7 +608,17 @@ export default function UserProfilePage() {
     setBusy(true);
     setErrorMsg('');
     try {
-      const res = await changePassword(currentPass, newPass);
+      const res: any = await changePassword(currentPass, newPass);
+      if (res?.access_token) {
+        try {
+          const saved = getStoredAuth();
+          if (saved) {
+            saved.access_token = res.access_token;
+            localStorage.setItem('utetech_auth', JSON.stringify(saved));
+            setAuthToken(res.access_token);
+          }
+        } catch {}
+      }
       setCurrentPass('');
       setNewPass('');
       setConfirmPass('');
@@ -626,6 +670,11 @@ export default function UserProfilePage() {
             TÀI KHOẢN KHÁCH HÀNG
           </span>
           <h1 className="text-xl font-extrabold text-brand-dark">Vui lòng đăng nhập</h1>
+          {errorMsg && (
+            <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700">
+              {errorMsg}
+            </div>
+          )}
           <p className="text-sm text-brand-slate leading-relaxed">
             Đăng nhập tài khoản ProtechStore để xem thông tin cá nhân, theo dõi toàn bộ đơn hàng đã đặt và hủy đơn khi cần.
           </p>
@@ -1372,7 +1421,13 @@ export default function UserProfilePage() {
                     <div className="divide-y divide-brand-slate/10 text-sm">
                       {ord.items.map((it) => {
                         const reviewKey = `${ord.order_code}:${it.product_id || ''}`;
-                        const isReviewed = Boolean(reviewedMap[reviewKey]);
+                        const prodStoreKey = it.product_id ? `prod:${it.product_id}:${ord.store_id || ''}` : '';
+                        const prodAnyKey = it.product_id ? `prod:${it.product_id}` : '';
+                        const isReviewed = Boolean(
+                          reviewedMap[reviewKey] ||
+                            (prodStoreKey && reviewedMap[prodStoreKey]) ||
+                            (!ord.store_id && prodAnyKey && reviewedMap[prodAnyKey])
+                        );
                         return (
                           <div key={it.id} className="py-2.5 flex flex-wrap justify-between items-center gap-3">
                             <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -2137,22 +2192,22 @@ export default function UserProfilePage() {
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="font-semibold text-brand-slate">Bình luận chi tiết (tối thiểu 50 ký tự)</label>
+                  <label className="font-semibold text-brand-slate">Bình luận chi tiết (tối thiểu 3 ký tự)</label>
                   <span
                     className={`text-xs font-bold ${
-                      reviewComment.trim().length >= 50 ? 'text-emerald-700' : 'text-rose-600'
+                      reviewComment.trim().length >= 3 ? 'text-emerald-700' : 'text-rose-600'
                     }`}
                   >
-                    {reviewComment.trim().length}/50 ký tự
+                    {reviewComment.trim().length} ký tự
                   </span>
                 </div>
                 <textarea
                   required
-                  minLength={50}
+                  minLength={3}
                   rows={4}
                   value={reviewComment}
                   onChange={(e) => setReviewComment(e.target.value)}
-                  placeholder="Chia sẻ chi tiết trải nghiệm thực tế về sản phẩm, hiệu năng, đóng gói, tốc độ giao hàng (ít nhất 50 ký tự)..."
+                  placeholder="Chia sẻ trải nghiệm thực tế về sản phẩm, hiệu năng, đóng gói, tốc độ giao hàng (ít nhất 3 ký tự)..."
                   className="w-full px-3 py-2 bg-brand-light border border-brand-slate/25 rounded-lg text-brand-dark focus:bg-white focus:outline-none focus:border-brand-accent"
                 />
               </div>

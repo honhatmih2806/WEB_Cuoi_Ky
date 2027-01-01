@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { CalendarClock, CheckCircle2, Store as StoreIcon, X } from 'lucide-react';
 import { Product, StoreInfo } from '../types';
 import { AuthUser } from '../services/api';
+import { sanitizePhoneInput, validateVietnamesePhone } from '../services/validation';
 import { formatCurrency } from './ProductCard';
 import { ProductImage } from './ProductImage';
 
@@ -59,6 +60,14 @@ export function PreOrderModal({
       setErrorMsg('Vui lòng chọn chi nhánh muốn đặt trước.');
       return;
     }
+    const cleanPhone = sanitizePhoneInput(phone);
+    if (cleanPhone) {
+      const phoneCheck = validateVietnamesePhone(cleanPhone);
+      if (!phoneCheck.valid) {
+        setErrorMsg(phoneCheck.error || 'Số điện thoại liên hệ không hợp lệ (10 số di động VN).');
+        return;
+      }
+    }
     setSubmitting(true);
     setErrorMsg('');
     try {
@@ -72,7 +81,7 @@ export function PreOrderModal({
           product_id: product.id,
           store_id: storeId,
           quantity: Math.max(1, Number(quantity) || 1),
-          customer_phone: phone.trim() || null,
+          customer_phone: cleanPhone || null,
           note: note.trim() || null,
         }),
       });
@@ -203,9 +212,10 @@ export function PreOrderModal({
                   <label className="block font-bold text-brand-dark mb-1">Số điện thoại liên hệ</label>
                   <input
                     type="tel"
+                    maxLength={15}
                     placeholder="VD: 0912345678"
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
+                    onChange={(e) => setPhone(sanitizePhoneInput(e.target.value))}
                     className="w-full px-3 py-2 rounded-lg border border-brand-slate/25 text-brand-dark"
                   />
                 </div>

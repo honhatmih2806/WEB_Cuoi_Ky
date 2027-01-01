@@ -214,6 +214,8 @@ def ops_create_promotion(payload: PromotionInput, db: Session = Depends(get_db),
         effective_store_id = user.store_id
     else:
         effective_store_id = payload.store_id or None
+        if effective_store_id and not db.query(Store.id).filter(Store.id == effective_store_id).first():
+            raise AppException(code="ERR_STORE_001", message="Chi nhánh áp dụng khuyến mãi không tồn tại", status_code=404)
 
     code = payload.code.strip().upper()
     if db.query(Promotion).filter(Promotion.code == code).first():
@@ -433,6 +435,12 @@ def ops_assign_shipper(
         order.shipper_id = shipper.id
         shipper_name = shipper.full_name
     else:
+        if order.order_status in {"SHIPPED", "RETURN_REQUESTED"}:
+            raise AppException(
+                code="ERR_ORD_STATE",
+                message="Không thể gỡ trắng Shipper khi đơn hàng đang giao (SHIPPED) hoặc đang chờ thu hồi trả hàng. Vui lòng chuyển sang Shipper khác nếu cần điều phối lại.",
+                status_code=400,
+            )
         order.shipper_id = None
     db.commit()
     return ApiResponse.ok(data={"order_id": order.id, "shipper_id": order.shipper_id, "shipper_name": shipper_name})

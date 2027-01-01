@@ -2,10 +2,10 @@ import json
 import os
 import uuid
 from datetime import datetime
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session
 
 from core.database import SessionLocal
-from models.entities import Product, ImportBatch, ImportItem
+from models.entities import Category, Product, ImportBatch, ImportItem
 
 
 def _resolve_import_dataset_path() -> tuple[str, str]:
@@ -34,10 +34,27 @@ def run_import() -> str:
             dataset = json.load(f)
 
         raw_products = dataset.get("products", []) if isinstance(dataset, dict) else dataset
+        raw_by_sku: dict[str, dict] = {}
+        for raw in raw_products:
+            if not isinstance(raw, dict):
+                continue
+            sku = (raw.get("sku") or "").strip()
+            if sku:
+                raw_by_sku[sku] = raw
 
-        # Pre-load existing products + categories in 1 query (eliminates 14,610+ N+1 queries)
-        existing_products = db.query(Product).options(joinedload(Product.category)).all()
-        sku_map: dict[str, Product] = {p.sku: p for p in existing_products if p.sku}
+        # Load category names separately so Product lock avoids OUTER JOIN + FOR UPDATE (PostgreSQL-safe)
+        category_map: dict[str, str] = {c.id: c.name for c in db.query(Category).all()}
+
+        # Lock only matched Product rows in deterministic ID order to avoid deadlocks and lost updates
+        existing_products = (
+            db.query(Product)
+            .filter(Product.sku.in_(list(raw_by_sku.keys())))
+            .order_by(Product.id.asc())
+            .with_for_update()
+            .all()
+            if raw_by_sku
+            else []
+        )
 
         batch = ImportBatch(
             batch_code=f"IMP-{datetime.utcnow():%Y%m%d%H%M%S}-{uuid.uuid4().hex[:4]}",
@@ -47,19 +64,51 @@ def run_import() -> str:
 
         summary: dict[str, int] = {}
         count = 0
-        for raw in raw_products:
-            sku = raw.get("sku")
-            product = sku_map.get(sku) if sku else None
-            if not product:
+        for product in existing_products:
+            raw = raw_by_sku.get(product.sku)
+            if not raw:
                 continue
 
             previous = int(product.price) if product.price is not None else None
-            new_price = int(raw.get("price", previous or 0))
-            qty = int(raw.get("stock", product.stock or 0))
+            raw_price = raw.get("price", previous or 0)
+            try:
+                new_price = max(0, int(raw_price))
+            except (TypeError, ValueError):
+                new_price = max(0, previous or 0)
 
+            raw_qty = raw.get("stock", 0)
+            try:
+                qty_added = max(0, int(raw_qty))
+            except (TypeError, ValueError):
+                qty_added = 0
+
+            # Additive stock import: never overwrite real central warehouse stock movements
+            product.stock = int(product.stock or 0) + qty_added
             product.price = new_price
-            product.stock = qty
-            category = product.category.name if product.category else raw.get("category_slug", "other")
+
+            # Keep original_price and discount_percent consistent with the new price
+            raw_orig = raw.get("original_price")
+            parsed_orig: int | None = None
+            if raw_orig is not None:
+                try:
+                    parsed_orig = max(0, int(raw_orig))
+                except (TypeError, ValueError):
+                    parsed_orig = None
+
+            base_orig = parsed_orig if parsed_orig is not None else int(product.original_price or 0)
+            product.original_price = max(base_orig, new_price)
+            if product.original_price > new_price > 0:
+                product.discount_percent = int(
+                    round((product.original_price - new_price) / product.original_price * 100)
+                )
+            else:
+                product.discount_percent = 0
+
+            category = (
+                category_map.get(product.category_id)
+                if product.category_id
+                else None
+            ) or raw.get("category_slug", "other")
 
             diff = (new_price - previous) if previous is not None else None
             pct = round((diff / previous) * 100, 2) if (previous and diff is not None) else None
@@ -75,7 +124,7 @@ def run_import() -> str:
                     new_price=new_price,
                     price_diff=diff,
                     price_diff_percent=pct,
-                    quantity_added=qty,
+                    quantity_added=qty_added,
                 )
             )
             count += 1

@@ -128,7 +128,13 @@ def get_admin_dashboard(db: Session = Depends(get_db), _: User = Depends(require
     products = db.query(Product).all()
     orders = db.query(Order).all()
 
-    total_revenue = sum(o.final_amount for o in orders if o.order_status not in {"CANCELLED", "RETURNED"})
+    from services.order_state import compute_order_merchandise_revenue
+
+    total_revenue = sum(
+        compute_order_merchandise_revenue(o)[0]
+        for o in orders
+        if o.order_status not in {"CANCELLED", "RETURNED"}
+    )
     pending_orders = sum(1 for o in orders if o.order_status == "PENDING")
     total_stock_units = sum(p.stock for p in products)
     total_inventory_value = sum(p.stock * p.price for p in products)
@@ -631,7 +637,7 @@ def update_product_stock_price(
     db: Session = Depends(get_db),
     current_admin: User = Depends(require_admin),
 ):
-    product = db.query(Product).filter(Product.id == product_id).first()
+    product = db.query(Product).filter(Product.id == product_id).with_for_update().first()
     if not product:
         raise AppException(code="ERR_PROD_001", message="Không tìm thấy sản phẩm trong kho", status_code=404)
 
@@ -681,9 +687,64 @@ def update_product_stock_price(
 
 @router.delete("/products/{product_id}")
 def delete_product(product_id: str, db: Session = Depends(get_db), current_admin: User = Depends(require_admin)):
-    product = db.query(Product).filter(Product.id == product_id).first()
+    from models.entities import PreOrder, RestockRequest
+
+    product = db.query(Product).filter(Product.id == product_id).with_for_update().first()
     if not product:
         raise AppException(code="ERR_PROD_001", message="Không tìm thấy sản phẩm", status_code=404)
+
+    open_preorders = (
+        db.query(func.count(PreOrder.id))
+        .filter(
+            PreOrder.product_id == product_id,
+            PreOrder.status.in_([
+                "PENDING_MANAGER",
+                "FORWARDED_TO_ADMIN",
+                "ADMIN_APPROVED_ETA",
+                "CUSTOMER_NOTIFIED_ETA",
+                "ARRIVED_AT_BRANCH",
+                "READY_TO_PAY",
+            ]),
+        )
+        .scalar()
+        or 0
+    )
+    if int(open_preorders) > 0:
+        raise AppException(
+            code="ERR_PROD_IN_USE",
+            message=f"Sản phẩm đang có {int(open_preorders)} đơn Đặt trước chưa hoàn tất. Vui lòng xử lý hết trước khi xóa.",
+            status_code=409,
+        )
+
+    open_restocks = (
+        db.query(func.count(RestockRequest.id))
+        .filter(
+            RestockRequest.product_id == product_id,
+            RestockRequest.status.in_(["PENDING", "IN_TRANSIT"]),
+        )
+        .scalar()
+        or 0
+    )
+    if int(open_restocks) > 0:
+        raise AppException(
+            code="ERR_PROD_IN_USE",
+            message=f"Sản phẩm đang có {int(open_restocks)} phiếu yêu cầu nhập hàng chờ duyệt/đang vận chuyển. Vui lòng xử lý hết trước khi xóa.",
+            status_code=409,
+        )
+
+    branch_stock_sum = (
+        db.query(func.coalesce(func.sum(StoreInventory.stock), 0))
+        .filter(StoreInventory.product_id == product_id, StoreInventory.stock > 0)
+        .scalar()
+        or 0
+    )
+    if int(branch_stock_sum) > 0:
+        raise AppException(
+            code="ERR_PROD_IN_USE",
+            message=f"Sản phẩm hiện vẫn còn tổng cộng {int(branch_stock_sum)} máy tại các chi nhánh. Vui lòng thu hồi tồn chi nhánh về Kho Tổng trước khi xóa.",
+            status_code=409,
+        )
+
     prev_stock = int(product.stock or 0)
     sku_snap, title_snap, price_snap = product.sku, product.title, product.price
     record_inventory_log(
@@ -757,9 +818,9 @@ def update_order_status(
     db: Session = Depends(get_db),
     _: User = Depends(require_admin),
 ):
+    # Lock Order row cleanly without OUTER JOIN (PostgreSQL-safe)
     order = (
         db.query(Order)
-        .options(joinedload(Order.items))
         .filter(Order.id == order_id)
         .with_for_update()
         .first()
@@ -767,20 +828,34 @@ def update_order_status(
     if not order:
         raise AppException(code="ERR_ORD_001", message="Không tìm thấy đơn hàng", status_code=404)
 
-    from services.order_state import restore_order_inventory, validate_order_transition
+    from services.order_state import (
+        atomic_transition_order_status,
+        restore_order_inventory,
+        validate_order_transition,
+    )
 
     prev_status = order.order_status
     next_status = payload.order_status
     validate_order_transition(prev_status, next_status, actor="admin")
 
-    if prev_status != next_status and next_status in {"CANCELLED", "RETURNED"}:
-        restore_order_inventory(db, order)
+    if prev_status != next_status:
+        extra_updates = {}
         if next_status == "CANCELLED":
-            order.cancelled_at = datetime.utcnow()
-            order.cancel_reason = order.cancel_reason or "Quản trị viên hủy đơn"
+            extra_updates[Order.cancelled_at] = datetime.utcnow()
+            extra_updates[Order.cancel_reason] = order.cancel_reason or "Quản trị viên hủy đơn"
 
-    order.order_status = next_status
+        atomic_transition_order_status(
+            db,
+            order.id,
+            prev_status,
+            next_status,
+            extra_updates=extra_updates,
+        )
+        if next_status in {"CANCELLED", "RETURNED"}:
+            restore_order_inventory(db, order)
+
     db.commit()
+    db.refresh(order)
     return ApiResponse.ok(data={"id": order.id, "order_code": order.order_code, "order_status": order.order_status})
 
 

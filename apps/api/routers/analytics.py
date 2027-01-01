@@ -41,7 +41,7 @@ PROVINCE_DISPLAY_AND_MACRO: list[tuple[list[str], str, str]] = [
     (["tra vinh"], "Trà Vinh", "Miền Nam"),
     (["hau giang"], "Hậu Giang", "Miền Nam"),
     (["khanh hoa", "nha trang"], "Khánh Hòa", "Miền Trung"),
-    (["thua thien hue", "hue"], "Thừa Thiên Huế", "Miền Trung"),
+    (["thua thien hue", "tp hue", "thanh pho hue"], "Thừa Thiên Huế", "Miền Trung"),
     (["lam dong", "da lat"], "Lâm Đồng", "Miền Trung"),
     (["dak lak"], "Đắk Lắk", "Miền Trung"),
     (["gia lai"], "Gia Lai", "Miền Trung"),
@@ -85,16 +85,23 @@ PROVINCE_DISPLAY_AND_MACRO: list[tuple[list[str], str, str]] = [
 
 
 def _extract_order_region(shipping_address: Optional[str], store: Optional[Store]) -> tuple[str, str]:
-    """Identify (Province/City display name, Macro region) from shipping address, falling back to store location."""
+    """
+    Identify (Province/City display name, Macro region) from shipping address, falling back to store location.
+    Inspects comma-separated address segments from right to left (Province -> District -> Ward -> Street)
+    so street names (e.g. 'Đường Nguyễn Huệ, TP. Đà Lạt, Lâm Đồng') never hijack province detection.
+    """
     for candidate_text in (shipping_address or "", f"{store.name} {store.address}" if store else ""):
         if not candidate_text:
             continue
-        norm = " " + "".join(ch if ch.isalnum() else " " for ch in strip_vietnamese_accents(candidate_text)) + " "
-        norm = " ".join(norm.split())
-        padded = f" {norm} "
-        for keywords, display_name, macro in PROVINCE_DISPLAY_AND_MACRO:
-            if any(f" {kw} " in padded for kw in keywords):
-                return display_name, macro
+        segments = [seg.strip() for seg in reversed(candidate_text.split(",")) if seg.strip()]
+        segments.append(candidate_text)
+        for seg in segments:
+            norm = " " + "".join(ch if ch.isalnum() else " " for ch in strip_vietnamese_accents(seg)) + " "
+            norm = " ".join(norm.split())
+            padded = f" {norm} "
+            for keywords, display_name, macro in PROVINCE_DISPLAY_AND_MACRO:
+                if any(f" {kw} " in padded for kw in keywords):
+                    return display_name, macro
     return "Khu vực khác", "Khác"
 
 
@@ -170,23 +177,25 @@ def get_revenue_profit_analytics(
     macro_agg: dict[str, dict] = defaultdict(lambda: {"orders": 0, "units": 0, "revenue": 0})
     total_units_sold = 0
 
+    from services.order_state import compute_order_merchandise_revenue
+
     for o in orders:
         st_label = o.order_status or "PENDING"
+        rev, prod_discount = compute_order_merchandise_revenue(o)
         status_agg[st_label]["count"] += 1
-        status_agg[st_label]["amount"] += int(o.final_amount or 0)
+        status_agg[st_label]["amount"] += rev
 
-        if st_label in {"CANCELLED", "RETURNED"}:
+        if st_label == "CANCELLED":
             cancelled_orders += 1
+            continue
+        if st_label == "RETURNED":
             continue
 
         active_orders_count += 1
         if st_label == "DELIVERED":
             completed_orders += 1
 
-        # Merchandise revenue excludes pass-through carrier shipping fees so headline KPIs reconcile with category/product breakdowns
-        discount = int(o.discount_amount or 0)
-        merch_gross = int(o.total_amount or 0)
-        rev = max(0, merch_gross - discount) if merch_gross > 0 else int(o.final_amount or 0)
+        # Merchandise revenue excludes pass-through carrier shipping fees & shipping-only discounts
         order_cogs = 0
         for it in o.items:
             line_sub = int(it.subtotal or (it.unit_price * it.quantity))
@@ -195,7 +204,7 @@ def get_revenue_profit_analytics(
 
         # Keep cost bounded if an order has no line items
         if order_cogs == 0 and rev > 0:
-            order_cogs = int(round((rev + discount) * DEFAULT_COGS_RATIO))
+            order_cogs = int(round((rev + prod_discount) * DEFAULT_COGS_RATIO))
 
         profit = rev - order_cogs
         total_revenue += rev
@@ -230,11 +239,11 @@ def get_revenue_profit_analytics(
         macro_agg[macro_name]["units"] += order_units
         macro_agg[macro_name]["revenue"] += rev
 
-        # Allocate discount proportionally across items for accurate category/product profit
+        # Allocate product-only discount proportionally across items (never deduct shipping vouchers from item revenue)
         gross_sum = sum(int(it.subtotal or (it.unit_price * it.quantity)) for it in o.items) or 1
         for it in o.items:
             line_sub = int(it.subtotal or (it.unit_price * it.quantity))
-            alloc_disc = int(round(discount * (line_sub / gross_sum))) if discount > 0 else 0
+            alloc_disc = int(round(prod_discount * (line_sub / gross_sum))) if prod_discount > 0 else 0
             line_rev = max(0, line_sub - alloc_disc)
             line_cost = int(round(line_sub * DEFAULT_COGS_RATIO))
             line_profit = line_rev - line_cost
@@ -347,6 +356,8 @@ def get_revenue_profit_analytics(
     rev_q = db.query(Review).filter(Review.rating != None)  # noqa: E711
     if effective_store_id:
         rev_q = rev_q.filter(Review.store_id == effective_store_id)
+    if days > 0:
+        rev_q = rev_q.filter(Review.created_at >= (datetime.utcnow() - timedelta(days=days)))
     reviews_all = rev_q.all()
     dist = {"5": 0, "4": 0, "3": 0, "2": 0, "1": 0}
     review_by_prod: dict[str, list[int]] = defaultdict(list)
@@ -370,7 +381,7 @@ def get_revenue_profit_analytics(
         for rp in reviewed_prods:
             stars = review_by_prod.get(rp.id, [])
             cnt = len(stars)
-            avg_s = round(sum(stars) / cnt, 2) if cnt else float(rp.rating or 5.0)
+            avg_s = round(sum(stars) / cnt, 2) if cnt else float(rp.rating or 0.0)
             top_rated_products.append({
                 "product_id": rp.id,
                 "sku": rp.sku,
@@ -402,12 +413,10 @@ def get_revenue_profit_analytics(
             if (po.order_status or "PENDING") in {"CANCELLED", "RETURNED"}:
                 continue
             prev_orders += 1
-            p_disc = int(po.discount_amount or 0)
-            p_gross = int(po.total_amount or 0)
-            p_rev = max(0, p_gross - p_disc) if p_gross > 0 else int(po.final_amount or 0)
+            p_rev, p_prod_disc = compute_order_merchandise_revenue(po)
             p_cogs = sum(int(round(int(it.subtotal or (it.unit_price * it.quantity)) * DEFAULT_COGS_RATIO)) for it in po.items)
             if p_cogs == 0 and p_rev > 0:
-                p_cogs = int(round((p_rev + p_disc) * DEFAULT_COGS_RATIO))
+                p_cogs = int(round((p_rev + p_prod_disc) * DEFAULT_COGS_RATIO))
             prev_revenue += p_rev
             prev_profit += p_rev - p_cogs
     elif len(trend_list) >= 2:
@@ -460,20 +469,29 @@ def get_revenue_profit_analytics(
     completion_rate_pct = round((completed_orders / active_orders_count) * 100.0, 1) if active_orders_count > 0 else 0.0
 
     if effective_store_id:
-        oos_count = (
-            db.query(StoreInventory)
-            .filter(StoreInventory.store_id == effective_store_id, StoreInventory.stock <= 0)
-            .count()
-        )
-        low_stock_cnt = (
-            db.query(StoreInventory)
+        from services.preorder_reservation import get_reserved_stock_map
+
+        active_invs = (
+            db.query(StoreInventory.product_id, StoreInventory.stock)
             .filter(
                 StoreInventory.store_id == effective_store_id,
-                StoreInventory.stock > 0,
-                StoreInventory.stock <= 5,
+                StoreInventory.business_status == "ACTIVE",
             )
-            .count()
+            .all()
         )
+        res_map = get_reserved_stock_map(
+            db,
+            [pid for pid, _ in active_invs],
+            store_id=effective_store_id,
+        )
+        oos_count = 0
+        low_stock_cnt = 0
+        for pid, raw_stk in active_invs:
+            avail = max(0, int(raw_stk or 0) - res_map.get((effective_store_id, pid), 0))
+            if avail <= 0:
+                oos_count += 1
+            elif avail <= 5:
+                low_stock_cnt += 1
         pending_restock_cnt = (
             db.query(RestockRequest)
             .filter(RestockRequest.store_id == effective_store_id, RestockRequest.status == "PENDING")

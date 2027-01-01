@@ -5,7 +5,7 @@ import uuid
 from datetime import datetime
 from typing import Optional
 
-from fastapi import APIRouter, Depends, File, Query, UploadFile
+from fastapi import APIRouter, Depends, File, Query, Request, UploadFile
 from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
@@ -120,8 +120,26 @@ def _serialize_application(app: ShipperApplication) -> dict:
     }
 
 
+_PORTRAIT_UPLOAD_RATE: dict[str, list[float]] = {}
+PORTRAIT_RATE_MAX = 10
+PORTRAIT_RATE_WINDOW = 600  # 10 minutes
+
+
 @router.post("/upload-portrait")
-async def upload_shipper_portrait(file: UploadFile = File(...)):
+async def upload_shipper_portrait(request: Request, file: UploadFile = File(...)):
+    import time
+    client_ip = (request.client.host if request.client else "unknown") or "unknown"
+    now = time.time()
+    recent = [ts for ts in _PORTRAIT_UPLOAD_RATE.get(client_ip, []) if now - ts < PORTRAIT_RATE_WINDOW]
+    if len(recent) >= PORTRAIT_RATE_MAX:
+        raise AppException(
+            code="ERR_PORTRAIT_RATE_LIMIT",
+            message="Bạn tải ảnh lên quá nhiều lần trong thời gian ngắn. Vui lòng thử lại sau ít phút.",
+            status_code=429,
+        )
+    recent.append(now)
+    _PORTRAIT_UPLOAD_RATE[client_ip] = recent
+
     content = await file.read()
     if not content:
         raise AppException(code="ERR_PORTRAIT_EMPTY", message="Vui lòng chọn ảnh chân dung hợp lệ", status_code=400)
@@ -154,30 +172,96 @@ def apply_as_shipper(payload: ShipperApplicationInput, db: Session = Depends(get
             status_code=400,
         )
 
-    if not payload.portrait_url.startswith(("/uploads/shippers/", "/uploads/avatars/")):
+    clean_portrait = (payload.portrait_url or "").strip()
+    if (
+        not clean_portrait.startswith("/uploads/shippers/")
+        or ".." in clean_portrait
+        or "/" in clean_portrait[len("/uploads/shippers/"):]
+    ):
         raise AppException(
             code="ERR_PORTRAIT_REQUIRED",
             message="Vui lòng tải lên ảnh chân dung hợp lệ trước khi nộp hồ sơ",
             status_code=400,
         )
 
-    if db.query(User).filter(func.lower(User.email) == email).first():
+    existing_user = db.query(User).filter(func.lower(User.email) == email).first()
+    existing_app_by_user = (
+        db.query(ShipperApplication).filter(ShipperApplication.user_id == existing_user.id).first()
+        if existing_user
+        else None
+    )
+    can_reapply = bool(
+        existing_user
+        and existing_app_by_user
+        and existing_app_by_user.status == "REJECTED"
+        and existing_user.role == ROLE_SHIPPER
+        and not existing_user.is_active
+        and not existing_user.is_verified
+    )
+
+    if existing_user and not can_reapply:
         raise AppException(
             code="ERR_AUTH_004",
             message="Email này đã tồn tại trong hệ thống. Mỗi email chỉ được đăng ký 1 tài khoản.",
             status_code=409,
         )
-    if db.query(User).filter(User.phone == phone).first():
+
+    phone_owner = db.query(User).filter(User.phone == phone).first()
+    if phone_owner and (not can_reapply or phone_owner.id != existing_user.id):
         raise AppException(
             code="ERR_AUTH_PHONE_EXISTS",
             message="Số điện thoại này đã được đăng ký cho một tài khoản khác. Mỗi số điện thoại chỉ được đăng ký 1 tài khoản.",
             status_code=409,
         )
-    if db.query(ShipperApplication).filter(ShipperApplication.national_id == payload.national_id).first():
+
+    cccd_owner = db.query(ShipperApplication).filter(ShipperApplication.national_id == payload.national_id).first()
+    if cccd_owner and (not can_reapply or cccd_owner.id != existing_app_by_user.id):
         raise AppException(
             code="ERR_CCCD_EXISTS",
             message="Số CCCD này đã có hồ sơ ứng tuyển trong hệ thống.",
             status_code=409,
+        )
+
+    if can_reapply and existing_user and existing_app_by_user:
+        applicant_user = existing_user
+        applicant_user.hashed_password = get_password_hash(payload.password)
+        applicant_user.full_name = payload.full_name.strip()
+        applicant_user.phone = phone
+        applicant_user.avatar_url = payload.portrait_url
+        applicant_user.store_id = store.id
+        applicant_user.is_verified = False
+        applicant_user.is_active = False
+
+        application = existing_app_by_user
+        application.store_id = store.id
+        application.full_name = payload.full_name.strip()
+        application.email = email
+        application.phone = phone
+        application.date_of_birth = (payload.date_of_birth or "").strip() or None
+        application.permanent_address = payload.permanent_address.strip()
+        application.national_id = payload.national_id
+        application.vehicle_type = payload.vehicle_type
+        application.vehicle_plate = payload.vehicle_plate
+        application.work_shift = payload.work_shift
+        application.experience_note = (payload.experience_note or "").strip() or None
+        application.portrait_url = payload.portrait_url
+        application.status = "PENDING"
+        application.review_note = None
+        application.reviewed_by_id = None
+        application.reviewed_by_name = None
+        application.reviewed_by_role = None
+        application.reviewed_at = None
+        application.created_at = datetime.utcnow()
+        db.commit()
+        db.refresh(application)
+        return ApiResponse.ok(
+            data={
+                "application": _serialize_application(application),
+                "message": (
+                    f"Đã nộp lại hồ sơ ứng tuyển Shipper cho {store.name} ({store.code}) thành công! "
+                    "Vui lòng chờ Admin hoặc Quản lý cửa hàng xét duyệt."
+                ),
+            }
         )
 
     base_username = email.split("@")[0]
@@ -194,7 +278,7 @@ def apply_as_shipper(payload: ShipperApplicationInput, db: Session = Depends(get
         avatar_url=payload.portrait_url,
         role=ROLE_SHIPPER,
         store_id=store.id,
-        is_verified=True,
+        is_verified=False,  # Verified only upon Admin/Manager approval
         is_active=False,  # Pending Admin or Branch Manager approval
     )
     db.add(applicant_user)
@@ -341,9 +425,9 @@ def review_shipper_application(
     db: Session = Depends(get_db),
     user: User = Depends(require_manager),
 ):
+    # Lock ShipperApplication cleanly without OUTER JOIN (PostgreSQL-safe)
     app = (
         db.query(ShipperApplication)
-        .options(joinedload(ShipperApplication.store), joinedload(ShipperApplication.user))
         .filter(ShipperApplication.id == app_id)
         .with_for_update()
         .first()
@@ -370,6 +454,14 @@ def review_shipper_application(
     if not applicant_user:
         raise AppException(code="ERR_AUTH_007", message="Không tìm thấy tài khoản ứng viên", status_code=404)
 
+    # Guard against race/desync if Admin already promoted/reassigned this user to another role
+    if applicant_user.role in ADMIN_ROLES or applicant_user.role != ROLE_SHIPPER:
+        raise AppException(
+            code="ERR_APP_ROLE_CHANGED",
+            message=f"Tài khoản ứng viên đã được Admin điều chuyển sang vai trò {applicant_user.role}. Không thể duyệt/từ chối hồ sơ Shipper này nữa.",
+            status_code=409,
+        )
+
     note = (payload.review_note or "").strip() or None
     app.status = payload.decision
     app.review_note = note
@@ -387,8 +479,12 @@ def review_shipper_application(
             applicant_user.avatar_url = app.portrait_url
     else:
         applicant_user.is_active = False
+        applicant_user.is_verified = False
+        # Release phone on rejected unverified applicant so phone isn't permanently squatted/locked
+        applicant_user.phone = None
 
-    store_label = f"{app.store.name} ({app.store.code})" if app.store else "UteTechStore"
+    store_obj = db.query(Store).filter(Store.id == app.store_id).first() if app.store_id else None
+    store_label = f"{store_obj.name} ({store_obj.code})" if store_obj else "ProtechStore"
     db.commit()
     db.refresh(app)
 
@@ -424,7 +520,10 @@ def shipper_orders(
         joinedload(Order.shipper),
     )
     if user.role in ADMIN_ROLES:
-        q = q.filter(Order.shipper_id.isnot(None))
+        q = q.filter(
+            (Order.shipper_id.isnot(None))
+            | (Order.order_status.in_(["SHIPPED", "DELIVERED", "RETURN_REQUESTED", "RETURNED"]))
+        )
     elif user.role == ROLE_MANAGER:
         if not user.store_id:
             raise AppException(
@@ -432,7 +531,11 @@ def shipper_orders(
                 message="Tài khoản Manager chưa được gán chi nhánh quản lý",
                 status_code=403,
             )
-        q = q.filter(Order.store_id == user.store_id, Order.shipper_id.isnot(None))
+        q = q.filter(
+            Order.store_id == user.store_id,
+            (Order.shipper_id.isnot(None))
+            | (Order.order_status.in_(["SHIPPED", "DELIVERED", "RETURN_REQUESTED", "RETURNED"])),
+        )
     else:
         q = q.filter(Order.shipper_id == user.id)
         if user.store_id:
@@ -450,15 +553,15 @@ def shipper_update_status(
     db: Session = Depends(get_db),
     user: User = Depends(require_shipper),
 ):
-    from services.order_state import restore_order_inventory, validate_order_transition
+    from services.order_state import (
+        atomic_transition_order_status,
+        restore_order_inventory,
+        validate_order_transition,
+    )
 
+    # Lock Order row cleanly without OUTER JOIN (PostgreSQL-safe)
     order = (
         db.query(Order)
-        .options(
-            joinedload(Order.items).joinedload(OrderItem.product),
-            joinedload(Order.store),
-            joinedload(Order.shipper),
-        )
         .filter(Order.id == order_id)
         .with_for_update()
         .first()
@@ -484,14 +587,37 @@ def shipper_update_status(
     actor = "staff" if user.role in {ROLE_MANAGER, *ADMIN_ROLES} else "shipper"
     validate_order_transition(prev_status, next_status, actor=actor)
 
-    if prev_status != next_status and next_status == "RETURNED":
-        restore_order_inventory(db, order)
+    next_notes = (
+        f"{order.notes + ' | ' if order.notes else ''}[Shipper]: {payload.note.strip()}"
+        if payload.note
+        else order.notes
+    )
 
-    order.order_status = next_status
-    if payload.note:
-        order.notes = f"{order.notes + ' | ' if order.notes else ''}[Shipper]: {payload.note.strip()}"
+    if prev_status != next_status:
+        extra_updates = {Order.notes: next_notes} if payload.note else None
+        atomic_transition_order_status(
+            db,
+            order.id,
+            prev_status,
+            next_status,
+            extra_updates=extra_updates,
+        )
+        if next_status == "RETURNED":
+            restore_order_inventory(db, order)
+    elif payload.note:
+        order.notes = next_notes
+
     db.commit()
-    db.refresh(order)
+    order = (
+        db.query(Order)
+        .options(
+            joinedload(Order.items).joinedload(OrderItem.product),
+            joinedload(Order.store),
+            joinedload(Order.shipper),
+        )
+        .filter(Order.id == order_id)
+        .first()
+    )
     return ApiResponse.ok(data=format_order_dto(order).model_dump())
 
 
@@ -499,7 +625,10 @@ def shipper_update_status(
 def shipper_stats(db: Session = Depends(get_db), user: User = Depends(require_shipper)):
     q = db.query(Order)
     if user.role in ADMIN_ROLES:
-        q = q.filter(Order.shipper_id.isnot(None))
+        q = q.filter(
+            (Order.shipper_id.isnot(None))
+            | (Order.order_status.in_(["SHIPPED", "DELIVERED", "RETURN_REQUESTED", "RETURNED"]))
+        )
     elif user.role == ROLE_MANAGER:
         if not user.store_id:
             raise AppException(
@@ -507,7 +636,11 @@ def shipper_stats(db: Session = Depends(get_db), user: User = Depends(require_sh
                 message="Tài khoản Manager chưa được gán chi nhánh quản lý",
                 status_code=403,
             )
-        q = q.filter(Order.store_id == user.store_id, Order.shipper_id.isnot(None))
+        q = q.filter(
+            Order.store_id == user.store_id,
+            (Order.shipper_id.isnot(None))
+            | (Order.order_status.in_(["SHIPPED", "DELIVERED", "RETURN_REQUESTED", "RETURNED"])),
+        )
     else:
         q = q.filter(Order.shipper_id == user.id)
         if user.store_id:

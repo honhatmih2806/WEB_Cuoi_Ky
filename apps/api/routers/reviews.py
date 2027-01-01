@@ -273,6 +273,8 @@ def create_review_or_qa(
                 message=msg,
                 status_code=403,
             )
+        # Lock user row to serialize concurrent duplicate star-rating checks (safe on MySQL, PG & SQLite)
+        db.query(User).filter(User.id == user.id).with_for_update().first()
         existing_star_review = (
             db.query(Review)
             .filter(
@@ -295,6 +297,15 @@ def create_review_or_qa(
         review_type = "QA"
         final_rating = None
 
+    safe_media_urls = [
+        u.strip()
+        for u in (payload.media_urls or [])
+        if isinstance(u, str)
+        and u.strip()
+        and ".." not in u
+        and (u.strip().startswith("/static/review_media/") or u.strip().startswith("/uploads/") or u.strip().startswith("http://") or u.strip().startswith("https://"))
+    ][:5]
+
     review = Review(
         product_id=product.id,
         store_id=store.id,
@@ -303,7 +314,7 @@ def create_review_or_qa(
         review_type=review_type,
         rating=final_rating,
         comment=comment_text,
-        media_urls=[u for u in payload.media_urls if u][:5],
+        media_urls=safe_media_urls,
         is_comment_deleted=False,
         verified_purchase=has_delivered,
     )

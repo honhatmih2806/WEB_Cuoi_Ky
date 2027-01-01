@@ -129,7 +129,23 @@ export default function ShipperPortalPage() {
       setStats(st);
       if (prof) setShipperProfile(prof);
     } catch (err: any) {
-      notify(err.message || 'Không thể tải dữ liệu giao hàng', true);
+      const msg = String(err?.message || '');
+      const lower = msg.toLowerCase();
+      if (
+        lower.includes('không còn hoạt động') ||
+        lower.includes('hết hạn') ||
+        lower.includes('đăng nhập') ||
+        lower.includes('token') ||
+        lower.includes('bị khóa')
+      ) {
+        clearStoredAuth();
+        setToken('');
+        setAuthUser(null);
+        setShipperProfile(null);
+        setErrorMsg(msg || 'Phiên đăng nhập đã hết hạn hoặc tài khoản không còn hoạt động.');
+      } else {
+        notify(msg || 'Không thể tải dữ liệu giao hàng', true);
+      }
     } finally {
       setLoading(false);
     }
@@ -1106,6 +1122,22 @@ export default function ShipperPortalPage() {
               </div>
             )}
           </>
+        )}
+
+        {activeTab === 'profile' && !shipperProfile && (
+          <div className="bg-white border border-brand-slate/15 rounded-2xl p-8 text-center space-y-3 shadow-sm">
+            <p className="text-sm font-semibold text-brand-dark">Không thể tải hồ sơ Shipper</p>
+            <p className="text-xs text-brand-slate">
+              Vui lòng thử tải lại dữ liệu hoặc đăng nhập lại nếu tài khoản vừa thay đổi trạng thái.
+            </p>
+            <button
+              type="button"
+              onClick={() => loadData(token, statusFilter)}
+              className="px-4 py-2 rounded-lg bg-brand-dark text-white text-xs font-bold hover:bg-brand-navy"
+            >
+              Tải lại hồ sơ
+            </button>
+          </div>
         )}
 
         {activeTab === 'profile' && shipperProfile && (

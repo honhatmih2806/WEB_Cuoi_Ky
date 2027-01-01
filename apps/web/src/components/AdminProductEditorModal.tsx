@@ -261,8 +261,14 @@ export function AdminProductEditorModal({
   const handleAddMediaUrl = () => {
     const clean = mediaUrlInput.trim();
     if (!clean) return;
-    if (!clean.startsWith('http://') && !clean.startsWith('https://') && !clean.startsWith('/uploads/')) {
-      setErrorMsg('Đường dẫn ảnh/video cần bắt đầu bằng http://, https:// hoặc /uploads/');
+    if (
+      !clean.startsWith('http://') &&
+      !clean.startsWith('https://') &&
+      !clean.startsWith('/uploads/') &&
+      !clean.startsWith('/videos/') &&
+      !clean.startsWith('/images/')
+    ) {
+      setErrorMsg('Đường dẫn ảnh/video cần bắt đầu bằng http://, https://, /uploads/, /videos/ hoặc /images/');
       return;
     }
     setErrorMsg('');

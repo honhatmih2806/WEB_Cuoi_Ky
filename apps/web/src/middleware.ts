@@ -63,19 +63,56 @@ function resolvePortalOrigins(request: NextRequest): {
   };
 }
 
+function escapeHtmlAttr(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function escapeJsonForScript(value: string): string {
+  return JSON.stringify(value)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}
+
 function redirectTo(targetUrl: string, forceHtmlRedirect = false): NextResponse {
+  // Normalize and validate scheme to prevent protocol injection (e.g. javascript:)
+  let normalizedUrl = targetUrl;
+  try {
+    const parsed = new URL(targetUrl);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return new NextResponse('Invalid redirect URL', { status: 400 });
+    }
+    normalizedUrl = parsed.toString();
+  } catch {
+    return new NextResponse('Invalid redirect URL', { status: 400 });
+  }
+
   if (forceHtmlRedirect) {
     // Next.js 14 dev server normalizes any Location header matching internal localhost:3000
     // into a relative path, which would loop on admin.localhost:3000/profile.
-    // An HTML redirect guarantees the browser switches origin back to http://localhost:3000.
-    const safeJson = JSON.stringify(targetUrl);
-    const html = `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${targetUrl}"><script>window.location.replace(${safeJson});</script></head><body>Redirecting...</body></html>`;
+    // An HTML redirect with strict HTML + JS-context escaping prevents Reflected XSS
+    // while guaranteeing the browser switches origin back to http://localhost:3000.
+    const safeHtmlUrl = escapeHtmlAttr(normalizedUrl);
+    const safeJson = escapeJsonForScript(normalizedUrl);
+    const html = `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${safeHtmlUrl}"><script>window.location.replace(${safeJson});</script></head><body>Redirecting...</body></html>`;
     return new NextResponse(html, {
       status: 200,
-      headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
+      headers: {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+        'Referrer-Policy': 'strict-origin-when-cross-origin',
+      },
     });
   }
-  return NextResponse.redirect(targetUrl, 307);
+  return NextResponse.redirect(normalizedUrl, 307);
 }
 
 export function middleware(request: NextRequest) {
@@ -150,13 +187,13 @@ export function middleware(request: NextRequest) {
   // 4. Shop / Customer host (localhost:3000 or shop.domain.com)
   //    Redirects /admin, /manager, /shipper to their dedicated subdomains
   //    so every role keeps an isolated browser Origin & localStorage session!
-  if (pathname.startsWith('/admin')) {
+  if (pathname.startsWith('/admin') && adminOrigin !== shopOrigin) {
     return redirectTo(`${adminOrigin}${pathname}${search}`);
   }
-  if (pathname.startsWith('/manager')) {
+  if (pathname.startsWith('/manager') && managerOrigin !== shopOrigin) {
     return redirectTo(`${managerOrigin}${pathname}${search}`);
   }
-  if (pathname.startsWith('/shipper')) {
+  if (pathname.startsWith('/shipper') && shipperOrigin !== shopOrigin) {
     return redirectTo(`${shipperOrigin}${pathname}${search}`);
   }
 

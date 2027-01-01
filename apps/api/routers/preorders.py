@@ -239,13 +239,13 @@ def create_preorder(
         .filter(StoreInventory.store_id == store.id, StoreInventory.product_id == product.id)
         .first()
     )
-    if inv and inv.business_status in {"DISCONTINUED", "PAUSED"}:
+    if not inv or inv.business_status != "ACTIVE":
         raise AppException(
             code="ERR_PREORDER_STATUS",
-            message=f"Sản phẩm đang tạm ngưng bán tại {store.name}, không hỗ trợ đặt trước.",
+            message=f"Sản phẩm hiện chưa được mở bán hoặc đang tạm ngưng bán tại {store.name}, không hỗ trợ đặt trước.",
             status_code=400,
         )
-    # Only allow Pre-Order when ALL active branches have 0 freely available stock (excluding stock reserved for unpaid arrived pre-orders)!
+    # Only allow Pre-Order when product is ACTIVE at >=1 branch AND ALL active branches have 0 freely available stock!
     active_branch_rows = (
         db.query(StoreInventory.store_id, StoreInventory.stock)
         .join(Store, Store.id == StoreInventory.store_id)
@@ -256,6 +256,12 @@ def create_preorder(
         )
         .all()
     )
+    if not active_branch_rows:
+        raise AppException(
+            code="ERR_PREORDER_STATUS",
+            message="Sản phẩm này hiện tạm ngừng bán trên toàn chuỗi, không hỗ trợ đặt trước.",
+            status_code=400,
+        )
     reserved_map = get_reserved_stock_map(db, [product.id])
     total_chain_stock = sum(
         max(0, int(stk or 0) - reserved_map.get((sid, product.id), 0))
@@ -417,8 +423,8 @@ def cancel_my_preorder(
 ):
     row = (
         db.query(PreOrder)
-        .options(joinedload(PreOrder.product), joinedload(PreOrder.store))
         .filter(PreOrder.id == preorder_id, PreOrder.user_id == user.id)
+        .with_for_update()
         .first()
     )
     if not row:
@@ -426,22 +432,32 @@ def cancel_my_preorder(
     if row.status in {"COMPLETED", "CANCELLED", "REJECTED"}:
         raise AppException(code="ERR_PREORDER_STATE", message="Không thể hủy đơn đặt trước ở trạng thái hiện tại", status_code=400)
     prev_status = row.status
-    row.status = "CANCELLED"
-    row.updated_at = datetime.utcnow()
+    now_ts = datetime.utcnow()
+    claimed = (
+        db.query(PreOrder)
+        .filter(PreOrder.id == row.id, PreOrder.status == prev_status)
+        .update({PreOrder.status: "CANCELLED", PreOrder.updated_at: now_ts}, synchronize_session="fetch")
+    )
+    if claimed != 1:
+        db.rollback()
+        raise AppException(code="ERR_PREORDER_CONFLICT", message="Trạng thái đơn đặt trước vừa thay đổi. Vui lòng tải lại.", status_code=409)
+
+    prod_obj = db.query(Product).filter(Product.id == row.product_id).first()
+    store_obj = db.query(Store).filter(Store.id == row.store_id).first()
 
     if prev_status in RESERVED_PREORDER_STATUSES:
         record_inventory_log(
             db,
             action_type="STOCK_ADJUST",
             actor=user,
-            product=row.product,
-            store=row.store,
+            product=prod_obj,
+            store=store_obj,
             quantity_delta=int(row.quantity),
-            prev_central_stock=int(row.product.stock or 0) if row.product else None,
-            new_central_stock=int(row.product.stock or 0) if row.product else None,
+            prev_central_stock=int(prod_obj.stock or 0) if prod_obj else None,
+            new_central_stock=int(prod_obj.stock or 0) if prod_obj else None,
             note=(
                 f"Khách hủy đơn đặt trước {row.preorder_code} — giải phóng +{row.quantity} máy "
-                f"về tồn kho bán tự do tại {row.store.name if row.store else 'chi nhánh'}"
+                f"về tồn kho bán tự do tại {store_obj.name if store_obj else 'chi nhánh'}"
             ),
         )
         notify_store_managers(
@@ -451,7 +467,7 @@ def cancel_my_preorder(
             title=f"Khách hủy đặt trước {row.preorder_code} — Đã mở bán lại +{row.quantity} máy",
             message=(
                 f"Khách hàng {row.customer_name} đã hủy đặt trước {row.quantity} × "
-                f"{row.product.title if row.product else ''}. Số lượng giữ suất đã tự động mở bán tự do trên cửa hàng!"
+                f"{prod_obj.title if prod_obj else ''}. Số lượng giữ suất đã tự động mở bán tự do trên cửa hàng!"
             ),
             action_url="/manager?tab=preorders",
             action_label="Xem danh sách đặt trước",
@@ -459,7 +475,7 @@ def cancel_my_preorder(
         )
 
     db.commit()
-    return ApiResponse.ok(data={"id": row.id, "status": row.status, "released_to_storefront": prev_status in RESERVED_PREORDER_STATUSES})
+    return ApiResponse.ok(data={"id": row.id, "status": "CANCELLED", "released_to_storefront": prev_status in RESERVED_PREORDER_STATUSES})
 
 
 # =====================================================================
@@ -517,8 +533,8 @@ def manager_forward_to_admin(
     target_store_id = _resolve_target_store_id(db, user, store_id)
     row = (
         db.query(PreOrder)
-        .options(joinedload(PreOrder.product), joinedload(PreOrder.store))
         .filter(PreOrder.id == preorder_id, PreOrder.store_id == target_store_id)
+        .with_for_update()
         .first()
     )
     if not row:
@@ -526,6 +542,8 @@ def manager_forward_to_admin(
     if row.status != "PENDING_MANAGER":
         raise AppException(code="ERR_PREORDER_STATE", message="Chỉ có thể chuyển yêu cầu ở trạng thái chờ Manager duyệt", status_code=400)
 
+    prod_obj = db.query(Product).filter(Product.id == row.product_id).first()
+    store_obj = db.query(Store).filter(Store.id == row.store_id).first()
     row.status = "FORWARDED_TO_ADMIN"
     if payload.note:
         row.manager_note = payload.note.strip()
@@ -535,14 +553,14 @@ def manager_forward_to_admin(
         db,
         action_type="PREORDER_REQUEST",
         actor=user,
-        product=row.product,
-        store=row.store,
+        product=prod_obj,
+        store=store_obj,
         quantity_delta=int(row.quantity),
-        prev_central_stock=int(row.product.stock or 0) if row.product else None,
-        new_central_stock=int(row.product.stock or 0) if row.product else None,
+        prev_central_stock=int(prod_obj.stock or 0) if prod_obj else None,
+        new_central_stock=int(prod_obj.stock or 0) if prod_obj else None,
         note=(
             f"Manager chuyển yêu cầu đặt trước {row.preorder_code} (+{row.quantity} máy cho khách {row.customer_name}) "
-            f"từ {row.store.name if row.store else 'chi nhánh'} lên Admin Kho Tổng"
+            f"từ {store_obj.name if store_obj else 'chi nhánh'} lên Admin Kho Tổng"
             + (f" — {row.manager_note}" if row.manager_note else "")
         ),
     )
@@ -550,16 +568,22 @@ def manager_forward_to_admin(
     notify_admins(
         db,
         notif_type="PREORDER_FORWARDED",
-        title=f"Chi nhánh {row.store.code if row.store else ''} chuyển yêu cầu đặt trước {row.preorder_code}",
+        title=f"Chi nhánh {store_obj.code if store_obj else ''} chuyển yêu cầu đặt trước {row.preorder_code}",
         message=(
             f"Manager {user.full_name} đề nghị duyệt đặt trước {row.quantity} × "
-            f"{row.product.title if row.product else ''} cho khách {row.customer_name}. Vui lòng kiểm tra Kho Tổng & báo số ngày dự kiến."
+            f"{prod_obj.title if prod_obj else ''} cho khách {row.customer_name}. Vui lòng kiểm tra Kho Tổng & báo số ngày dự kiến."
         ),
         action_url="/admin?tab=warehouse_hub&sub=preorders",
         action_label="Duyệt đặt trước ngay",
         related_id=row.id,
     )
     db.commit()
+    row = (
+        db.query(PreOrder)
+        .options(joinedload(PreOrder.product), joinedload(PreOrder.store))
+        .filter(PreOrder.id == preorder_id)
+        .first()
+    )
     return ApiResponse.ok(data=_serialize_preorder(row))
 
 
@@ -575,8 +599,8 @@ def manager_notify_customer_eta(
     target_store_id = _resolve_target_store_id(db, user, store_id)
     row = (
         db.query(PreOrder)
-        .options(joinedload(PreOrder.product), joinedload(PreOrder.store))
         .filter(PreOrder.id == preorder_id, PreOrder.store_id == target_store_id)
+        .with_for_update()
         .first()
     )
     if not row:
@@ -584,6 +608,8 @@ def manager_notify_customer_eta(
     if row.status != "ADMIN_APPROVED_ETA":
         raise AppException(code="ERR_PREORDER_STATE", message="Chỉ gửi thông báo ngày dự kiến sau khi Admin đã duyệt", status_code=400)
 
+    prod_obj = db.query(Product).filter(Product.id == row.product_id).first()
+    store_obj = db.query(Store).filter(Store.id == row.store_id).first()
     row.status = "CUSTOMER_NOTIFIED_ETA"
     if payload.note:
         row.manager_note = payload.note.strip()
@@ -591,8 +617,8 @@ def manager_notify_customer_eta(
 
     eta_days = row.estimated_days or 3
     eta_date_str = row.expected_arrival_at.strftime("%d/%m/%Y") if row.expected_arrival_at else ""
-    store_name = row.store.name if row.store else "UteTechStore"
-    prod_title = row.product.title if row.product else "Sản phẩm"
+    store_name = store_obj.name if store_obj else "ProtechStore"
+    prod_title = prod_obj.title if prod_obj else "Sản phẩm"
 
     create_notification(
         db,
@@ -622,6 +648,12 @@ def manager_notify_customer_eta(
         eta_date_str,
         row.manager_note or row.admin_note,
     )
+    row = (
+        db.query(PreOrder)
+        .options(joinedload(PreOrder.product), joinedload(PreOrder.store))
+        .filter(PreOrder.id == preorder_id)
+        .first()
+    )
     return ApiResponse.ok(data=_serialize_preorder(row))
 
 
@@ -636,8 +668,8 @@ def manager_send_payment_link(
     target_store_id = _resolve_target_store_id(db, user, store_id)
     row = (
         db.query(PreOrder)
-        .options(joinedload(PreOrder.product), joinedload(PreOrder.store))
         .filter(PreOrder.id == preorder_id, PreOrder.store_id == target_store_id)
+        .with_for_update()
         .first()
     )
     if not row:
@@ -645,6 +677,8 @@ def manager_send_payment_link(
     if row.status != "ARRIVED_AT_BRANCH":
         raise AppException(code="ERR_PREORDER_STATE", message="Chỉ gửi link thanh toán sau khi hàng đã về kho chi nhánh", status_code=400)
 
+    prod_obj = db.query(Product).filter(Product.id == row.product_id).first()
+    store_obj = db.query(Store).filter(Store.id == row.store_id).first()
     now_utc = datetime.utcnow()
     deadline_dt = now_utc + timedelta(days=PAYMENT_WINDOW_DAYS)
     deadline_str = deadline_dt.strftime("%d/%m/%Y %H:%M")
@@ -656,8 +690,8 @@ def manager_send_payment_link(
     row.updated_at = now_utc
 
     payment_link = f"{FRONTEND_SHOP_URL}/?preorder={row.preorder_code}"
-    store_name = row.store.name if row.store else "UteTechStore"
-    prod_title = row.product.title if row.product else "Sản phẩm"
+    store_name = store_obj.name if store_obj else "ProtechStore"
+    prod_title = prod_obj.title if prod_obj else "Sản phẩm"
 
     create_notification(
         db,
@@ -685,6 +719,12 @@ def manager_send_payment_link(
         payment_link,
         deadline_str,
     )
+    row = (
+        db.query(PreOrder)
+        .options(joinedload(PreOrder.product), joinedload(PreOrder.store))
+        .filter(PreOrder.id == preorder_id)
+        .first()
+    )
     return ApiResponse.ok(data=_serialize_preorder(row))
 
 
@@ -699,8 +739,8 @@ def manager_cancel_overdue_preorder(
     target_store_id = _resolve_target_store_id(db, user, store_id)
     row = (
         db.query(PreOrder)
-        .options(joinedload(PreOrder.product), joinedload(PreOrder.store))
         .filter(PreOrder.id == preorder_id, PreOrder.store_id == target_store_id)
+        .with_for_update()
         .first()
     )
     if not row:
@@ -722,23 +762,37 @@ def manager_cancel_overdue_preorder(
             status_code=400,
         )
 
+    prod_obj = db.query(Product).filter(Product.id == row.product_id).first()
+    store_obj = db.query(Store).filter(Store.id == row.store_id).first()
     dl_str = deadline_dt.strftime("%d/%m/%Y %H:%M")
-    store_name = row.store.name if row.store else "UteTechStore"
-    prod_title = row.product.title if row.product else "Sản phẩm"
+    store_name = store_obj.name if store_obj else "ProtechStore"
+    prod_title = prod_obj.title if prod_obj else "Sản phẩm"
 
-    row.status = "CANCELLED"
-    row.reject_reason = f"Quá hạn thanh toán 7 ngày (hạn chót {dl_str}) — Quản lý chi nhánh {store_name} đã hủy suất giữ hàng"
-    row.updated_at = now_utc
+    claimed = (
+        db.query(PreOrder)
+        .filter(PreOrder.id == row.id, PreOrder.status == "READY_TO_PAY")
+        .update(
+            {
+                PreOrder.status: "CANCELLED",
+                PreOrder.reject_reason: f"Quá hạn thanh toán 7 ngày (hạn chót {dl_str}) — Quản lý chi nhánh {store_name} đã hủy suất giữ hàng",
+                PreOrder.updated_at: now_utc,
+            },
+            synchronize_session="fetch",
+        )
+    )
+    if claimed != 1:
+        db.rollback()
+        raise AppException(code="ERR_PREORDER_CONFLICT", message="Trạng thái đơn đặt trước vừa thay đổi. Vui lòng tải lại.", status_code=409)
 
     record_inventory_log(
         db,
         action_type="STOCK_ADJUST",
         actor=user,
-        product=row.product,
-        store=row.store,
+        product=prod_obj,
+        store=store_obj,
         quantity_delta=int(row.quantity),
-        prev_central_stock=int(row.product.stock or 0) if row.product else None,
-        new_central_stock=int(row.product.stock or 0) if row.product else None,
+        prev_central_stock=int(prod_obj.stock or 0) if prod_obj else None,
+        new_central_stock=int(prod_obj.stock or 0) if prod_obj else None,
         note=(
             f"Manager hủy đơn đặt trước quá hạn thanh toán 7 ngày {row.preorder_code} — "
             f"giải phóng +{row.quantity} máy về tồn bán tự do tại {store_name}"
@@ -769,6 +823,12 @@ def manager_cancel_overdue_preorder(
         store_name,
         dl_str,
     )
+    row = (
+        db.query(PreOrder)
+        .options(joinedload(PreOrder.product), joinedload(PreOrder.store))
+        .filter(PreOrder.id == preorder_id)
+        .first()
+    )
     return ApiResponse.ok(data=_serialize_preorder(row))
 
 
@@ -784,14 +844,20 @@ def manager_reject_preorder(
     target_store_id = _resolve_target_store_id(db, user, store_id)
     row = (
         db.query(PreOrder)
-        .options(joinedload(PreOrder.product), joinedload(PreOrder.store))
         .filter(PreOrder.id == preorder_id, PreOrder.store_id == target_store_id)
+        .with_for_update()
         .first()
     )
     if not row:
         raise AppException(code="ERR_PREORDER_404", message="Không tìm thấy yêu cầu đặt trước", status_code=404)
     if row.status in {"COMPLETED", "CANCELLED", "REJECTED"}:
         raise AppException(code="ERR_PREORDER_STATE", message="Không thể từ chối đơn ở trạng thái này", status_code=400)
+    if row.status == "ARRIVED_AT_BRANCH":
+        raise AppException(
+            code="ERR_PREORDER_STATE",
+            message="Hàng đã về kho chi nhánh giữ cho khách — vui lòng gửi Link Thanh Toán cho khách (chỉ được hủy sau khi quá hạn 7 ngày).",
+            status_code=400,
+        )
     if row.status == "READY_TO_PAY":
         deadline_dt = _resolve_payment_deadline(row)
         if deadline_dt is None or datetime.utcnow() < deadline_dt:
@@ -802,12 +868,38 @@ def manager_reject_preorder(
                 status_code=400,
             )
 
+    prev_status = row.status
     reason = (payload.reason or "Cửa hàng hiện chưa thể nhập mẫu sản phẩm này").strip()
-    row.status = "REJECTED"
-    row.reject_reason = reason
-    row.updated_at = datetime.utcnow()
+    now_ts = datetime.utcnow()
+    claimed = (
+        db.query(PreOrder)
+        .filter(PreOrder.id == row.id, PreOrder.status == prev_status)
+        .update(
+            {PreOrder.status: "REJECTED", PreOrder.reject_reason: reason, PreOrder.updated_at: now_ts},
+            synchronize_session="fetch",
+        )
+    )
+    if claimed != 1:
+        db.rollback()
+        raise AppException(code="ERR_PREORDER_CONFLICT", message="Trạng thái đơn đặt trước vừa thay đổi. Vui lòng tải lại.", status_code=409)
 
-    prod_title = row.product.title if row.product else "Sản phẩm"
+    prod_obj = db.query(Product).filter(Product.id == row.product_id).first()
+    store_obj = db.query(Store).filter(Store.id == row.store_id).first()
+    prod_title = prod_obj.title if prod_obj else "Sản phẩm"
+
+    if prev_status in RESERVED_PREORDER_STATUSES:
+        record_inventory_log(
+            db,
+            action_type="STOCK_ADJUST",
+            actor=user,
+            product=prod_obj,
+            store=store_obj,
+            quantity_delta=int(row.quantity),
+            prev_central_stock=int(prod_obj.stock or 0) if prod_obj else None,
+            new_central_stock=int(prod_obj.stock or 0) if prod_obj else None,
+            note=f"Manager từ chối đơn đặt trước quá hạn {row.preorder_code} — giải phóng +{row.quantity} máy về tồn bán tự do. Lý do: {reason}",
+        )
+
     create_notification(
         db,
         user_id=row.user_id,
@@ -826,6 +918,12 @@ def manager_reject_preorder(
         row.preorder_code,
         prod_title,
         reason,
+    )
+    row = (
+        db.query(PreOrder)
+        .options(joinedload(PreOrder.product), joinedload(PreOrder.store))
+        .filter(PreOrder.id == preorder_id)
+        .first()
     )
     return ApiResponse.ok(data=_serialize_preorder(row))
 
@@ -870,8 +968,8 @@ def admin_approve_preorder_eta(
 ):
     row = (
         db.query(PreOrder)
-        .options(joinedload(PreOrder.product), joinedload(PreOrder.store))
         .filter(PreOrder.id == preorder_id)
+        .with_for_update()
         .first()
     )
     if not row:
@@ -879,7 +977,10 @@ def admin_approve_preorder_eta(
     if row.status not in {"FORWARDED_TO_ADMIN", "PENDING_MANAGER"}:
         raise AppException(code="ERR_PREORDER_STATE", message="Yêu cầu này không ở trạng thái chờ Admin duyệt", status_code=400)
 
-    c_stock = int(row.product.stock or 0) if row.product else 0
+    prod_obj = db.query(Product).filter(Product.id == row.product_id).first()
+    store_obj = db.query(Store).filter(Store.id == row.store_id).first()
+
+    c_stock = int(prod_obj.stock or 0) if prod_obj else 0
     from_central = c_stock >= row.quantity
     source_tag = "[NGUỒN: KHO TỔNG]" if from_central else "[NGUỒN: NHÀ CUNG CẤP]"
     eta_days = payload.estimated_days if payload.estimated_days else _suggest_eta_days(c_stock, row.quantity)
@@ -891,6 +992,7 @@ def admin_approve_preorder_eta(
     )
 
     row.status = "ADMIN_APPROVED_ETA"
+    row.stock_source = "CENTRAL" if from_central else "SUPPLIER"
     row.estimated_days = eta_days
     row.expected_arrival_at = expected_dt
     base_note = (payload.admin_note or "").strip() or stock_note
@@ -901,13 +1003,13 @@ def admin_approve_preorder_eta(
         db,
         action_type="PREORDER_ETA",
         actor=current_admin,
-        product=row.product,
-        store=row.store,
+        product=prod_obj,
+        store=store_obj,
         quantity_delta=int(row.quantity),
         prev_central_stock=c_stock,
         new_central_stock=c_stock,
         note=(
-            f"Admin duyệt đặt trước {row.preorder_code} (+{row.quantity} máy về {row.store.name if row.store else 'chi nhánh'}) — "
+            f"Admin duyệt đặt trước {row.preorder_code} (+{row.quantity} máy về {store_obj.name if store_obj else 'chi nhánh'}) — "
             f"dự kiến {eta_days} ngày ({expected_dt.strftime('%d/%m/%Y')}). {row.admin_note}"
         ),
     )
@@ -919,7 +1021,7 @@ def admin_approve_preorder_eta(
         title=f"Admin đã duyệt đặt trước {row.preorder_code} — Dự kiến {eta_days} ngày",
         message=(
             f"Admin ({current_admin.full_name}) đã duyệt đơn đặt trước {row.quantity} × "
-            f"{row.product.title if row.product else ''} (khách {row.customer_name}). "
+            f"{prod_obj.title if prod_obj else ''} (khách {row.customer_name}). "
             f"Hàng dự kiến về chi nhánh ngày {expected_dt.strftime('%d/%m/%Y')} ({eta_days} ngày). "
             f"Vui lòng bấm gửi thông báo ngày dự kiến cho khách hàng!"
         ),
@@ -928,6 +1030,12 @@ def admin_approve_preorder_eta(
         related_id=row.id,
     )
     db.commit()
+    row = (
+        db.query(PreOrder)
+        .options(joinedload(PreOrder.product), joinedload(PreOrder.store))
+        .filter(PreOrder.id == preorder_id)
+        .first()
+    )
     return ApiResponse.ok(data=_serialize_preorder(row, include_central_stock=True))
 
 
@@ -937,9 +1045,9 @@ def admin_mark_preorder_arrived(
     db: Session = Depends(get_db),
     current_admin: User = Depends(require_admin),
 ):
+    # Lock PreOrder row cleanly without OUTER JOIN (PostgreSQL-safe)
     row = (
         db.query(PreOrder)
-        .options(joinedload(PreOrder.product), joinedload(PreOrder.store))
         .filter(PreOrder.id == preorder_id)
         .with_for_update()
         .first()
@@ -953,13 +1061,44 @@ def admin_mark_preorder_arrived(
             status_code=400,
         )
 
+    # Atomically claim arrival transition before mutating central/branch inventory (safe on SQLite too)
+    now_ts = datetime.utcnow()
+    claimed = (
+        db.query(PreOrder)
+        .filter(
+            PreOrder.id == row.id,
+            PreOrder.status.in_(["ADMIN_APPROVED_ETA", "CUSTOMER_NOTIFIED_ETA"]),
+        )
+        .update(
+            {
+                PreOrder.status: "ARRIVED_AT_BRANCH",
+                PreOrder.arrived_at: now_ts,
+                PreOrder.updated_at: now_ts,
+            },
+            synchronize_session="fetch",
+        )
+    )
+    if claimed != 1:
+        db.rollback()
+        raise AppException(
+            code="ERR_PREORDER_CONFLICT",
+            message="Trạng thái đơn đặt trước vừa được cập nhật bởi thao tác khác. Vui lòng tải lại.",
+            status_code=409,
+        )
+
+    store_obj = db.query(Store).filter(Store.id == row.store_id).first()
+    # Canonical lock order: Product -> StoreInventory
     product = db.query(Product).filter(Product.id == row.product_id).with_for_update().first()
     if not product:
+        db.rollback()
         raise AppException(code="ERR_PROD_001", message="Không tìm thấy sản phẩm", status_code=404)
 
     prev_central = int(product.stock or 0)
     note_upper = (row.admin_note or "").upper()
-    is_supplier_source = "[NGUỒN: NHÀ CUNG CẤP]" in note_upper or "NHẬP BỔ SUNG TỪ HÃNG" in note_upper
+    if row.stock_source in {"CENTRAL", "SUPPLIER"}:
+        is_supplier_source = row.stock_source == "SUPPLIER"
+    else:
+        is_supplier_source = "[NGUỒN: NHÀ CUNG CẤP]" in note_upper
     if not is_supplier_source:
         if prev_central < row.quantity:
             db.rollback()
@@ -985,7 +1124,7 @@ def admin_mark_preorder_arrived(
         inv.stock = int(inv.stock or 0) + row.quantity
         if inv.business_status != "ACTIVE":
             inv.business_status = "ACTIVE"
-        inv.updated_at = datetime.utcnow()
+        inv.updated_at = now_ts
     else:
         db.add(
             StoreInventory(
@@ -1001,16 +1140,12 @@ def admin_mark_preorder_arrived(
         action_type="PREORDER_ARRIVED",
         actor=current_admin,
         product=product,
-        store=row.store,
-        quantity_delta=delta_central,
+        store=store_obj,
+        quantity_delta=int(row.quantity),
         prev_central_stock=prev_central,
         new_central_stock=int(product.stock or 0),
         note=stock_source_note,
     )
-
-    row.status = "ARRIVED_AT_BRANCH"
-    row.arrived_at = datetime.utcnow()
-    row.updated_at = datetime.utcnow()
 
     notify_store_managers(
         db,
@@ -1018,7 +1153,7 @@ def admin_mark_preorder_arrived(
         notif_type="PREORDER_ARRIVED",
         title=f"Hàng đặt trước {row.preorder_code} đã về kho chi nhánh!",
         message=(
-            f"Đã nhập +{row.quantity} × {product.title} vào kho {row.store.name if row.store else 'chi nhánh'} "
+            f"Đã nhập +{row.quantity} × {product.title} vào kho {store_obj.name if store_obj else 'chi nhánh'} "
             f"cho khách {row.customer_name}. Vui lòng bấm 'Gửi Link Thanh Toán' để khách hoàn tất đơn hàng!"
         ),
         action_url="/manager?tab=preorders",
@@ -1026,6 +1161,12 @@ def admin_mark_preorder_arrived(
         related_id=row.id,
     )
     db.commit()
+    row = (
+        db.query(PreOrder)
+        .options(joinedload(PreOrder.product), joinedload(PreOrder.store))
+        .filter(PreOrder.id == preorder_id)
+        .first()
+    )
     return ApiResponse.ok(data=_serialize_preorder(row, include_central_stock=True))
 
 
@@ -1039,21 +1180,56 @@ def admin_reject_preorder(
 ):
     row = (
         db.query(PreOrder)
-        .options(joinedload(PreOrder.product), joinedload(PreOrder.store))
         .filter(PreOrder.id == preorder_id)
+        .with_for_update()
         .first()
     )
     if not row:
         raise AppException(code="ERR_PREORDER_404", message="Không tìm thấy yêu cầu đặt trước", status_code=404)
     if row.status in {"COMPLETED", "CANCELLED", "REJECTED"}:
         raise AppException(code="ERR_PREORDER_STATE", message="Không thể từ chối đơn ở trạng thái này", status_code=400)
+    if row.status == "READY_TO_PAY":
+        deadline_dt = _resolve_payment_deadline(row)
+        if deadline_dt is None or datetime.utcnow() < deadline_dt:
+            dl_str = deadline_dt.strftime("%d/%m/%Y %H:%M") if deadline_dt else ""
+            raise AppException(
+                code="ERR_PREORDER_NOT_OVERDUE",
+                message=f"Đơn đang trong hạn thanh toán 7 ngày (hạn chót: {dl_str}) — chỉ được hủy/từ chối sau khi quá 7 ngày!",
+                status_code=400,
+            )
 
+    prev_status = row.status
     reason = (payload.reason or "Nhà cung cấp hiện ngừng cung ứng mẫu sản phẩm này").strip()
-    row.status = "REJECTED"
-    row.reject_reason = reason
-    row.updated_at = datetime.utcnow()
+    now_ts = datetime.utcnow()
+    claimed = (
+        db.query(PreOrder)
+        .filter(PreOrder.id == row.id, PreOrder.status == prev_status)
+        .update(
+            {PreOrder.status: "REJECTED", PreOrder.reject_reason: reason, PreOrder.updated_at: now_ts},
+            synchronize_session="fetch",
+        )
+    )
+    if claimed != 1:
+        db.rollback()
+        raise AppException(code="ERR_PREORDER_CONFLICT", message="Trạng thái đơn đặt trước vừa thay đổi. Vui lòng tải lại.", status_code=409)
 
-    prod_title = row.product.title if row.product else "Sản phẩm"
+    prod_obj = db.query(Product).filter(Product.id == row.product_id).first()
+    store_obj = db.query(Store).filter(Store.id == row.store_id).first()
+    prod_title = prod_obj.title if prod_obj else "Sản phẩm"
+
+    if prev_status in RESERVED_PREORDER_STATUSES:
+        record_inventory_log(
+            db,
+            action_type="STOCK_ADJUST",
+            actor=current_admin,
+            product=prod_obj,
+            store=store_obj,
+            quantity_delta=int(row.quantity),
+            prev_central_stock=int(prod_obj.stock or 0) if prod_obj else None,
+            new_central_stock=int(prod_obj.stock or 0) if prod_obj else None,
+            note=f"Admin từ chối/hủy đơn đặt trước {row.preorder_code} — giải phóng +{row.quantity} máy về tồn bán tự do. Lý do: {reason}",
+        )
+
     notify_store_managers(
         db,
         store_id=row.store_id,
@@ -1082,5 +1258,11 @@ def admin_reject_preorder(
         row.preorder_code,
         prod_title,
         reason,
+    )
+    row = (
+        db.query(PreOrder)
+        .options(joinedload(PreOrder.product), joinedload(PreOrder.store))
+        .filter(PreOrder.id == preorder_id)
+        .first()
     )
     return ApiResponse.ok(data=_serialize_preorder(row, include_central_stock=True))

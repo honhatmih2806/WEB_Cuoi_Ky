@@ -52,14 +52,19 @@ export function NotificationBell({
   const [unread, setUnread] = useState(0);
   const [loading, setLoading] = useState(false);
   const boxRef = useRef<HTMLDivElement | null>(null);
+  const authInvalidRef = useRef(false);
 
   const loadNotifications = useCallback(async () => {
-    if (!token) return;
+    if (!token || authInvalidRef.current) return;
     try {
       const res = await fetch(`${API_BASE}/notifications?limit=25`, {
         headers: { Authorization: `Bearer ${token}` },
         cache: 'no-store',
       });
+      if (res.status === 401 || res.status === 403) {
+        authInvalidRef.current = true;
+        return;
+      }
       if (!res.ok) return;
       const json = await res.json();
       if (json?.success) {
@@ -72,13 +77,16 @@ export function NotificationBell({
   }, [token]);
 
   useEffect(() => {
+    authInvalidRef.current = false;
     if (!token) {
       setItems([]);
       setUnread(0);
       return;
     }
     loadNotifications();
-    const timer = setInterval(loadNotifications, 25000);
+    const timer = setInterval(() => {
+      if (!authInvalidRef.current) loadNotifications();
+    }, 25000);
     return () => clearInterval(timer);
   }, [token, loadNotifications]);
 
@@ -133,14 +141,17 @@ export function NotificationBell({
 
     const withFocus = appendFocus(raw);
     const currentPath = typeof window !== 'undefined' ? window.location.pathname : '/';
+    const currentHost = typeof window !== 'undefined' ? window.location.hostname.toLowerCase() : '';
+    const isOnAdminOrigin = currentHost.startsWith('admin.');
 
     if (withFocus.startsWith('/admin')) {
-      if (currentPath.startsWith('/admin')) return withFocus;
+      if (currentPath.startsWith('/admin') || isOnAdminOrigin) return withFocus;
       const base = portalUrls.admin.replace(/\/admin\/?$/, '');
       return `${base}${withFocus}`;
     }
     if (withFocus.startsWith('/manager')) {
-      if (currentPath.startsWith('/manager')) return withFocus;
+      // Keep Admin on admin.* origin when opening /manager?store_id=... so Admin does NOT lose session
+      if (currentPath.startsWith('/manager') || isOnAdminOrigin) return withFocus;
       const base = portalUrls.manager.replace(/\/manager\/?$/, '');
       return `${base}${withFocus}`;
     }

@@ -102,11 +102,24 @@ def _query_candidates(
     rules: Optional[dict],
     exclude_id: Optional[str] = None,
 ):
+    from models.entities import Store, StoreInventory
+
+    active_branch_prod_ids = (
+        db.query(StoreInventory.product_id)
+        .join(Store, Store.id == StoreInventory.store_id)
+        .filter(
+            Store.is_active == True,  # noqa: E712
+            StoreInventory.business_status == "ACTIVE",
+            StoreInventory.stock > 0,
+        )
+        .distinct()
+        .subquery()
+    )
     q = (
         db.query(Product)
         .options(joinedload(Product.brand), joinedload(Product.category), joinedload(Product.specifications))
         .filter(
-            Product.stock > 0,
+            Product.id.in_(db.query(active_branch_prod_ids.c.product_id)),
             Product.business_status == "ACTIVE",
         )
     )
@@ -193,8 +206,14 @@ def recommend_synergy_setup(req: AdvisorRequest, db: Session = Depends(get_db)):
         exclude_id=primary.id if primary else None,
     )
 
-    primary_dto = format_product_list_item(primary) if primary else None
-    companion_dto = format_product_list_item(companion) if companion else None
+    from routers.products import format_products_with_chain_state
+
+    dto_map = {
+        dto.id: dto
+        for dto in format_products_with_chain_state(db, [p for p in (primary, companion) if p is not None])
+    }
+    primary_dto = dto_map.get(primary.id) if primary else None
+    companion_dto = dto_map.get(companion.id) if companion else None
 
     individual_total = (primary.price if primary else 0) + (companion.price if companion else 0)
     # 5% UTEVIP voucher preview savings (capped at 2M VND, matching checkout rules)

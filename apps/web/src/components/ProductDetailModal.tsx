@@ -521,17 +521,30 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                   {product.title}
                 </h1>
                 <div className="flex flex-wrap items-center gap-2 sm:gap-3 mt-2 text-xs text-brand-slate">
-                  <span className="inline-flex items-center gap-1">
-                    <Star className={`w-3.5 h-3.5 ${reviewSummary.rating_count > 0 ? 'fill-amber-400 text-amber-400' : 'text-brand-slate/40'}`} />
-                    {reviewSummary.rating_count > 0 ? (
-                      <>
-                        <strong className="text-brand-dark">{reviewSummary.avg_rating.toFixed(1)}/5.0</strong>
-                        <span>({reviewSummary.rating_count} đánh giá sao)</span>
-                      </>
-                    ) : (
-                      <span>Chưa có đánh giá sao</span>
-                    )}
-                  </span>
+                  {(() => {
+                    // When viewing chain-wide (no storeId filter), show chain-wide star rating matching ProductCard
+                    const headerCount = !storeId
+                      ? Number(product.review_count || 0)
+                      : reviewSummary.rating_count;
+                    const headerAvg = !storeId
+                      ? Number(product.rating || 0)
+                      : reviewSummary.avg_rating;
+                    return (
+                      <span className="inline-flex items-center gap-1">
+                        <Star className={`w-3.5 h-3.5 ${headerCount > 0 ? 'fill-amber-400 text-amber-400' : 'text-brand-slate/40'}`} />
+                        {headerCount > 0 ? (
+                          <>
+                            <strong className="text-brand-dark">{headerAvg.toFixed(1)}/5.0</strong>
+                            <span>
+                              ({headerCount} đánh giá sao{!storeId ? ' toàn chuỗi' : ''})
+                            </span>
+                          </>
+                        ) : (
+                          <span>Chưa có đánh giá sao</span>
+                        )}
+                      </span>
+                    );
+                  })()}
                   <span className="text-brand-slate/40">•</span>
                   <span>{reviewSummary.qa_count} hỏi đáp</span>
                   <span className="text-brand-slate/40">•</span>
@@ -1384,7 +1397,11 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                       <div className="flex items-start gap-4">
                         <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-brand-slate/15 bg-[#F8FAFC] p-1.5 sm:h-20 sm:w-20">
                           <ProductImage
-                            src={activeImage || product.thumbnail || ''}
+                            src={
+                              (activeImage && !isVideoMediaUrl(activeImage)
+                                ? activeImage
+                                : (product.gallery || []).find((g) => g && !isVideoMediaUrl(g)) || product.thumbnail) || ''
+                            }
                             alt={product.title}
                             className="h-full w-full object-contain"
                           />

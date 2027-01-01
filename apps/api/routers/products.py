@@ -149,6 +149,30 @@ def format_product_list_item(
         business_status=effective_status,
     )
 
+
+def format_products_with_chain_state(
+    db: Session,
+    products: List[Product],
+    store_id: Optional[str] = None,
+) -> List[ProductListItemDTO]:
+    """Serialize products using live active-branch inventory (minus reserved pre-orders) & live ratings."""
+    valid = [p for p in products if p is not None]
+    if not valid:
+        return []
+    pids = [p.id for p in valid]
+    inv_map = _get_branch_inventory_summary_map(db, pids, store_id=store_id)
+    chain_map = _get_branch_inventory_summary_map(db, pids, store_id=None) if store_id else inv_map
+    rating_map = _get_rating_stats_map(db, pids, store_id=store_id)
+    return [
+        format_product_list_item(
+            p,
+            rating_override=rating_map.get(p.id, (0.0, 0)),
+            inventory_override=inv_map.get(p.id, (0, "PAUSED")),
+            chain_stock_override=chain_map.get(p.id, (0, "PAUSED"))[0],
+        )
+        for p in valid
+    ]
+
 def _fold_vi(text: Optional[str]) -> str:
     if not text:
         return ""
@@ -370,9 +394,8 @@ def get_product_by_slug(
 
     components_dto = []
     if p.is_bundle and p.bundle_items:
-        for b_item in p.bundle_items:
-            if b_item.item:
-                components_dto.append(format_product_list_item(b_item.item))
+        comp_prods = [b_item.item for b_item in p.bundle_items if b_item.item]
+        components_dto = format_products_with_chain_state(db, comp_prods, store_id=store_id)
 
     key_specs = {s.spec_key: s.spec_value for s in p.specifications[:5]}
 
@@ -433,6 +456,27 @@ ALLOWED_REVIEW_IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
 ALLOWED_REVIEW_VIDEO_EXTS = {".mp4", ".webm", ".mov"}
 
 
+def _detect_review_media_ext(content: bytes, is_vid: bool) -> Optional[str]:
+    """Validate uploaded review image/video magic bytes (never trust client Content-Type/filename alone)."""
+    if not is_vid:
+        if content.startswith(b"\xff\xd8\xff"):
+            return ".jpg"
+        if content.startswith(b"\x89PNG\r\n\x1a\n"):
+            return ".png"
+        if content.startswith(b"GIF87a") or content.startswith(b"GIF89a"):
+            return ".gif"
+        if len(content) >= 12 and content[:4] == b"RIFF" and content[8:12] == b"WEBP":
+            return ".webp"
+        return None
+    # Video magic bytes: MP4/MOV ISO Base Media ('ftyp' at offset 4) or WebM/EBML (0x1A45DFA3)
+    if len(content) >= 12 and content[4:8] == b"ftyp":
+        brand = content[8:12]
+        return ".mov" if brand == b"qt  " else ".mp4"
+    if content.startswith(b"\x1a\x45\xdf\xa3"):
+        return ".webm"
+    return None
+
+
 @router.post("/reviews/upload-media")
 async def upload_review_media(
     file: UploadFile = File(...),
@@ -451,11 +495,19 @@ async def upload_review_media(
             message=f"Định dạng tệp '{raw_ext}' không được phép. Chỉ hỗ trợ ảnh (jpg, png, webp, gif) và video (mp4, webm, mov).",
             status_code=400,
         )
-    ext = raw_ext or (".mp4" if is_vid else ".jpg")
     content = await file.read()
+    if not content:
+        raise AppException(code="ERR_MEDIA_EMPTY", message="Tệp tải lên rỗng hoặc không hợp lệ", status_code=400)
     if len(content) > 15 * 1024 * 1024:
         raise AppException(code="ERR_MEDIA_SIZE", message="Dung lượng tệp tối đa 15MB", status_code=400)
-    fname = f"{uuid.uuid4().hex}{ext}"
+    detected_ext = _detect_review_media_ext(content, is_vid=is_vid)
+    if not detected_ext:
+        raise AppException(
+            code="ERR_MEDIA_TYPE",
+            message="Nội dung tệp không khớp định dạng ảnh (JPG, PNG, WEBP, GIF) hoặc video (MP4, WEBM, MOV) hợp lệ.",
+            status_code=400,
+        )
+    fname = f"{uuid.uuid4().hex}{detected_ext}"
     fpath = os.path.join(UPLOAD_MEDIA_DIR, fname)
     with open(fpath, "wb") as f:
         f.write(content)
@@ -473,6 +525,11 @@ def create_product_review(
     if not product:
         raise AppException(code="ERR_NOT_FOUND", message="Không tìm thấy sản phẩm để đánh giá", status_code=404)
 
+    if payload.store_id:
+        store_exists = db.query(Store.id).filter(Store.id == payload.store_id).first()
+        if not store_exists:
+            raise AppException(code="ERR_STORE_001", message="Không tìm thấy cửa hàng/chi nhánh để đánh giá", status_code=404)
+
     clean_comment = payload.comment.strip()
     if len(clean_comment) < 3:
         raise AppException(code="ERR_REVIEW_LEN", message="Nội dung đánh giá/hỏi đáp phải có tối thiểu 3 ký tự", status_code=422)
@@ -483,7 +540,7 @@ def create_product_review(
         .filter(
             OrderItem.product_id == product_id,
             Order.order_status == "DELIVERED",
-            or_(Order.user_id == user.id, Order.customer_email == user.email),
+            or_(Order.user_id == user.id, func.lower(Order.customer_email) == user.email.lower()),
         )
         .order_by(Order.created_at.desc())
     )
@@ -501,6 +558,8 @@ def create_product_review(
 
     resolved_store_id = payload.store_id or (delivered_row[1] if delivered_row else None)
     if payload.rating is not None:
+        # Lock user row to serialize concurrent duplicate star-rating checks
+        db.query(User).filter(User.id == user.id).with_for_update().first()
         dup_q = db.query(Review).filter(
             Review.product_id == product.id,
             Review.user_id == user.id,
@@ -515,6 +574,15 @@ def create_product_review(
                 status_code=409,
             )
 
+    safe_media_urls = [
+        u.strip()
+        for u in (payload.media_urls or [])
+        if isinstance(u, str)
+        and u.strip()
+        and ".." not in u
+        and (u.strip().startswith("/static/review_media/") or u.strip().startswith("/uploads/") or u.strip().startswith("http://") or u.strip().startswith("https://"))
+    ][:5]
+
     review = Review(
         product_id=product.id,
         store_id=resolved_store_id,
@@ -523,7 +591,7 @@ def create_product_review(
         review_type="REVIEW" if payload.rating is not None else "QA",
         rating=int(payload.rating) if payload.rating is not None else None,
         comment=clean_comment,
-        media_urls=[u for u in payload.media_urls if u][:5],
+        media_urls=safe_media_urls,
         is_comment_deleted=False,
         verified_purchase=has_delivered,
     )

@@ -24,7 +24,7 @@ def migrate_legacy_schema():
     from sqlalchemy import inspect, text
     tables = set(inspect(engine).get_table_names())
     additions = {
-        "users": {"username": "VARCHAR(100)", "phone": "VARCHAR(30)", "avatar_url": "VARCHAR(500)", "store_id": "VARCHAR(36)", "is_verified": "BOOLEAN DEFAULT 0", "otp_code": "VARCHAR(6)", "otp_purpose": "VARCHAR(32)", "otp_expires_at": "DATETIME", "otp_attempts": "INTEGER DEFAULT 0", "otp_sent_at": "DATETIME"},
+        "users": {"username": "VARCHAR(100)", "phone": "VARCHAR(30)", "avatar_url": "VARCHAR(500)", "store_id": "VARCHAR(36)", "is_verified": "BOOLEAN DEFAULT 0", "otp_code": "VARCHAR(6)", "otp_purpose": "VARCHAR(32)", "otp_expires_at": "DATETIME", "otp_attempts": "INTEGER DEFAULT 0", "otp_sent_at": "DATETIME", "token_version": "INTEGER DEFAULT 1"},
         "stores": {"latitude": "FLOAT", "longitude": "FLOAT"},
         "products": {"business_status": "VARCHAR(20) DEFAULT 'ACTIVE'", "sold_count": "INTEGER DEFAULT 0"},
         "orders": {
@@ -32,6 +32,7 @@ def migrate_legacy_schema():
             "store_id": "VARCHAR(36)",
             "order_otp": "VARCHAR(6)",
             "shipping_priority": "VARCHAR(20) DEFAULT 'NORMAL'",
+            "shipping_discount_amount": "BIGINT DEFAULT 0",
             "shipping_fee": "BIGINT DEFAULT 0",
             "app_commission_amount": "BIGINT DEFAULT 0",
             "carrier_id": "VARCHAR(36)",
@@ -60,10 +61,12 @@ def migrate_legacy_schema():
             "expected_arrival_at": "DATETIME",
             "arrived_at": "DATETIME",
             "admin_note": "TEXT",
+            "stock_source": "VARCHAR(20)",
         },
         "pre_orders": {
             "payment_link_sent_at": "DATETIME",
             "payment_deadline_at": "DATETIME",
+            "stock_source": "VARCHAR(20)",
         },
     }
     with engine.begin() as conn:
@@ -78,6 +81,8 @@ def migrate_legacy_schema():
         if engine.dialect.name == "mysql" and "reviews" in tables:
             conn.execute(text("ALTER TABLE reviews MODIFY COLUMN rating INT NULL"))
             conn.execute(text("ALTER TABLE reviews MODIFY COLUMN comment TEXT NULL"))
+        if engine.dialect.name == "mysql" and "restock_requests" in tables:
+            conn.execute(text("ALTER TABLE restock_requests MODIFY COLUMN manager_id VARCHAR(36) NULL"))
         if "users" in tables:
             # Normalize blank phones to NULL so unique index allows legacy accounts without a phone number
             conn.execute(text("UPDATE users SET phone = NULL WHERE phone IS NOT NULL AND TRIM(phone) = ''"))

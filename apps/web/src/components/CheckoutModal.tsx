@@ -155,7 +155,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
       return res;
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [itemsSignature, selectedStoreId, selectedProvinceName, selectedDistrictName]
+    [itemsSignature, selectedStoreId, selectedProvinceName, selectedDistrictName, preorderCode]
   );
 
   // Reset receipt & errors on open/close and auto-fill from the signed-in account (no hardcoded dummy info).
@@ -196,14 +196,21 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
         name: authUser.full_name || prev.name,
         email: authUser.email || prev.email,
       }));
-      fetchUserAddresses().then((addrs) => setSavedAddresses(addrs));
+      let addressApplied = false;
+      fetchUserAddresses().then((addrs) => {
+        setSavedAddresses(addrs);
+        if (addrs.length > 0) {
+          addressApplied = true;
+        }
+      });
       fetchProfile()
         .then((profile) => {
           setFormData((prev) => ({
             ...prev,
-            name: profile.full_name || prev.name,
+            // Never overwrite recipient name/phone if a saved address was already applied
+            name: addressApplied && prev.name ? prev.name : (profile.full_name || prev.name),
             email: profile.email || prev.email,
-            phone: profile.phone ? sanitizePhoneInput(profile.phone) : prev.phone,
+            phone: addressApplied && prev.phone ? prev.phone : (profile.phone ? sanitizePhoneInput(profile.phone) : prev.phone),
           }));
         })
         .catch(() => {});
@@ -430,7 +437,10 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     : 0;
 
   const matchedPromo = promotions.find(
-    (p) => p.code.toUpperCase() === (activeVoucherCode || '').trim().toUpperCase()
+    (p) =>
+      p.is_active !== false &&
+      p.code.toUpperCase() === (activeVoucherCode || '').trim().toUpperCase() &&
+      (!p.store_id || !selectedStoreId || p.store_id === selectedStoreId)
   );
   let discount = 0;
   let appliedVoucherCode = '';
@@ -443,10 +453,6 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     } else {
       discount = Math.min(Math.round(subtotal * (matchedPromo.discount_value / 100)), matchedPromo.max_discount || subtotal);
     }
-  } else {
-    const voucherCalc = calculateVoucherDiscount(activeVoucherCode, subtotal);
-    discount = voucherCalc.valid ? voucherCalc.discount : 0;
-    appliedVoucherCode = voucherCalc.valid ? voucherCalc.code : '';
   }
   const finalTotal = Math.max(0, subtotal + shippingFee - discount);
 
@@ -1290,28 +1296,30 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     >
                       Không dùng mã
                     </button>
-                    {promotions.map((p) => {
-                      const eligible = subtotal >= (p.min_order_amount || 0);
-                      const active = activeVoucherCode.toUpperCase() === p.code.toUpperCase();
-                      return (
-                        <button
-                          key={p.id}
-                          type="button"
-                          disabled={!eligible}
-                          onClick={() => setActiveVoucherCode(p.code)}
-                          className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition ${
-                            active
-                              ? 'bg-brand-accent text-white border-teal-700'
-                              : eligible
-                              ? 'bg-[#F6EEF3] text-[#6A1E55] border-brand-accent/40 hover:border-brand-accent/40'
-                              : 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
-                          }`}
-                          title={p.name}
-                        >
-                          {p.code} · {p.discount_type === 'SHIPPING_PERCENT' ? `Giảm ${p.discount_value}% ship` : p.discount_type === 'FIXED_AMOUNT' ? `-${formatCurrency(p.discount_value)}` : `-${p.discount_value}%`}
-                        </button>
-                      );
-                    })}
+                    {promotions
+                      .filter((p) => p.is_active !== false && (!p.store_id || !selectedStoreId || p.store_id === selectedStoreId))
+                      .map((p) => {
+                        const eligible = subtotal >= (p.min_order_amount || 0);
+                        const active = activeVoucherCode.toUpperCase() === p.code.toUpperCase();
+                        return (
+                          <button
+                            key={p.id}
+                            type="button"
+                            disabled={!eligible}
+                            onClick={() => setActiveVoucherCode(p.code)}
+                            className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition ${
+                              active
+                                ? 'bg-brand-accent text-white border-teal-700'
+                                : eligible
+                                ? 'bg-[#F6EEF3] text-[#6A1E55] border-brand-accent/40 hover:border-brand-accent/40'
+                                : 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
+                            }`}
+                            title={p.name}
+                          >
+                            {p.code} · {p.discount_type === 'SHIPPING_PERCENT' ? `Giảm ${p.discount_value}% ship` : p.discount_type === 'FIXED_AMOUNT' ? `-${formatCurrency(p.discount_value)}` : `-${p.discount_value}%`}
+                          </button>
+                        );
+                      })}
                   </div>
                 </div>
               )}
