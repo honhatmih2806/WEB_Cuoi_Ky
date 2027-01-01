@@ -115,8 +115,49 @@ def _mask_email(email: str) -> str:
     return f"{masked_local}@{domain}" if domain else masked_local
 
 
+_LOGIN_FAIL_TRACKER: dict[str, list[float]] = {}
+_LOGIN_LOCK_UNTIL: dict[str, float] = {}
+LOGIN_MAX_FAILS = 5
+LOGIN_WINDOW_SECONDS = 900  # 15 minutes
+LOGIN_LOCK_SECONDS = 300    # 5 minutes
+
+
+def _check_login_rate_limit(email: str) -> None:
+    import time
+    now = time.time()
+    locked_until = _LOGIN_LOCK_UNTIL.get(email, 0.0)
+    if locked_until > now:
+        wait_min = max(1, int((locked_until - now + 59) // 60))
+        raise AppException(
+            code="ERR_AUTH_LOCKED",
+            message=f"Bạn đã nhập sai mật khẩu quá nhiều lần. Vui lòng thử lại sau khoảng {wait_min} phút.",
+            status_code=429,
+        )
+
+
+def _record_login_failure(email: str) -> None:
+    import time
+    now = time.time()
+    recent = [ts for ts in _LOGIN_FAIL_TRACKER.get(email, []) if now - ts < LOGIN_WINDOW_SECONDS]
+    recent.append(now)
+    _LOGIN_FAIL_TRACKER[email] = recent
+    if len(recent) >= LOGIN_MAX_FAILS:
+        _LOGIN_LOCK_UNTIL[email] = now + LOGIN_LOCK_SECONDS
+        _LOGIN_FAIL_TRACKER.pop(email, None)
+
+
+def _clear_login_failures(email: str) -> None:
+    _LOGIN_FAIL_TRACKER.pop(email, None)
+    _LOGIN_LOCK_UNTIL.pop(email, None)
+
+
 def _token_for(user: User) -> TokenResponse:
-    token = create_access_token({"sub": str(user.id), "role": user.role, "email": user.email})
+    token = create_access_token({
+        "sub": str(user.id),
+        "role": user.role,
+        "email": user.email,
+        "tv": int(getattr(user, "token_version", 1) or 1),
+    })
     return TokenResponse(
         access_token=token,
         user_id=str(user.id),
@@ -141,6 +182,23 @@ def register(req: RegisterRequest, db: Session = Depends(get_db)):
             status_code=409,
         )
 
+    # If existing unverified account belongs to a Shipper application, check its state carefully
+    if existing and not existing.is_verified and existing.role == ROLE_SHIPPER:
+        from models.entities import ShipperApplication
+        app_row = db.query(ShipperApplication).filter(ShipperApplication.user_id == existing.id).first()
+        if app_row and app_row.status == "PENDING":
+            raise AppException(
+                code="ERR_AUTH_004",
+                message="Email này đang có hồ sơ ứng tuyển Shipper chờ duyệt. Vui lòng chờ kết quả hoặc dùng email khác.",
+                status_code=409,
+            )
+    elif existing and not existing.is_verified and not existing.is_active:
+        raise AppException(
+            code="ERR_AUTH_005",
+            message="Tài khoản với email này đang bị khóa. Vui lòng liên hệ quản trị viên.",
+            status_code=403,
+        )
+
     existing_phone = db.query(User).filter(User.phone == phone).first()
     if existing_phone and (not existing or existing_phone.id != existing.id):
         msg = (
@@ -151,10 +209,19 @@ def register(req: RegisterRequest, db: Session = Depends(get_db)):
         raise AppException(code="ERR_AUTH_PHONE_EXISTS", message=msg, status_code=409)
 
     now_utc = datetime.utcnow()
+    if existing and not existing.is_verified:
+        # Enforce OTP resend cooldown to prevent infinite OTP spam & attempt reset
+        _enforce_otp_cooldown(existing)
+
     otp = _generate_otp()
     expires = now_utc + timedelta(minutes=10)
 
     if existing and not existing.is_verified:
+        if existing.role == ROLE_SHIPPER:
+            # Rejected shipper applicant reclaiming their email to register as a normal customer
+            existing.role = ROLE_USER
+            existing.store_id = None
+            existing.is_active = True
         existing.hashed_password = get_password_hash(req.password)
         existing.full_name = req.full_name.strip()
         existing.phone = phone
@@ -271,9 +338,12 @@ def verify_otp(req: VerifyOtpRequest, db: Session = Depends(get_db)):
 @router.post("/login", response_model=ApiResponse[TokenResponse])
 def login(req: LoginRequest, db: Session = Depends(get_db)):
     email = req.email.strip().lower()
+    _check_login_rate_limit(email)
     user = db.query(User).filter(func.lower(User.email) == email).first()
     if not user or not verify_password(req.password, user.hashed_password):
+        _record_login_failure(email)
         raise AppException(code="ERR_AUTH_002", message="Email hoặc mật khẩu không chính xác", status_code=401)
+    _clear_login_failures(email)
     if not user.is_active:
         if user.role == "SHIPPER":
             app = db.query(ShipperApplication).filter(ShipperApplication.user_id == user.id).first()
@@ -313,25 +383,12 @@ def forgot_password(req: ForgotPasswordRequest, db: Session = Depends(get_db)):
             status_code=404,
         )
     if not user.is_active:
-        if user.role == "SHIPPER":
-            app = db.query(ShipperApplication).filter(ShipperApplication.user_id == user.id).first()
-            if app:
-                st = db.query(Store).filter(Store.id == app.store_id).first() if app.store_id else None
-                st_label = f"{st.name} ({st.code})" if st else "chi nhánh đã đăng ký"
-                if app.status == "PENDING":
-                    raise AppException(
-                        code="ERR_SHIPPER_PENDING",
-                        message=f"Hồ sơ ứng tuyển Shipper của bạn tại {st_label} đang chờ Admin hoặc Quản lý chi nhánh xét duyệt.",
-                        status_code=403,
-                    )
-                if app.status == "REJECTED":
-                    reason = (app.review_note or "").strip() or "Hồ sơ chưa đáp ứng tiêu chí tuyển dụng."
-                    raise AppException(
-                        code="ERR_SHIPPER_REJECTED",
-                        message=f"Hồ sơ ứng tuyển Shipper tại {st_label} đã bị từ chối. Lý do: {reason}",
-                        status_code=403,
-                    )
-        raise AppException(code="ERR_AUTH_005", message="Tài khoản đã bị vô hiệu hóa", status_code=403)
+        # Never leak internal Shipper application status/store/review_note on unauthenticated forgot-password
+        raise AppException(
+            code="ERR_AUTH_005",
+            message="Tài khoản hiện chưa được kích hoạt hoặc đang bị vô hiệu hóa. Vui lòng liên hệ quản trị viên.",
+            status_code=403,
+        )
     _enforce_otp_cooldown(user)
 
     now_utc = datetime.utcnow()
@@ -395,11 +452,13 @@ def reset_password(req: ResetPasswordRequest, db: Session = Depends(get_db)):
         raise AppException(code="ERR_AUTH_005", message="Tài khoản đã bị vô hiệu hóa", status_code=403)
 
     user.hashed_password = get_password_hash(req.new_password)
+    user.token_version = int(getattr(user, "token_version", 1) or 1) + 1
     user.is_verified = True
     user.otp_code = None
     user.otp_purpose = None
     user.otp_expires_at = None
     user.otp_attempts = 0
+    _clear_login_failures(user.email.strip().lower())
     db.commit()
 
     return ApiResponse.ok(
@@ -563,5 +622,13 @@ def change_password(req: ChangePasswordRequest, db: Session = Depends(get_db), u
     if req.current_password == req.new_password:
         raise AppException(code="ERR_AUTH_009", message="Mật khẩu mới phải khác mật khẩu hiện tại", status_code=400)
     user.hashed_password = get_password_hash(req.new_password)
+    user.token_version = int(getattr(user, "token_version", 1) or 1) + 1
     db.commit()
-    return ApiResponse.ok(data={"message": "Đổi mật khẩu thành công"})
+    db.refresh(user)
+    fresh = _token_for(user)
+    return ApiResponse.ok(
+        data={
+            "message": "Đổi mật khẩu thành công. Các phiên đăng nhập cũ trên thiết bị khác đã được đăng xuất.",
+            "access_token": fresh.access_token,
+        }
+    )

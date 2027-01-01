@@ -555,7 +555,7 @@ export const FALLBACK_PRODUCTS: Product[] = [
   },
   {
     id: 'prod-combo-neural',
-    title: 'Titan Combo: The Neural Creator Rig (iPhone 16 Pro Max 1TB + RTX 5090 32GB)',
+    title: 'Protech Combo: The Neural Creator Rig (iPhone 16 Pro Max 1TB + RTX 5090 32GB)',
     slug: 'combo-neural-creator-rig-ip16pm-rtx5090',
     sku: 'CMB-NEURAL-01',
     price: 98990000,
@@ -569,13 +569,13 @@ export const FALLBACK_PRODUCTS: Product[] = [
     is_featured: true,
     is_bundle: true,
     badge: 'TIẾT KIỆM 12.990.000₫',
-    brand_name: 'Titan Synergy Studio',
+    brand_name: 'Protech Synergy Studio',
     category_name: 'Gói Giải Pháp Sáng Tạo & AI',
     key_specs: { 'Di động': 'iPhone 16 Pro Max 1TB', 'GPU AI': 'RTX 5090 32GB', 'Quà tặng': 'Cáp TB5 Pro 2m + Studio License', 'Tiết kiệm': '12.990.000 VNĐ' }
   },
   {
     id: 'prod-combo-edge-ai',
-    title: 'Titan Combo: Edge AI & Mobile Vision Lab (iPhone 16 Pro 256GB + Jetson AGX Orin 64GB)',
+    title: 'Protech Combo: Edge AI & Mobile Vision Lab (iPhone 16 Pro 256GB + Jetson AGX Orin 64GB)',
     slug: 'combo-edge-ai-vision-lab',
     sku: 'CMB-EDGEVISION-02',
     price: 79990000,
@@ -589,7 +589,7 @@ export const FALLBACK_PRODUCTS: Product[] = [
     is_featured: false,
     is_bundle: true,
     badge: 'TIẾT KIỆM 9.990.000₫',
-    brand_name: 'Titan Synergy Studio',
+    brand_name: 'Protech Synergy Studio',
     category_name: 'Gói Giải Pháp Sáng Tạo & AI',
     key_specs: { 'Cảm biến': 'iPhone 16 Pro LiDAR', 'Edge AI': 'Jetson AGX Orin 64GB', 'Năng lực': '275 TOPS', 'Tiết kiệm': '9.990.000 VNĐ' }
   }

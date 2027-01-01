@@ -25,9 +25,20 @@ def decode_access_token(token: str) -> dict:
     try: return jwt.decode(token, settings.JWT_SECRET, algorithms=[settings.JWT_ALGORITHM])
     except JWTError: raise AppException(code="ERR_AUTH_001", message="Token không hợp lệ hoặc đã hết hạn", status_code=401)
 def current_user(authorization: str | None = Header(default=None), db: Session = Depends(get_db)) -> User:
-    if not authorization or not authorization.startswith("Bearer "): raise AppException(code="ERR_AUTH_001", message="Vui lòng đăng nhập", status_code=401)
-    user = db.query(User).filter(User.id == decode_access_token(authorization[7:].strip()).get("sub")).first()
-    if not user or not user.is_active: raise AppException(code="ERR_AUTH_005", message="Tài khoản không còn hoạt động", status_code=403)
+    if not authorization or not authorization.startswith("Bearer "):
+        raise AppException(code="ERR_AUTH_001", message="Vui lòng đăng nhập", status_code=401)
+    payload = decode_access_token(authorization[7:].strip())
+    user = db.query(User).filter(User.id == payload.get("sub")).first()
+    if not user or not user.is_active:
+        raise AppException(code="ERR_AUTH_005", message="Tài khoản không còn hoạt động", status_code=403)
+    token_ver = int(payload.get("tv", 1) or 1)
+    current_ver = int(getattr(user, "token_version", 1) or 1)
+    if token_ver != current_ver:
+        raise AppException(
+            code="ERR_AUTH_REVOKED",
+            message="Phiên đăng nhập đã hết hiệu lực do mật khẩu vừa được thay đổi. Vui lòng đăng nhập lại.",
+            status_code=401,
+        )
     return user
 def require_user(user: User = Depends(current_user)) -> User:
     if user.role not in {ROLE_USER, ROLE_MANAGER, ROLE_SHIPPER, *ADMIN_ROLES}: raise AppException(code="ERR_AUTH_003", message="Không có quyền truy cập", status_code=403)

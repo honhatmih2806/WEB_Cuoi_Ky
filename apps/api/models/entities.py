@@ -29,6 +29,7 @@ class User(Base):
     otp_expires_at = Column(DateTime, nullable=True)
     otp_attempts = Column(Integer, nullable=False, default=0)
     otp_sent_at = Column(DateTime, nullable=True)
+    token_version = Column(Integer, nullable=False, default=1)
     is_active = Column(Boolean, nullable=False, default=True)
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
     store = relationship("Store", back_populates="users", foreign_keys=[store_id])
@@ -159,6 +160,7 @@ class Order(Base):
     
     total_amount = Column(BigInteger, nullable=False)
     discount_amount = Column(BigInteger, default=0)
+    shipping_discount_amount = Column(BigInteger, default=0)
     shipping_fee = Column(BigInteger, default=0)
     final_amount = Column(BigInteger, nullable=False)
     app_commission_amount = Column(BigInteger, default=0)
@@ -220,10 +222,11 @@ class RestockRequest(Base):
     __tablename__ = "restock_requests"
     id = Column(String(36), primary_key=True, default=generate_uuid)
     store_id = Column(String(36), ForeignKey("stores.id", ondelete="CASCADE"), nullable=False)
-    manager_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    manager_id = Column(String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     product_id = Column(String(36), ForeignKey("products.id", ondelete="CASCADE"), nullable=False)
     requested_qty = Column(Integer, nullable=False)
     status = Column(String(20), nullable=False, default="PENDING", index=True)  # PENDING | IN_TRANSIT | APPROVED | REJECTED
+    stock_source = Column(String(20), nullable=True)  # CENTRAL | SUPPLIER
     note = Column(Text, nullable=True)
     estimated_days = Column(Integer, nullable=True)
     expected_arrival_at = Column(DateTime, nullable=True)
@@ -423,6 +426,7 @@ class PreOrder(Base):
     note = Column(Text, nullable=True)
     status = Column(String(32), nullable=False, default="PENDING_MANAGER", index=True)
     # PENDING_MANAGER -> FORWARDED_TO_ADMIN -> ADMIN_APPROVED_ETA -> CUSTOMER_NOTIFIED_ETA -> ARRIVED_AT_BRANCH -> READY_TO_PAY -> COMPLETED | REJECTED | CANCELLED
+    stock_source = Column(String(20), nullable=True)  # CENTRAL | SUPPLIER
     estimated_days = Column(Integer, nullable=True)
     expected_arrival_at = Column(DateTime, nullable=True)
     arrived_at = Column(DateTime, nullable=True)

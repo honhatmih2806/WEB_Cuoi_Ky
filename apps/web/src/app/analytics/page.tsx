@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 import {
   TrendingUp,
   DollarSign,
@@ -15,6 +14,7 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import { AuthUser, verifyStoredAuth } from '../../services/api';
+import { usePortalUrls } from '../../services/portalUrls';
 import { formatCurrency } from '../../components/ProductCard';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
@@ -103,6 +103,7 @@ function formatShortVnd(value: number): string {
 }
 
 export default function RevenueProfitAnalyticsPage() {
+  const portalUrls = usePortalUrls();
   const [auth, setAuth] = useState<AuthUser | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
   const [days, setDays] = useState<number>(30);
@@ -240,12 +241,12 @@ export default function RevenueProfitAnalyticsPage() {
             Trang biểu đồ Doanh thu &amp; Lợi nhuận chỉ dành cho tài khoản <strong>Admin</strong> hoặc <strong>Manager</strong>.
           </p>
           <div className="flex justify-center gap-3 pt-2">
-            <Link href="/admin" className="px-4 py-2 bg-brand-dark text-white text-xs font-semibold rounded-lg hover:bg-brand-navy">
+            <a href={portalUrls.admin} className="px-4 py-2 bg-brand-dark text-white text-xs font-semibold rounded-lg hover:bg-brand-navy">
               Đăng nhập Admin
-            </Link>
-            <Link href="/manager" className="px-4 py-2 bg-brand-accent text-brand-dark text-xs font-bold rounded-lg hover:bg-brand-accentHover">
+            </a>
+            <a href={portalUrls.manager} className="px-4 py-2 bg-brand-accent text-white text-xs font-bold rounded-lg hover:bg-brand-accentHover">
               Đăng nhập Manager
-            </Link>
+            </a>
           </div>
         </div>
       </div>
@@ -264,15 +265,15 @@ export default function RevenueProfitAnalyticsPage() {
           <p className="text-xs text-brand-slate">
             Tài khoản hiện tại ({auth.role}) không có quyền xem báo cáo Doanh thu &amp; Lợi nhuận.
           </p>
-          <Link href="/" className="inline-block px-4 py-2 bg-brand-dark text-white text-xs font-semibold rounded-lg">
+          <a href={portalUrls.shop} className="inline-block px-4 py-2 bg-brand-dark text-white text-xs font-semibold rounded-lg">
             Quay về Cửa hàng
-          </Link>
+          </a>
         </div>
       </div>
     );
   }
 
-  const backHref = isAdmin ? '/admin' : '/manager';
+  const backHref = isAdmin ? portalUrls.admin : portalUrls.manager;
   const backLabel = isAdmin ? 'Quay lại Cổng Admin' : 'Quay lại Cổng Manager';
   const maxStoreRev = Math.max(1, ...(data?.by_store || []).map((s) => s.revenue));
   const maxProdRev = Math.max(1, ...(data?.top_products || []).map((p) => p.revenue));
@@ -283,13 +284,13 @@ export default function RevenueProfitAnalyticsPage() {
       <header className="bg-brand-dark text-white border-b border-brand-navy sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <Link
+            <a
               href={backHref}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-navy hover:bg-brand-slate text-xs font-semibold text-brand-light transition"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>{backLabel}</span>
-            </Link>
+            </a>
             <div>
               <h1 className="text-sm sm:text-base font-bold tracking-tight flex items-center gap-2">
                 <BarChart3 className="w-4 h-4 text-brand-accent" />

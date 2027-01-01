@@ -379,7 +379,7 @@ export const SynergyAdvisorModal: React.FC<SynergyAdvisorModalProps> = ({
                         </tr>
                         <tr>
                           <td colSpan={5} className="py-2 px-3 text-right font-semibold text-emerald-700">
-                            Ưu đãi dự kiến (Mã UTEVIP -5%, tối đa 2tr):
+                            Ưu đãi thành viên dự kiến (-5%, tối đa 2tr):
                           </td>
                           <td className="py-2 px-3 text-right font-bold text-emerald-700 whitespace-nowrap">
                             -{formatCurrency(estimatedDiscount)}

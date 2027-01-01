@@ -70,6 +70,7 @@ export default function StoreHomePage() {
   const [isAdvisorOpen, setIsAdvisorOpen] = useState<boolean>(false);
   const [checkoutVoucher, setCheckoutVoucher] = useState<string>('');
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const [authChecked, setAuthChecked] = useState<boolean>(false);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [authInitialMode, setAuthInitialMode] = useState<'login' | 'register'>('login');
   const [isHotlineOpen, setIsHotlineOpen] = useState(false);
@@ -223,11 +224,13 @@ export default function StoreHomePage() {
           setWishlistIds([]);
           setActiveCartOwnerId(null);
         }
+        setAuthChecked(true);
       });
     } else {
       setAuthUser(null);
       setCart([]);
       setActiveCartOwnerId(null);
+      setAuthChecked(true);
     }
 
     // Load active store branches and restore saved branch selection
@@ -254,16 +257,34 @@ export default function StoreHomePage() {
     saveUserCart(authUser.user_id, cart);
   }, [cart, authUser, activeCartOwnerId]);
 
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [selectedBrand, selectedCategory, selectedStoreId, priceRange, searchQuery, sortBy]);
+  const prevFilterSigRef = React.useRef<string>('');
+  const fetchSeqRef = React.useRef<number>(0);
 
   useEffect(() => {
+    const filterSig = JSON.stringify([
+      selectedBrand,
+      selectedCategory,
+      selectedStoreId,
+      priceRange,
+      searchQuery,
+      sortBy,
+    ]);
+    const filtersChanged = prevFilterSigRef.current !== '' && prevFilterSigRef.current !== filterSig;
+    prevFilterSigRef.current = filterSig;
+
+    // If filters changed while on page > 1, reset page to 1 and skip the stale-page fetch
+    if (filtersChanged && currentPage !== 1) {
+      setCurrentPage(1);
+      return;
+    }
+
     const trimmed = searchQuery.trim();
     const delay = trimmed ? 350 : 0;
+    const seq = ++fetchSeqRef.current;
     const timer = setTimeout(async () => {
+      if (seq !== fetchSeqRef.current) return;
       await loadData(currentPage);
-      if (trimmed) {
+      if (trimmed && seq === fetchSeqRef.current) {
         document.getElementById('catalog-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     }, delay);
@@ -281,7 +302,7 @@ export default function StoreHomePage() {
 
   // Deep-link support for Pre-Order direct payment link: /?preorder=PRE-XXXX
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || !authChecked) return;
     const preCode = new URLSearchParams(window.location.search).get('preorder');
     if (!preCode) return;
     if (!authUser?.access_token) {
@@ -290,6 +311,7 @@ export default function StoreHomePage() {
       showToast(`Vui lòng đăng nhập tài khoản đặt trước để thanh toán đơn ${preCode}`);
       return;
     }
+    setIsLoginOpen(false);
     let active = true;
     fetch(`${API_BASE_URL}/preorders/by-code/${encodeURIComponent(preCode)}`, {
       headers: { Authorization: `Bearer ${authUser.access_token}` },
@@ -304,6 +326,7 @@ export default function StoreHomePage() {
         }
         const d = json.data;
         if (d.status === 'READY_TO_PAY' && d.product) {
+          setIsLoginOpen(false);
           setPreorderCheckout({
             code: d.preorder_code,
             items: [{ product: d.product as Product, quantity: Number(d.quantity || 1) }],
@@ -323,7 +346,7 @@ export default function StoreHomePage() {
     return () => {
       active = false;
     };
-  }, [authUser?.access_token]);
+  }, [authChecked, authUser?.access_token]);
 
   // Cart operations (require login so guest never pollutes another account's cart)
   const getMaxCartQty = (product: Product): number => {
@@ -1134,7 +1157,7 @@ export default function StoreHomePage() {
                     1800-8899
                   </a>
                   <div className="text-[11px] text-brand-slate">
-                    Email báo giá: <strong className="text-brand-dark">support@utetechstore.com</strong>
+                    Email báo giá: <strong className="text-brand-dark">support@protechstore.vn</strong>
                   </div>
                 </div>
                 <div className="flex flex-col sm:flex-row gap-2 pt-1">

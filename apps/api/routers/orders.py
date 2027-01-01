@@ -3,6 +3,7 @@ from collections import defaultdict
 from datetime import datetime
 from typing import List, Optional
 from fastapi import APIRouter, Depends
+from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
 from core.database import get_db
 from core.envelope import ApiResponse
@@ -62,10 +63,11 @@ def format_order_dto(order: Order) -> OrderDTO:
 
 def _compute_voucher_discount(
     db: Session, code: str, total_amount: int, shipping_fee: int, store_id: Optional[str] = None
-) -> tuple[int, Optional[str], float]:
+) -> tuple[int, int, Optional[str], float]:
+    """Return (total_discount, shipping_discount, normalized_code, app_commission_rate)."""
     clean = (code or "").strip().upper()
     if not clean:
-        return 0, None, 5.0
+        return 0, 0, None, 5.0
     promo = db.query(Promotion).filter(Promotion.code == clean).first()
     if promo:
         if not promo.is_active:
@@ -87,10 +89,12 @@ def _compute_voucher_discount(
                 status_code=400,
             )
         max_cap = int(promo.max_discount) if (promo.max_discount is not None and int(promo.max_discount) > 0) else None
+        ship_disc = 0
         if promo.discount_type == "SHIPPING_PERCENT":
             pct = min(100.0, max(0.0, float(promo.discount_value or 0)))
             raw = int(round(shipping_fee * (pct / 100.0)))
             disc = min(raw, max_cap if max_cap is not None else shipping_fee, shipping_fee)
+            ship_disc = disc
         elif promo.discount_type == "FIXED_AMOUNT":
             raw = max(0, int(promo.discount_value or 0))
             disc = min(raw, max_cap if max_cap is not None else total_amount, total_amount)
@@ -98,7 +102,8 @@ def _compute_voucher_discount(
             pct = min(100.0, max(0.0, float(promo.discount_value or 0)))
             raw = int(round(total_amount * (pct / 100.0)))
             disc = min(raw, max_cap if max_cap is not None else total_amount, total_amount)
-        return disc, clean, float(promo.app_commission_rate or 5.0)
+        comm_rate = float(promo.app_commission_rate) if promo.app_commission_rate is not None else 5.0
+        return disc, ship_disc, clean, comm_rate
     raise AppException(code="ERR_VOC_001", message="Mã voucher không hợp lệ hoặc đã hết hạn", status_code=400)
 
 
@@ -176,7 +181,17 @@ def checkout(payload: CheckoutInput, db: Session = Depends(get_db), user: User =
 
     sorted_product_ids = sorted(qty_by_product.keys())
 
-    # Pessimistic row-level lock on StoreInventory rows for this branch.
+    # Canonical lock order: Product (id ASC) FIRST -> StoreInventory (product_id ASC) SECOND
+    # Prevents deadlocks with admin/preorder/order_state flows and lost updates on sold_count.
+    products = (
+        db.query(Product)
+        .filter(Product.id.in_(sorted_product_ids))
+        .order_by(Product.id.asc())
+        .with_for_update()
+        .all()
+    )
+    product_map = {p.id: p for p in products}
+
     locked_inventories = (
         db.query(StoreInventory)
         .filter(
@@ -189,13 +204,11 @@ def checkout(payload: CheckoutInput, db: Session = Depends(get_db), user: User =
     )
     inv_map = {inv.product_id: inv for inv in locked_inventories}
 
-    products = db.query(Product).filter(Product.id.in_(sorted_product_ids)).all()
-    product_map = {p.id: p for p in products}
-
     exclude_preorder_id = locked_preorder.id if locked_preorder else None
 
     total_amount = 0
     order_items = []
+    now_ts = datetime.utcnow()
     for pid in sorted_product_ids:
         qty = qty_by_product[pid]
         product = product_map.get(pid)
@@ -244,11 +257,37 @@ def checkout(payload: CheckoutInput, db: Session = Depends(get_db), user: User =
                 details={"suggested_stores": suggestions},
             )
 
+        # Atomic conditional stock deduction (prevents overselling on MySQL, PostgreSQL AND SQLite)
+        deducted = (
+            db.query(StoreInventory)
+            .filter(
+                StoreInventory.id == inv.id,
+                StoreInventory.business_status == "ACTIVE",
+                StoreInventory.stock >= qty + reserved_others,
+            )
+            .update(
+                {
+                    StoreInventory.stock: StoreInventory.stock - qty,
+                    StoreInventory.updated_at: now_ts,
+                },
+                synchronize_session="fetch",
+            )
+        )
+        if deducted != 1:
+            db.rollback()
+            raise AppException(
+                code="ERR_STOCK_ROUTING",
+                message=f"Tồn kho của '{product.title}' tại {store.name} vừa thay đổi. Vui lòng thử lại.",
+                status_code=409,
+            )
+
+        db.query(Product).filter(Product.id == product.id).update(
+            {Product.sold_count: func.coalesce(Product.sold_count, 0) + qty},
+            synchronize_session="fetch",
+        )
+
         subtotal = product.price * qty
         total_amount += subtotal
-        inv.stock -= qty
-        inv.updated_at = datetime.utcnow()
-        product.sold_count = int(product.sold_count or 0) + qty
         order_items.append((product, qty, subtotal))
 
     otp = f"{random.randint(0, 999999):06d}"
@@ -277,7 +316,7 @@ def checkout(payload: CheckoutInput, db: Session = Depends(get_db), user: User =
             .first()
         )
     shipping_fee = (int(carrier.express_fee) if priority == "EXPRESS" else int(carrier.base_fee)) if carrier else 0
-    discount, voucher, commission_rate = _compute_voucher_discount(
+    discount, shipping_discount, voucher, commission_rate = _compute_voucher_discount(
         db, payload.voucher_code or "", total_amount, shipping_fee, store_id=store.id
     )
     final_amount = max(0, total_amount + shipping_fee - discount)
@@ -307,6 +346,7 @@ def checkout(payload: CheckoutInput, db: Session = Depends(get_db), user: User =
         shipping_priority=priority,
         total_amount=total_amount,
         discount_amount=discount,
+        shipping_discount_amount=shipping_discount,
         shipping_fee=shipping_fee,
         final_amount=final_amount,
         app_commission_amount=app_commission,
@@ -360,9 +400,9 @@ def cancel_order(
     db: Session = Depends(get_db),
     user: User = Depends(require_user),
 ):
+    # Lock Order row cleanly without OUTER JOIN (PostgreSQL-safe)
     order = (
         db.query(Order)
-        .options(joinedload(Order.items).joinedload(OrderItem.product), joinedload(Order.store), joinedload(Order.shipper))
         .filter(Order.id == order_id)
         .with_for_update()
         .first()
@@ -380,15 +420,29 @@ def cancel_order(
             status_code=400,
         )
 
-    # Restore branch inventory & decrement sold_count atomically under SELECT ... FOR UPDATE.
-    from services.order_state import restore_order_inventory
+    from services.order_state import atomic_transition_order_status, restore_order_inventory
+
+    reason = (payload.reason.strip() if payload and payload.reason else None) or "Khách hàng yêu cầu hủy đơn"
+    # Claim transition atomically before restoring stock (prevents double-restore on SQLite/MySQL/PG)
+    atomic_transition_order_status(
+        db,
+        order.id,
+        "PENDING",
+        "CANCELLED",
+        extra_updates={
+            Order.cancelled_at: datetime.utcnow(),
+            Order.cancel_reason: reason,
+        },
+    )
     restore_order_inventory(db, order)
 
-    order.order_status = "CANCELLED"
-    order.cancelled_at = datetime.utcnow()
-    order.cancel_reason = (payload.reason.strip() if payload and payload.reason else None) or "Khách hàng yêu cầu hủy đơn"
     db.commit()
-    db.refresh(order)
+    order = (
+        db.query(Order)
+        .options(joinedload(Order.items).joinedload(OrderItem.product), joinedload(Order.store), joinedload(Order.shipper))
+        .filter(Order.id == order_id)
+        .first()
+    )
     return ApiResponse.ok(data=format_order_dto(order))
 
 
@@ -399,10 +453,11 @@ def request_return_order(
     db: Session = Depends(get_db),
     user: User = Depends(require_user),
 ):
+    # Lock Order row cleanly without OUTER JOIN (PostgreSQL-safe)
     order = (
         db.query(Order)
-        .options(joinedload(Order.items).joinedload(OrderItem.product), joinedload(Order.store), joinedload(Order.shipper))
         .filter(Order.id == order_id)
+        .with_for_update()
         .first()
     )
     if not order:
@@ -411,10 +466,24 @@ def request_return_order(
         raise AppException(code="ERR_AUTH_003", message="Bạn không có quyền gửi yêu cầu hoàn trả đơn này", status_code=403)
     if order.order_status != "DELIVERED":
         raise AppException(code="ERR_ORD_RET", message="Chỉ có thể yêu cầu Trả hàng - Hoàn tiền với đơn đã giao thành công", status_code=400)
-    order.order_status = "RETURN_REQUESTED"
-    order.return_reason = (payload.reason.strip() if payload and payload.reason else None) or "Khách hàng yêu cầu trả hàng - hoàn tiền"
+
+    from services.order_state import atomic_transition_order_status
+
+    reason = (payload.reason.strip() if payload and payload.reason else None) or "Khách hàng yêu cầu trả hàng - hoàn tiền"
+    atomic_transition_order_status(
+        db,
+        order.id,
+        "DELIVERED",
+        "RETURN_REQUESTED",
+        extra_updates={Order.return_reason: reason},
+    )
     db.commit()
-    db.refresh(order)
+    order = (
+        db.query(Order)
+        .options(joinedload(Order.items).joinedload(OrderItem.product), joinedload(Order.store), joinedload(Order.shipper))
+        .filter(Order.id == order_id)
+        .first()
+    )
     return ApiResponse.ok(data=format_order_dto(order))
 
 

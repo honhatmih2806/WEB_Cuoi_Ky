@@ -12,7 +12,25 @@ from core.exceptions import AppException
 from core.security import ADMIN_ROLES, get_password_hash, require_admin
 from core.geo import generate_unique_store_code, infer_store_coords, resolve_location_coords
 from core.validators import validate_vietnamese_address, validate_vietnamese_phone
-from models.entities import InventoryLog, Store, Order, ImportBatch, ImportItem, RestockRequest, ShipperApplication, StoreInventory, User, Product
+from models.entities import (
+    CartItem,
+    InventoryLog,
+    Notification,
+    PreOrder,
+    RecentlyViewed,
+    Review,
+    Store,
+    Order,
+    ImportBatch,
+    ImportItem,
+    RestockRequest,
+    ShipperApplication,
+    StoreInventory,
+    User,
+    UserAddress,
+    Product,
+    Wishlist,
+)
 from services.import_service import run_import
 from services.inventory_log_service import record_inventory_log
 from services.notification_service import notify_store_managers
@@ -193,6 +211,325 @@ def list_users(
     return ApiResponse.ok(data=[_serialize_user(u) for u in users], meta={"total": len(users)})
 
 
+def _check_can_delete_user(db: Session, target: User, current_admin: User) -> tuple[bool, Optional[str]]:
+    if target.id == current_admin.id:
+        return False, "Không thể tự xóa tài khoản đang đăng nhập."
+    if target.role == "SUPERADMIN" and current_admin.role != "SUPERADMIN":
+        return False, "Chỉ SUPERADMIN mới có quyền xóa tài khoản SUPERADMIN."
+    if target.role in ADMIN_ROLES and target.is_active:
+        other_active_admins = (
+            db.query(func.count(User.id))
+            .filter(User.role.in_(list(ADMIN_ROLES)), User.is_active == True, User.id != target.id)
+            .scalar()
+            or 0
+        )
+        if int(other_active_admins) == 0:
+            return False, "Không thể xóa tài khoản Admin đang hoạt động cuối cùng trong hệ thống."
+    active_ship_orders = (
+        db.query(func.count(Order.id))
+        .filter(
+            Order.shipper_id == target.id,
+            Order.order_status.in_(["PROCESSING", "SHIPPED", "RETURN_REQUESTED"]),
+        )
+        .scalar()
+        or 0
+    )
+    if int(active_ship_orders) > 0:
+        return (
+            False,
+            f"Tài khoản này đang phụ trách giao {int(active_ship_orders)} đơn hàng chưa hoàn tất (Đang xử lý/Đang giao/Yêu cầu trả). Vui lòng điều phối lại cho Shipper khác trước khi xóa.",
+        )
+    return True, None
+
+
+@router.get("/users/{user_id}")
+def get_user_detail(
+    user_id: str,
+    db: Session = Depends(get_db),
+    current_admin: User = Depends(require_admin),
+):
+    target = db.query(User).options(joinedload(User.store)).filter(User.id == user_id).first()
+    if not target:
+        raise AppException(code="ERR_AUTH_007", message="Không tìm thấy tài khoản", status_code=404)
+
+    can_delete, delete_block_reason = _check_can_delete_user(db, target, current_admin)
+
+    # Customer shopping activity (applicable to USER and any staff who also placed personal orders)
+    my_orders = (
+        db.query(Order)
+        .options(joinedload(Order.store))
+        .filter(or_(Order.user_id == target.id, func.lower(Order.customer_email) == (target.email or "").lower()))
+        .order_by(Order.created_at.desc())
+        .all()
+    )
+    order_count = len(my_orders)
+    delivered_count = sum(1 for o in my_orders if o.order_status == "DELIVERED")
+    cancelled_count = sum(1 for o in my_orders if o.order_status == "CANCELLED")
+    total_spent = sum(int(o.final_amount or 0) for o in my_orders if o.order_status not in {"CANCELLED", "RETURNED"})
+    recent_orders = [
+        {
+            "id": o.id,
+            "order_code": o.order_code,
+            "order_status": o.order_status,
+            "final_amount": int(o.final_amount or 0),
+            "store_name": o.store.name if o.store else None,
+            "payment_method": o.payment_method,
+            "created_at": o.created_at.strftime("%d/%m/%Y %H:%M") if o.created_at else None,
+        }
+        for o in my_orders[:5]
+    ]
+
+    my_preorders = (
+        db.query(PreOrder)
+        .filter(PreOrder.user_id == target.id)
+        .order_by(PreOrder.created_at.desc())
+        .all()
+    )
+    preorder_count = len(my_preorders)
+    active_preorder_count = sum(
+        1 for p in my_preorders if p.status not in {"COMPLETED", "CANCELLED", "REJECTED"}
+    )
+
+    addresses = (
+        db.query(UserAddress)
+        .filter(UserAddress.user_id == target.id)
+        .order_by(UserAddress.is_default.desc(), UserAddress.created_at.desc())
+        .all()
+    )
+    address_list = [
+        {
+            "id": a.id,
+            "recipient_name": a.recipient_name,
+            "phone": a.phone,
+            "full_address": a.full_address,
+            "is_default": bool(a.is_default),
+        }
+        for a in addresses
+    ]
+
+    review_count = (
+        db.query(func.count(Review.id))
+        .filter(Review.user_id == target.id, Review.rating.isnot(None))
+        .scalar()
+        or 0
+    )
+    qa_count = (
+        db.query(func.count(Review.id))
+        .filter(Review.user_id == target.id, Review.rating.is_(None))
+        .scalar()
+        or 0
+    )
+    wishlist_count = (
+        db.query(func.count(Wishlist.id))
+        .filter(Wishlist.user_id == target.id)
+        .scalar()
+        or 0
+    )
+
+    # Role-specific details: Manager
+    manager_stats = None
+    if target.role == "MANAGER":
+        st_obj = target.store
+        branch_prod_cnt = 0
+        branch_orders_cnt = 0
+        branch_pending_cnt = 0
+        branch_revenue = 0
+        if st_obj:
+            branch_prod_cnt = (
+                db.query(func.count(StoreInventory.id))
+                .filter(StoreInventory.store_id == st_obj.id)
+                .scalar()
+                or 0
+            )
+            from services.order_state import compute_order_merchandise_revenue
+
+            br_orders = db.query(Order).filter(Order.store_id == st_obj.id).all()
+            branch_orders_cnt = len(br_orders)
+            branch_pending_cnt = sum(1 for o in br_orders if o.order_status == "PENDING")
+            branch_revenue = sum(
+                compute_order_merchandise_revenue(o)[0]
+                for o in br_orders
+                if o.order_status not in {"CANCELLED", "RETURNED"}
+            )
+        restock_cnt = (
+            db.query(func.count(RestockRequest.id))
+            .filter(RestockRequest.manager_id == target.id)
+            .scalar()
+            or 0
+        )
+        manager_stats = {
+            "store_code": st_obj.code if st_obj else None,
+            "store_name": st_obj.name if st_obj else None,
+            "store_address": st_obj.address if st_obj else None,
+            "store_phone": st_obj.phone if st_obj else None,
+            "branch_product_count": int(branch_prod_cnt),
+            "branch_total_orders": int(branch_orders_cnt),
+            "branch_pending_orders": int(branch_pending_cnt),
+            "branch_revenue": int(branch_revenue),
+            "restock_requests_count": int(restock_cnt),
+        }
+
+    # Role-specific details: Admin / SuperAdmin
+    admin_stats = None
+    if target.role in ADMIN_ROLES:
+        actions_cnt = (
+            db.query(func.count(InventoryLog.id))
+            .filter(InventoryLog.actor_id == target.id)
+            .scalar()
+            or 0
+        )
+        shipper_reviews_cnt = (
+            db.query(func.count(ShipperApplication.id))
+            .filter(ShipperApplication.reviewed_by_id == target.id)
+            .scalar()
+            or 0
+        )
+        reply_cnt = (
+            db.query(func.count(Review.id))
+            .filter(Review.replied_by_id == target.id)
+            .scalar()
+            or 0
+        )
+        admin_stats = {
+            "inventory_actions_count": int(actions_cnt),
+            "shipper_reviews_count": int(shipper_reviews_cnt),
+            "review_replies_count": int(reply_cnt),
+        }
+
+    # Role-specific details: Shipper
+    shipper_info = None
+    if target.role == "SHIPPER":
+        app_row = db.query(ShipperApplication).filter(ShipperApplication.user_id == target.id).first()
+        ship_orders = (
+            db.query(Order)
+            .options(joinedload(Order.store))
+            .filter(Order.shipper_id == target.id)
+            .order_by(Order.created_at.desc())
+            .all()
+        )
+        shipper_info = {
+            "application": (
+                {
+                    "id": app_row.id,
+                    "cccd_number": app_row.national_id,
+                    "vehicle_plate": app_row.vehicle_plate,
+                    "portrait_url": app_row.portrait_url,
+                    "status": app_row.status,
+                    "note": app_row.experience_note,
+                    "review_note": app_row.review_note,
+                    "reviewed_by_name": app_row.reviewed_by_name,
+                    "reviewed_at": app_row.reviewed_at.strftime("%d/%m/%Y %H:%M") if app_row.reviewed_at else None,
+                }
+                if app_row
+                else None
+            ),
+            "total_assigned": len(ship_orders),
+            "delivering": sum(1 for o in ship_orders if o.order_status == "SHIPPED"),
+            "delivered": sum(1 for o in ship_orders if o.order_status == "DELIVERED"),
+            "returned": sum(1 for o in ship_orders if o.order_status in {"RETURN_REQUESTED", "RETURNED"}),
+            "cod_collected": sum(
+                int(o.final_amount or 0)
+                for o in ship_orders
+                if o.order_status == "DELIVERED" and (o.payment_method or "").upper() == "COD"
+            ),
+        }
+
+    # Recent audit/inventory actions performed by this staff account
+    recent_logs = []
+    if target.role in {"MANAGER", *ADMIN_ROLES}:
+        logs = (
+            db.query(InventoryLog)
+            .filter(InventoryLog.actor_id == target.id)
+            .order_by(InventoryLog.created_at.desc())
+            .limit(5)
+            .all()
+        )
+        recent_logs = [
+            {
+                "id": l.id,
+                "action_type": l.action_type,
+                "product_sku": l.product_sku,
+                "store_name": l.store_name,
+                "quantity_delta": int(l.quantity_delta or 0),
+                "note": l.note,
+                "created_at": l.created_at.strftime("%d/%m/%Y %H:%M") if l.created_at else None,
+            }
+            for l in logs
+        ]
+
+    base = _serialize_user(target)
+    base["store_address"] = target.store.address if target.store else None
+    base["can_delete"] = can_delete
+    base["delete_block_reason"] = delete_block_reason
+    base["customer_stats"] = {
+        "order_count": order_count,
+        "delivered_count": delivered_count,
+        "cancelled_count": cancelled_count,
+        "total_spent": total_spent,
+        "preorder_count": preorder_count,
+        "active_preorder_count": active_preorder_count,
+        "review_count": int(review_count),
+        "qa_count": int(qa_count),
+        "wishlist_count": int(wishlist_count),
+        "addresses": address_list,
+        "recent_orders": recent_orders,
+    }
+    base["manager_stats"] = manager_stats
+    base["admin_stats"] = admin_stats
+    base["shipper_info"] = shipper_info
+    base["recent_logs"] = recent_logs
+    return ApiResponse.ok(data=base)
+
+
+@router.delete("/users/{user_id}")
+def delete_user_account(
+    user_id: str,
+    db: Session = Depends(get_db),
+    current_admin: User = Depends(require_admin),
+):
+    target = db.query(User).options(joinedload(User.store)).filter(User.id == user_id).first()
+    if not target:
+        raise AppException(code="ERR_AUTH_007", message="Không tìm thấy tài khoản cần xóa", status_code=404)
+
+    can_delete, reason = _check_can_delete_user(db, target, current_admin)
+    if not can_delete:
+        status_code = 403 if target.role == "SUPERADMIN" and current_admin.role != "SUPERADMIN" else 400
+        raise AppException(code="ERR_AUTH_DELETE_BLOCKED", message=reason or "Không thể xóa tài khoản này", status_code=status_code)
+
+    deleted_summary = {
+        "id": target.id,
+        "email": target.email,
+        "full_name": target.full_name,
+        "role": target.role,
+    }
+
+    # Preserve historical orders/reviews/logs/restock requests by nullifying references before deleting the user
+    db.query(Order).filter(Order.user_id == target.id).update({Order.user_id: None}, synchronize_session=False)
+    db.query(Order).filter(Order.shipper_id == target.id).update({Order.shipper_id: None}, synchronize_session=False)
+    db.query(Review).filter(Review.user_id == target.id).update({Review.user_id: None}, synchronize_session=False)
+    db.query(Review).filter(Review.replied_by_id == target.id).update({Review.replied_by_id: None}, synchronize_session=False)
+    db.query(InventoryLog).filter(InventoryLog.actor_id == target.id).update({InventoryLog.actor_id: None}, synchronize_session=False)
+    db.query(ShipperApplication).filter(ShipperApplication.reviewed_by_id == target.id).update(
+        {ShipperApplication.reviewed_by_id: None}, synchronize_session=False
+    )
+    db.query(RestockRequest).filter(RestockRequest.manager_id == target.id).update(
+        {RestockRequest.manager_id: None}, synchronize_session=False
+    )
+
+    # Remove user-owned personal records cleanly (also releases any reserved pre-order stock)
+    db.query(Notification).filter(Notification.user_id == target.id).delete(synchronize_session=False)
+    db.query(PreOrder).filter(PreOrder.user_id == target.id).delete(synchronize_session=False)
+    db.query(UserAddress).filter(UserAddress.user_id == target.id).delete(synchronize_session=False)
+    db.query(CartItem).filter(CartItem.user_id == target.id).delete(synchronize_session=False)
+    db.query(Wishlist).filter(Wishlist.user_id == target.id).delete(synchronize_session=False)
+    db.query(RecentlyViewed).filter(RecentlyViewed.user_id == target.id).delete(synchronize_session=False)
+    db.query(ShipperApplication).filter(ShipperApplication.user_id == target.id).delete(synchronize_session=False)
+
+    db.delete(target)
+    db.commit()
+    return ApiResponse.ok(data={"deleted": deleted_summary})
+
+
 @router.post("/users", status_code=201)
 def create_user(
     payload: AdminCreateUserInput,
@@ -292,7 +629,35 @@ def update_user_role_and_store(
     if payload.is_active is not None:
         target.is_active = payload.is_active
 
+    prev_role = target.role
+    prev_store_id = target.store_id
     next_role = payload.role.upper() if payload.role else target.role
+
+    # Determine next_store_id if SHIPPER so we can guard active delivery orders before reassigning
+    proposed_shipper_store_id = prev_store_id
+    if next_role == "SHIPPER":
+        if payload.clear_store or payload.store_id == "":
+            proposed_shipper_store_id = None
+        elif payload.store_id is not None:
+            proposed_shipper_store_id = payload.store_id
+
+    if prev_role == "SHIPPER" and (next_role != "SHIPPER" or (proposed_shipper_store_id != prev_store_id and proposed_shipper_store_id is not None)):
+        active_ship_orders = (
+            db.query(func.count(Order.id))
+            .filter(
+                Order.shipper_id == target.id,
+                Order.order_status.in_(["PROCESSING", "SHIPPED", "RETURN_REQUESTED"]),
+            )
+            .scalar()
+            or 0
+        )
+        if int(active_ship_orders) > 0:
+            raise AppException(
+                code="ERR_SHIPPER_ACTIVE_ORDERS",
+                message=f"Shipper đang phụ trách {int(active_ship_orders)} đơn hàng chưa hoàn tất tại chi nhánh cũ. Vui lòng điều phối lại đơn trước khi đổi vai trò hoặc chuyển chi nhánh.",
+                status_code=409,
+            )
+
     target.role = next_role
 
     displaced = None
@@ -305,6 +670,9 @@ def update_user_role_and_store(
         # Only Admin can assign or reassign a Shipper's store branch (multiple shippers allowed per store)
         if payload.clear_store or payload.store_id == "":
             target.store_id = None
+            app_row = db.query(ShipperApplication).filter(ShipperApplication.user_id == target.id).first()
+            if app_row:
+                app_row.store_id = None
         elif payload.store_id is not None:
             st = db.query(Store).filter(Store.id == payload.store_id).first()
             if not st:
@@ -318,6 +686,21 @@ def update_user_role_and_store(
         # USER / ADMIN does not hold a branch slot
         target.store_id = None
 
+    # Close any stale PENDING shipper application if Admin changed this account away from SHIPPER
+    if next_role != "SHIPPER":
+        pending_app = (
+            db.query(ShipperApplication)
+            .filter(ShipperApplication.user_id == target.id, ShipperApplication.status == "PENDING")
+            .first()
+        )
+        if pending_app:
+            pending_app.status = "REJECTED"
+            pending_app.review_note = f"Admin đã chuyển tài khoản sang vai trò {next_role}."
+            pending_app.reviewed_by_id = current_admin.id
+            pending_app.reviewed_by_name = current_admin.full_name or current_admin.email
+            pending_app.reviewed_by_role = "ADMIN"
+            pending_app.reviewed_at = datetime.utcnow()
+
     db.commit()
     target = db.query(User).options(joinedload(User.store)).filter(User.id == target.id).first()
     res = _serialize_user(target)
@@ -328,6 +711,8 @@ def update_user_role_and_store(
 
 @router.get("/stores")
 def stores(db: Session = Depends(get_db), _: User = Depends(require_admin)):
+    from services.order_state import compute_order_merchandise_revenue
+
     rows = db.query(Store).options(joinedload(Store.users)).order_by(Store.name.asc()).all()
     data = []
     for s in rows:
@@ -346,7 +731,7 @@ def stores(db: Session = Depends(get_db), _: User = Depends(require_admin)):
             "manager_name": mgr.full_name if mgr else None,
             "manager_email": mgr.email if mgr else None,
             "total_orders": len(orders),
-            "total_revenue": sum(o.final_amount for o in orders),
+            "total_revenue": sum(compute_order_merchandise_revenue(o)[0] for o in orders),
         })
     return ApiResponse.ok(data=data)
 
@@ -379,9 +764,27 @@ def create_store(payload: StoreInput, db: Session = Depends(get_db), _: User = D
 
     if payload.manager_id:
         mgr = db.query(User).filter(User.id == payload.manager_id).first()
-        if mgr and mgr.role not in ADMIN_ROLES:
-            mgr.role = "MANAGER"
-            _assign_manager_to_store(db, mgr, row.id)
+        if not mgr:
+            raise AppException(code="ERR_AUTH_007", message="Không tìm thấy tài khoản quản lý được chọn", status_code=404)
+        if not mgr.is_active:
+            raise AppException(code="ERR_AUTH_005", message="Tài khoản quản lý đang bị khóa hoặc chờ duyệt, không thể gán cho chi nhánh mới", status_code=400)
+        if mgr.role in ADMIN_ROLES:
+            raise AppException(code="ERR_AUTH_011", message="Không thể gán tài khoản ADMIN làm Manager chi nhánh", status_code=400)
+        if mgr.role == "SHIPPER":
+            active_ship = (
+                db.query(func.count(Order.id))
+                .filter(Order.shipper_id == mgr.id, Order.order_status.in_(["PROCESSING", "SHIPPED", "RETURN_REQUESTED"]))
+                .scalar()
+                or 0
+            )
+            if int(active_ship) > 0:
+                raise AppException(
+                    code="ERR_SHIPPER_ACTIVE_ORDERS",
+                    message=f"Tài khoản Shipper này đang phụ trách {int(active_ship)} đơn chưa hoàn tất. Vui lòng điều phối lại trước khi chuyển làm Manager.",
+                    status_code=409,
+                )
+        mgr.role = "MANAGER"
+        _assign_manager_to_store(db, mgr, row.id)
 
     db.commit()
     db.refresh(row)
@@ -439,10 +842,24 @@ def assign_store_manager(
     if target.role in ADMIN_ROLES:
         raise AppException(code="ERR_AUTH_011", message="Không thể gán tài khoản ADMIN làm Manager chi nhánh", status_code=400)
 
+    prev_role = target.role
     promoted = False
-    if target.role == "USER":
+    if target.role != "MANAGER":
         if not payload.auto_promote:
             raise AppException(code="ERR_AUTH_012", message="Tài khoản này chưa có quyền MANAGER", status_code=400)
+        if target.role == "SHIPPER":
+            active_ship = (
+                db.query(func.count(Order.id))
+                .filter(Order.shipper_id == target.id, Order.order_status.in_(["PROCESSING", "SHIPPED", "RETURN_REQUESTED"]))
+                .scalar()
+                or 0
+            )
+            if int(active_ship) > 0:
+                raise AppException(
+                    code="ERR_SHIPPER_ACTIVE_ORDERS",
+                    message=f"Tài khoản Shipper này đang phụ trách {int(active_ship)} đơn chưa hoàn tất. Vui lòng điều phối lại trước khi chuyển sang Manager.",
+                    status_code=409,
+                )
         target.role = "MANAGER"
         promoted = True
 
@@ -451,7 +868,7 @@ def assign_store_manager(
 
     msg = f"Đã gán {target.full_name} ({target.email}) quản lý {store.name}"
     if promoted:
-        msg += " (đã tự động nâng quyền USER → MANAGER)"
+        msg += f" (đã tự động chuyển quyền {prev_role} → MANAGER)"
     if displaced:
         msg += f" · đã gỡ khỏi {displaced}"
     return ApiResponse.ok(
@@ -644,6 +1061,7 @@ def decide_restock(request_id: str, payload: RestockDecision, db: Session = Depe
         c_stock = int(product.stock or 0)
         from_central = c_stock >= row.requested_qty
         source_tag = "[NGUỒN: KHO TỔNG]" if from_central else "[NGUỒN: NHÀ CUNG CẤP]"
+        row.stock_source = "CENTRAL" if from_central else "SUPPLIER"
         eta_days = payload.estimated_days if payload.estimated_days else (3 if from_central else 10)
         expected_dt = datetime.utcnow() + timedelta(days=eta_days)
         row.estimated_days = eta_days
@@ -688,7 +1106,15 @@ def decide_restock(request_id: str, payload: RestockDecision, db: Session = Depe
             raise AppException(code="ERR_PROD_001", message="Không tìm thấy sản phẩm trong Kho Tổng", status_code=404)
         prev_central = int(product.stock or 0)
         note_upper = (row.admin_note or "").upper()
-        is_supplier_source = "[NGUỒN: NHÀ CUNG CẤP]" in note_upper or "NHẬP TỪ NHÀ CUNG CẤP" in note_upper
+        if row.stock_source in {"CENTRAL", "SUPPLIER"}:
+            is_supplier_source = row.stock_source == "SUPPLIER"
+        else:
+            is_supplier_source = "[NGUỒN: NHÀ CUNG CẤP]" in note_upper
+        if not is_supplier_source and row.stock_source is None:
+            row.stock_source = "CENTRAL"
+        if payload.admin_note and payload.admin_note.strip():
+            extra_note = payload.admin_note.strip()
+            row.admin_note = f"{row.admin_note} · {extra_note}" if row.admin_note else extra_note
         # If transferring from central warehouse (PENDING direct approve or IN_TRANSIT marked central), enforce real stock
         if not is_supplier_source and prev_central < row.requested_qty:
             db.rollback()
@@ -733,7 +1159,7 @@ def decide_restock(request_id: str, payload: RestockDecision, db: Session = Depe
             actor=current_admin,
             product=product,
             store=target_store,
-            quantity_delta=delta_central,
+            quantity_delta=int(row.requested_qty),
             prev_central_stock=prev_central,
             new_central_stock=int(product.stock or 0),
             note=log_note + (f" (Ghi chú: {row.note})" if row.note else ""),
@@ -904,15 +1330,19 @@ def save_product_store_allocations(
         )
 
     now = datetime.utcnow()
-    assigned_count = 0
+    branch_changes: list[tuple[Store, str, int, int, str]] = []
     for alloc in dedup_allocs:
+        st_obj = valid_stores[alloc.store_id]
         inv = inv_by_store.get(alloc.store_id)
+        old_stock = int(inv.stock or 0) if inv else 0
+        old_status = inv.business_status if inv else None
         if alloc.assigned:
-            assigned_count += 1
             if inv:
                 inv.stock = alloc.stock
                 inv.business_status = alloc.business_status
                 inv.updated_at = now
+                if alloc.stock != old_stock or alloc.business_status != old_status:
+                    branch_changes.append((st_obj, "STORE_ALLOCATE", old_stock, alloc.stock, alloc.business_status))
             else:
                 db.add(
                     StoreInventory(
@@ -923,27 +1353,53 @@ def save_product_store_allocations(
                         updated_at=now,
                     )
                 )
+                branch_changes.append((st_obj, "STORE_ALLOCATE", 0, alloc.stock, alloc.business_status))
         else:
             if inv:
                 db.delete(inv)
+                branch_changes.append((st_obj, "STORE_UNASSIGN", old_stock, 0, "UNASSIGNED"))
 
     if payload.deduct_from_central:
         product.stock = max(0, int(product.stock or 0) - total_delta)
 
-    record_inventory_log(
-        db,
-        action_type="STORE_UNASSIGN" if assigned_count == 0 else "STORE_ALLOCATE",
-        actor=current_admin,
-        product=product,
-        quantity_delta=(-total_delta if payload.deduct_from_central else 0),
-        prev_central_stock=prev_central,
-        new_central_stock=product.stock,
-        note=(
-            f"Gỡ gán khỏi toàn bộ cơ sở (hoàn +{abs(total_delta)} máy về Kho Tổng)"
-            if assigned_count == 0
-            else f"Phân bổ cho {assigned_count} cơ sở (biến động Kho Tổng: {-total_delta if payload.deduct_from_central else 0:+d})"
-        ),
+    db.flush()
+    assigned_count = (
+        db.query(func.count(StoreInventory.id))
+        .filter(StoreInventory.product_id == product_id)
+        .scalar()
+        or 0
     )
+
+    if branch_changes:
+        for st_obj, act_type, old_s, new_s, b_stat in branch_changes:
+            b_delta = new_s - old_s
+            note_txt = (
+                f"Admin gỡ sản phẩm khỏi {st_obj.name} ({st_obj.code}) (tồn cơ sở {old_s} → 0)"
+                if act_type == "STORE_UNASSIGN"
+                else f"Admin phân bổ cho {st_obj.name} ({st_obj.code}): tồn cơ sở {old_s} → {new_s} ({b_stat})"
+            )
+            record_inventory_log(
+                db,
+                action_type=act_type,
+                actor=current_admin,
+                product=product,
+                store=st_obj,
+                quantity_delta=b_delta,
+                prev_central_stock=prev_central,
+                new_central_stock=product.stock,
+                note=note_txt,
+            )
+    else:
+        record_inventory_log(
+            db,
+            action_type="STORE_UNASSIGN" if assigned_count == 0 else "STORE_ALLOCATE",
+            actor=current_admin,
+            product=product,
+            quantity_delta=(-total_delta if payload.deduct_from_central else 0),
+            prev_central_stock=prev_central,
+            new_central_stock=product.stock,
+            note=f"Cập nhật phân bổ cho {assigned_count} cơ sở (biến động Kho Tổng: {-total_delta if payload.deduct_from_central else 0:+d})",
+        )
 
     db.commit()
     return ApiResponse.ok(
@@ -1032,21 +1488,21 @@ def bulk_assign_products_to_store(
             )
             created_count += 1
 
+        prev_c = int(product.stock or 0)
         if payload.deduct_from_central:
-            prev_c = int(product.stock or 0)
             product.stock = max(0, prev_c - delta)
-            if len(product_map) <= 15:
-                record_inventory_log(
-                    db,
-                    action_type="STORE_ALLOCATE",
-                    actor=current_admin,
-                    product=product,
-                    store=store,
-                    quantity_delta=-delta,
-                    prev_central_stock=prev_c,
-                    new_central_stock=product.stock,
-                    note=f"Gán sản phẩm cho {store.name} ({store.code}): tồn cơ sở {old_stock} → {target_stock}",
-                )
+        if len(product_map) <= 15:
+            record_inventory_log(
+                db,
+                action_type="STORE_ALLOCATE",
+                actor=current_admin,
+                product=product,
+                store=store,
+                quantity_delta=delta,
+                prev_central_stock=prev_c if payload.deduct_from_central else None,
+                new_central_stock=product.stock if payload.deduct_from_central else None,
+                note=f"Gán sản phẩm cho {store.name} ({store.code}): tồn cơ sở {old_stock} → {target_stock}",
+            )
 
     if len(product_map) > 15:
         record_inventory_log(

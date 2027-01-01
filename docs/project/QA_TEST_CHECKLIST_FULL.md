@@ -250,9 +250,20 @@ Trình duyệt Chrome / Edge tự phân giải `*.localhost` về máy cục b�
   - Nút **`+ Thêm Chi Nhánh Mới`** bấm mới mở form; chọn địa điểm thật + tự sinh Mã chi nhánh chuẩn; cập nhật địa chỉ/SĐT chi nhánh cũng được validate tiếng Việt.
   - Bấm **`Vào Quản Lý Cửa Hàng`** trên 1 chi nhánh → mở `/manager?store_id=...` dưới chế độ `Chế độ Admin điều hành cơ sở`.
   - Ở Tab `01. Biểu Đồ Doanh Thu` trong chế độ này, bấm **`Mở Kho Hàng xử lý ngay`** → nhảy thẳng sang Tab `03. Kho Hàng Cơ Sở (Sản phẩm hết hàng)` (**không bị trắng màn hình**).
-- [ ] **TC-706 — `05. Quản Lý User & Manager`, `06. Đánh Giá Toàn Chuỗi`, `07. Danh Mục/KM/Vận Chuyển`, `08. Duyệt Hồ Sơ Shipper`:**
-  - `07`: Admin có toàn quyền CRUD Danh mục, Nhà vận chuyển và Khuyến mãi toàn chuỗi.
-  - `08`: Mở tab `08. Duyệt Hồ Sơ Shipper` → kiểm tra hiển thị ổn định, **không lặp API vô hạn**; bấm `Xem hồ sơ` (CCCD, biển số xe, ảnh chân dung), duyệt/từ chối và thử **chuyển kho chi nhánh** cho Shipper thành công.
+- [ ] **TC-706 — `05. Quản Lý User & Manager` (Xem chi tiết hồ sơ & Xóa tài khoản an toàn):**
+  - Mở tab `05. Quản Lý User & Manager` ở màn hình `1280px`: xác nhận đủ 4 nút **`Xem` · `Lưu` · `Khóa` · `Xóa`** hiển thị rõ ràng, **không bị tràn/cắt ngang mép phải**.
+  - Bấm bộ lọc **`Admin`** và nhập từ khóa vào ô tìm kiếm → danh sách lọc đúng theo từ khóa.
+  - Bấm tên/avatar hoặc nút **`Xem`** trên từng vai trò (`Admin`, `Manager`, `Shipper`, `User`) → modal **Hồ Sơ Tài Khoản** hiển thị đủ số liệu theo vai trò (đơn hàng/chi tiêu/địa chỉ với User; chi nhánh/đơn/doanh thu/log với Manager; CCCD/biển số xe/giao hàng/COD với Shipper; thao tác kho/duyệt hồ sơ với Admin).
+  - Kiểm tra bảo vệ xóa: dòng Admin đang đăng nhập (`Bạn`) ẩn nút `Xóa` và báo không thể tự xóa; xóa `Shipper` đang giữ đơn `SHIPPED` bị chặn (`400`); xóa `Manager` vẫn **bảo toàn phiếu nhập `IN_TRANSIT`** (`manager_id = NULL`); tạo tài khoản tạm rồi bấm **`Xóa`** → hiện hộp thoại xác nhận → xóa sạch và tự đá phiên đang đăng nhập của tài khoản đó (`403`).
+- [ ] **TC-707 — `06. Đánh Giá Toàn Chuỗi`, `07. Danh Mục/KM/Vận Chuyển`, `08. Duyệt Hồ Sơ Shipper`:**
+  - `07`: Admin có toàn quyền CRUD Danh mục, Nhà vận chuyển và Khuyến mãi toàn chuỗi (bao gồm cấu hình `app_commission_rate = 0%`).
+  - `08`: Mở tab `08. Duyệt Hồ Sơ Shipper` → kiểm tra hiển thị ổn định, **không lặp API vô hạn**; bấm `Xem hồ sơ` (CCCD, biển số xe, ảnh chân dung), duyệt/từ chối và thử **chuyển kho chi nhánh** cho Shipper (chặn nếu Shipper còn đơn `SHIPPED` chưa giao xong).
+- [ ] **TC-708 — Bảo mật nâng cao & Chống sai lệch số liệu (Audit vòng 2):**
+  - **Thu hồi JWT & chống brute-force login:** Đổi mật khẩu trên `/profile` → token cũ ở tab/thiết bị khác lập tức bị từ chối (`401 ERR_AUTH_REVOKED`), phiên hiện tại tự nhận token mới; nhập sai mật khẩu 5 lần liên tiếp → khóa tạm 5 phút (`429 ERR_AUTH_LOCKED`).
+  - **Reflected XSS & Multi-Subdomain:** Truy cập `http://admin.localhost:3000/profile?x="><script>alert(1)</script>` → không thực thi JS, trả header `X-Content-Type-Options: nosniff`.
+  - **Bảo toàn Kho Tổng ở chế độ Admin điều hành cơ sở:** Khi Admin tăng tồn chi nhánh tại `/manager?store_id=...` → tự trừ Kho Tổng (báo `409` nếu Kho Tổng không đủ); giảm tồn chi nhánh → tự hoàn về Kho Tổng.
+  - **Pre-Order 0 cơ sở & hạn 7 ngày Admin:** Sản phẩm bị gỡ khỏi toàn bộ cơ sở (0 chi nhánh gán) → `POST /preorders` bị chặn (`400`); đơn `READY_TO_PAY` còn trong hạn 7 ngày → cả Manager lẫn Admin đều bị chặn từ chối sớm (`400 ERR_PREORDER_NOT_OVERDUE`).
+  - **Khớp Doanh thu 4 chiều & Video LayerShell:** Kiểm tra Doanh thu ở `Analytics` == `Admin Dashboard` == tổng `by_status` hoạt động == tổng doanh thu các chi nhánh (mã `FREESHIP50` không trừ nhầm vào doanh thu tiền hàng); mở sản phẩm có video Slide 1 (`Lenovo Yoga Slim 7`) → bấm **`Mở bảng thông số đầy đủ`** → ảnh thu nhỏ hiển thị ảnh sản phẩm thật (không vỡ `.mp4`); kiểm tra đánh giá trên `/profile` giữ trạng thái **`✓ Đã đánh giá`** sau khi F5 và chỉ yêu cầu tối thiểu **3 ký tự**.
 
 ---
 

@@ -312,11 +312,11 @@ export default function ManagerPage() {
         cache: 'no-store',
       });
       const json = await res.json();
-      if (res.status === 401) {
+      if (res.status === 401 || (res.status === 403 && String(json?.error?.message || '').toLowerCase().includes('không còn hoạt động'))) {
         clearStoredAuth();
         setToken('');
         setAuthUser(null);
-        throw new Error('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+        throw new Error(json?.error?.message || 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
       }
       if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Không thể tải đơn hàng chi nhánh');
       setOrders(json.data || []);
@@ -361,11 +361,11 @@ export default function ManagerPage() {
       const reqJson = await reqRes.json();
       const customerJson = await customerRes.json();
       const preJson = preRes && preRes.ok ? await preRes.json().catch(() => null) : null;
-      if (invRes.status === 401) {
+      if (invRes.status === 401 || (invRes.status === 403 && String(invJson?.error?.message || '').toLowerCase().includes('không còn hoạt động'))) {
         clearStoredAuth();
         setToken('');
         setAuthUser(null);
-        throw new Error('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+        throw new Error(invJson?.error?.message || 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
       }
       if (!invRes.ok) throw new Error(invJson?.error?.message || 'Không thể tải kho cơ sở');
       setRows(invJson.data || []);
@@ -1921,7 +1921,12 @@ export default function ManagerPage() {
 
         {/* TAB 05: DANH MỤC, KHUYẾN MÃI & VẬN CHUYỂN */}
         {activeTab === 'ops' && (
-          <OpsManagementPanel token={token} onNotify={notify} />
+          <OpsManagementPanel
+            token={token}
+            onNotify={notify}
+            isAdmin={isAdminMode}
+            branchStoreId={managedStoreId || authUser?.store_id || null}
+          />
         )}
 
         {/* TAB 04: KHÁCH HÀNG CHI NHÁNH */}

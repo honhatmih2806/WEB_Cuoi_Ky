@@ -19,6 +19,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { API_ORIGIN } from '../services/api';
+import { usePortalUrls } from '../services/portalUrls';
 import { UserAvatar } from './UserAvatar';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
@@ -71,6 +72,7 @@ export const ShipperApplicationsPanel: React.FC<ShipperApplicationsPanelProps> =
   onDecisionDone,
   onCountsChange,
 }) => {
+  const portalUrls = usePortalUrls();
   const [items, setItems] = useState<ShipperApplicationDTO[]>([]);
   const [summary, setSummary] = useState({ total: 0, pending: 0, approved: 0, rejected: 0 });
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED'>('ALL');
@@ -256,7 +258,7 @@ export const ShipperApplicationsPanel: React.FC<ShipperApplicationsPanelProps> =
         <div className="bg-white border border-brand-slate/15 rounded-2xl p-10 text-center space-y-2 shadow-sm">
           <p className="text-base font-bold text-brand-dark">Chưa có hồ sơ ứng tuyển Shipper nào</p>
           <p className="text-sm text-brand-slate">
-            Khi ứng viên đăng ký tại cổng <code>shipper.localhost:3000/shipper</code>, hồ sơ sẽ xuất hiện tại đây để bạn xét duyệt.
+            Khi ứng viên đăng ký tại cổng <code>{portalUrls.shipper.replace(/^https?:\/\//, '')}</code>, hồ sơ sẽ xuất hiện tại đây để bạn xét duyệt.
           </p>
         </div>
       ) : (
@@ -605,7 +607,7 @@ export const ShipperApplicationsPanel: React.FC<ShipperApplicationsPanelProps> =
                 <span className="text-xs text-brand-slate">
                   {mode === 'manager'
                     ? 'Chỉ Admin mới có quyền điều chuyển kho cho Shipper sau khi duyệt.'
-                    : 'Admin có thể đổi chi nhánh cho Shipper tại mục 08. Quản Lý User.'}
+                    : 'Admin có thể đổi chi nhánh cho Shipper tại mục 05. Quản Lý User & Manager.'}
                 </span>
                 <div className="flex items-center gap-2">
                   <button

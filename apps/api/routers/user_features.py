@@ -127,6 +127,8 @@ class CartSyncInput(BaseModel):
 
 
 def _serialize_cart(db: Session, user_id: str) -> list[dict]:
+    from routers.products import format_products_with_chain_state
+
     rows = (
         db.query(CartItem)
         .options(joinedload(CartItem.product))
@@ -134,12 +136,14 @@ def _serialize_cart(db: Session, user_id: str) -> list[dict]:
         .order_by(CartItem.updated_at.desc())
         .all()
     )
+    prods = [r.product for r in rows if r.product]
+    dto_by_id = {dto.id: dto.model_dump() for dto in format_products_with_chain_state(db, prods)}
     out = []
     for r in rows:
-        if r.product:
+        if r.product and r.product.id in dto_by_id:
             out.append({
                 "id": r.id,
-                "product": format_product_list_item(r.product).model_dump(),
+                "product": dto_by_id[r.product.id],
                 "quantity": r.quantity,
             })
     return out
@@ -218,6 +222,8 @@ def clear_db_cart(db: Session = Depends(get_db), user: User = Depends(require_us
 
 @router.get("/wishlist")
 def get_wishlist(db: Session = Depends(get_db), user: User = Depends(require_user)):
+    from routers.products import format_products_with_chain_state
+
     rows = (
         db.query(Wishlist)
         .options(joinedload(Wishlist.product))
@@ -225,7 +231,7 @@ def get_wishlist(db: Session = Depends(get_db), user: User = Depends(require_use
         .order_by(Wishlist.created_at.desc())
         .all()
     )
-    items = [format_product_list_item(r.product).model_dump() for r in rows if r.product]
+    items = [dto.model_dump() for dto in format_products_with_chain_state(db, [r.product for r in rows if r.product])]
     return ApiResponse.ok(data={"ids": [r.product_id for r in rows], "products": items})
 
 
@@ -253,6 +259,8 @@ def toggle_wishlist(product_id: str, db: Session = Depends(get_db), user: User =
 
 @router.get("/recently-viewed")
 def get_recently_viewed(limit: int = 12, db: Session = Depends(get_db), user: User = Depends(require_user)):
+    from routers.products import format_products_with_chain_state
+
     rows = (
         db.query(RecentlyViewed)
         .options(joinedload(RecentlyViewed.product))
@@ -261,7 +269,9 @@ def get_recently_viewed(limit: int = 12, db: Session = Depends(get_db), user: Us
         .limit(limit)
         .all()
     )
-    return ApiResponse.ok(data=[format_product_list_item(r.product).model_dump() for r in rows if r.product])
+    return ApiResponse.ok(
+        data=[dto.model_dump() for dto in format_products_with_chain_state(db, [r.product for r in rows if r.product])]
+    )
 
 
 @router.post("/recently-viewed/{product_id}")
