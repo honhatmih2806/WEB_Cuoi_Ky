@@ -1068,7 +1068,7 @@ export default function AdminWarehousePage() {
           <div className="bg-brand-dark text-white p-6">
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-bold tracking-widest uppercase px-2 py-0.5 bg-brand-navy text-white rounded">
-                UTETECHSTORE ADMIN
+                PROTECHSTORE ADMIN
               </span>
               <a href={portalUrls.shop} className="text-sm text-brand-light/80 hover:text-brand-accent underline">
                 Về cửa hàng
@@ -1146,10 +1146,6 @@ export default function AdminWarehousePage() {
             }}
           />
 
-          <div className="mt-5 pt-4 border-t border-brand-slate/10 text-xs text-brand-slate">
-            Mặc định: <code className="text-brand-dark font-semibold">admin@utetechstore.com</code> / mật khẩu{' '}
-            <code className="text-brand-dark font-semibold">utetech2026</code>
-          </div>
           </div>
         </div>
       </div>
@@ -1210,14 +1206,18 @@ export default function AdminWarehousePage() {
               href={portalUrls.shop}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-8 h-8 rounded-lg bg-brand-accent text-white font-black text-sm flex items-center justify-center shrink-0"
-              title="Mở Cửa Hàng Khách Hàng ở tab mới"
+              className="inline-flex items-center hover:scale-105 transition-transform shrink-0"
+              title="Mở Cửa Hàng ProtechStore ở tab mới"
             >
-              UTE
+              <img
+                src="/images/logo-p.jpg"
+                alt="ProtechStore Logo"
+                className="w-9 h-9 rounded-lg object-cover border border-brand-accent/40 shadow-sm"
+              />
             </a>
             <div>
               <h1 className="text-base font-bold text-white tracking-tight">
-                UteTechStore — Trung Tâm Quản Trị Chuỗi &amp; Kho Tổng
+                ProtechStore — Trung Tâm Quản Trị Chuỗi &amp; Kho Tổng
               </h1>
               <p className="text-xs text-brand-light/75">
                 Thống kê doanh thu, điều phối kho tổng, chuỗi chi nhánh và phân quyền 4 cấp
@@ -3134,7 +3134,7 @@ export default function AdminWarehousePage() {
                         type="text"
                         required
                         minLength={2}
-                        placeholder={dName ? `VD: UteTechStore ${dName}` : 'VD: UteTechStore Đà Nẵng'}
+                        placeholder={dName ? `VD: ProtechStore ${dName}` : 'VD: ProtechStore Đà Nẵng'}
                         value={newStore.name}
                         onChange={(e) => setNewStore({ ...newStore, name: e.target.value })}
                         className="w-full px-3 py-2 border border-brand-slate/25 rounded-lg focus:outline-none focus:border-brand-dark"

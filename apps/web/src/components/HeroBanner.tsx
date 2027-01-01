@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { ArrowRight, Cpu, Database, Headphones, Laptop, Monitor, Search, ShieldCheck, Sparkles } from 'lucide-react';
+import { ArrowRight, Database, Headphones, Laptop, Monitor, Search, ShieldCheck, Sparkles } from 'lucide-react';
 
 interface HeroBannerProps {
   onOpenAdvisor: () => void;
@@ -10,7 +10,6 @@ interface HeroBannerProps {
 
 const QUICK_CATEGORIES = [
   { slug: 'laptops', label: 'Laptop', icon: Laptop },
-  { slug: 'components', label: 'Linh kiện & AI', icon: Cpu },
   { slug: 'monitors', label: 'Màn hình', icon: Monitor },
   { slug: 'audio', label: 'Âm thanh Hi-Fi', icon: Headphones },
 ];
@@ -107,7 +106,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
           <div className="group relative overflow-hidden rounded-xl bg-[#1A1A1D] border border-white/10">
             <img
               src="/images/hero-flagship.jpg"
-              alt="Thiết bị công nghệ cao cấp UteTechStore"
+              alt="Thiết bị công nghệ cao cấp ProtechStore"
               className="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover:scale-105"
             />
             <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#1A1A1D]/80 via-[#3B1C32]/25 to-transparent" />

@@ -486,9 +486,6 @@ export default function ShipperPortalPage() {
               />
               <div className="pt-3 border-t border-gray-100 text-xs text-brand-slate space-y-1">
                 <div>
-                  Tài khoản mẫu: <code>shipper@utetechstore.com</code> / <code>Shipper@123</code>
-                </div>
-                <div>
                   Chưa có tài khoản?{' '}
                   <button
                     type="button"
@@ -531,7 +528,7 @@ export default function ShipperPortalPage() {
           ) : (
             <form onSubmit={handleSubmitApplication} className="space-y-5 text-sm">
               <div>
-                <h1 className="text-xl font-extrabold text-brand-dark">Hồ Sơ Đăng Ký Làm Shipper UteTechStore</h1>
+                <h1 className="text-xl font-extrabold text-brand-dark">Hồ Sơ Đăng Ký Làm Shipper ProtechStore</h1>
                 <p className="text-sm text-brand-slate mt-1">
                   Điền đầy đủ thông tin cá nhân, CCCD, biển số xe, ảnh chân dung và chọn cửa hàng muốn làm việc. Admin hoặc Quản lý chi nhánh sẽ xét duyệt hồ sơ của bạn.
                 </p>
@@ -837,9 +834,14 @@ export default function ShipperPortalPage() {
               href={portalUrls.shop}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-8 h-8 rounded-lg bg-brand-accent text-white font-black text-sm flex items-center justify-center"
+              className="inline-flex items-center hover:scale-105 transition-transform"
+              title="Mở Cửa Hàng ProtechStore ở tab mới"
             >
-              UTE
+              <img
+                src="/images/logo-p.jpg"
+                alt="ProtechStore Logo"
+                className="w-9 h-9 rounded-lg object-cover border border-brand-accent/40 shadow-sm"
+              />
             </a>
             <button
               type="button"

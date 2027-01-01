@@ -614,14 +614,14 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   </div>
                   <div className="flex flex-col sm:flex-row items-center gap-4">
                     <img
-                      src={`https://api.vietqr.io/image/970422-0988776655-compact2.jpg?amount=${confirmedOrder.final_amount}&addInfo=${confirmedOrder.order_code}&accountName=UTETECHSTORE`}
+                      src={`https://api.vietqr.io/image/970422-0988776655-compact2.jpg?amount=${confirmedOrder.final_amount}&addInfo=${confirmedOrder.order_code}&accountName=PROTECHSTORE`}
                       alt="VietQR Chuyển Khoản"
                       className="w-36 h-36 border border-brand-slate/15 rounded-lg p-1 bg-white object-contain"
                     />
                     <div className="text-xs space-y-1 text-brand-slate flex-1">
                       <div>Ngân hàng: <strong className="text-brand-dark">MB Bank</strong></div>
                       <div>Số tài khoản: <strong className="text-brand-dark font-mono">0988776655</strong></div>
-                      <div>Chủ tài khoản: <strong className="text-brand-dark">UTETECHSTORE</strong></div>
+                      <div>Chủ tài khoản: <strong className="text-brand-dark">PROTECHSTORE</strong></div>
                       <div>Số tiền: <strong className="text-brand-dark font-bold">{formatCurrency(confirmedOrder.final_amount)}</strong></div>
                       <div>Nội dung: <strong className="text-brand-dark font-mono">{confirmedOrder.order_code}</strong></div>
                     </div>

@@ -195,7 +195,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, initialMode = 'log
       <section className="w-full max-w-lg rounded-2xl bg-white border border-brand-slate/20 overflow-hidden shadow-2xl" onMouseDown={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between bg-brand-dark text-white px-7 py-5">
           <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-brand-accent">UteTechStore</p>
+            <p className="text-xs font-bold uppercase tracking-widest text-brand-accent">ProtechStore</p>
             <h2 className="mt-1 text-2xl font-bold text-white">{titleMap[mode]}</h2>
           </div>
           <button
