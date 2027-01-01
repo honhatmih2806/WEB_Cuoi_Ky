@@ -142,6 +142,22 @@ def migrate_legacy_schema():
             top_prods = db.query(Product).order_by(Product.rating.desc(), Product.price.desc()).limit(40).all()
             for idx, p in enumerate(top_prods):
                 p.sold_count = max(12, 85 - idx * 2)
+
+        # Ensure built-in demo videos are attached as Slide 1 on matching flagship products (idempotent for SQLite & MySQL)
+        demo_video_rules = [
+            ("%AORUS%5090%INFINITY%", "/videos/rtx-5090-aorus-infinity.mp4"),
+            ("%Predator Helios 18%PH18%", "/videos/vd_review_laptop.mp4"),
+            ("%Lenovo Yoga Slim 7%", "/videos/lenovo-yoga-slim-7.mp4"),
+        ]
+        for pattern, vid_url in demo_video_rules:
+            matched_prods = db.query(Product).filter(Product.title.ilike(pattern)).all()
+            for mp in matched_prods:
+                cur_gal = list(mp.gallery) if isinstance(mp.gallery, list) else []
+                if not cur_gal and mp.thumbnail:
+                    cur_gal = [mp.thumbnail]
+                if not cur_gal or cur_gal[0] != vid_url:
+                    mp.gallery = [vid_url] + [g for g in cur_gal if g != vid_url]
+
         db.commit()
     finally:
         db.close()
