@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { RefreshCw, ShoppingBag, Search } from 'lucide-react';
+import { RefreshCw, ShoppingBag, Search, Truck, ShieldCheck, Phone, PackageSearch } from 'lucide-react';
 import { AuthUser } from '../services/api';
 import { usePortalUrls } from '../services/portalUrls';
 import { UserAvatar } from './UserAvatar';
@@ -13,6 +13,7 @@ interface NavbarProps {
   onOpenTracking: () => void;
   searchQuery: string;
   onSearchChange: (q: string) => void;
+  onSearchSubmit?: () => void;
   selectedCategory: string;
   onSelectCategory: (categorySlug: string) => void;
   selectedBrand: string;
@@ -30,6 +31,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenTracking,
   searchQuery,
   onSearchChange,
+  onSearchSubmit,
   selectedCategory,
   onSelectCategory,
   selectedBrand,
@@ -56,81 +58,84 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-brand-slate/15 transition-all">
       {/* Top Announcement Bar */}
-      <div className="bg-brand-dark border-b border-brand-navy py-2 px-4 text-xs text-brand-light">
-        <div className="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-2">
-          <div className="flex items-center gap-3 sm:gap-4 text-xs font-medium tracking-wide text-brand-light/90">
-            <span>Giao hàng bảo hiểm hỏa tốc toàn quốc</span>
-            <span className="hidden sm:inline text-brand-slate">•</span>
-            <span className="hidden sm:inline">Hiển thị rõ nguồn tham chiếu sản phẩm</span>
-            <span className="hidden lg:inline text-brand-slate">•</span>
-            <span className="hidden lg:inline">Bảo hành 1 đổi 1 trong 30 ngày</span>
+      <div className="bg-gradient-to-r from-[#1A1A1D] via-[#2B1726] to-[#1A1A1D] border-b border-white/10 py-2 px-4 text-xs text-white/90">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
+          {/* Left: Concise Service Highlights (never wraps onto 2 lines) */}
+          <div className="flex items-center gap-4 min-w-0 truncate">
+            <span className="inline-flex items-center gap-1.5 font-medium text-white/90 whitespace-nowrap">
+              <Truck className="w-3.5 h-3.5 text-[#E8A6C7] shrink-0" />
+              Giao hỏa tốc toàn quốc
+            </span>
+            <span className="hidden xl:inline-flex items-center gap-1.5 font-medium text-white/80 whitespace-nowrap">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#E8A6C7] shrink-0" />
+              Bảo hành 1 đổi 1 (30 ngày)
+            </span>
           </div>
-          <div className="flex items-center gap-3 sm:gap-4 text-xs">
+
+          {/* Right: Clean Unified Action Links */}
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             {(authUser?.role === 'ADMIN' || authUser?.role === 'SUPERADMIN') && (
-              <>
-                <a
-                  href={portalUrls.admin}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-brand-accent hover:text-white transition font-semibold"
-                >
-                  Quản trị Hệ thống
-                </a>
-                <span className="text-brand-slate">•</span>
-              </>
+              <a
+                href={portalUrls.admin}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-2.5 py-0.5 rounded-full bg-[#A64D79]/30 border border-[#E8A6C7]/35 text-[#F9DCEB] hover:bg-[#A64D79] hover:text-white transition font-semibold whitespace-nowrap"
+              >
+                Quản trị
+              </a>
             )}
             {authUser?.role === 'MANAGER' && (
-              <>
-                <a
-                  href={portalUrls.manager}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-brand-accent hover:text-white transition font-semibold"
-                >
-                  Quản lý Chi nhánh
-                </a>
-                <span className="text-brand-slate">•</span>
-              </>
+              <a
+                href={portalUrls.manager}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-2.5 py-0.5 rounded-full bg-[#A64D79]/30 border border-[#E8A6C7]/35 text-[#F9DCEB] hover:bg-[#A64D79] hover:text-white transition font-semibold whitespace-nowrap"
+              >
+                Quản lý CN
+              </a>
             )}
             {authUser?.role === 'SHIPPER' && (
-              <>
-                <a
-                  href={portalUrls.shipper}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-brand-accent hover:text-white transition font-semibold"
-                >
-                  Cổng Giao Hàng (Shipper)
-                </a>
-                <span className="text-brand-slate">•</span>
-              </>
+              <a
+                href={portalUrls.shipper}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-2.5 py-0.5 rounded-full bg-[#A64D79]/30 border border-[#E8A6C7]/35 text-[#F9DCEB] hover:bg-[#A64D79] hover:text-white transition font-semibold whitespace-nowrap"
+              >
+                Cổng Shipper
+              </a>
             )}
             {authUser && (
               <>
                 <a
                   href="/profile?tab=preorders"
-                  className="text-amber-300 hover:text-white transition font-semibold"
+                  className="text-white/90 hover:text-[#E8A6C7] transition font-medium whitespace-nowrap"
                 >
-                  Đặt trước của tôi
+                  Đặt trước
                 </a>
-                <span className="text-brand-slate">•</span>
+                <span className="text-white/25">|</span>
                 <a
                   href="/profile?tab=qa"
-                  className="text-brand-light hover:text-brand-accent transition font-medium"
+                  className="hidden sm:inline text-white/90 hover:text-[#E8A6C7] transition font-medium whitespace-nowrap"
                 >
-                  Hỏi đáp &amp; Phản hồi
+                  Hỏi đáp
                 </a>
-                <span className="text-brand-slate">•</span>
+                <span className="hidden sm:inline text-white/25">|</span>
               </>
             )}
             <button
               onClick={onOpenTracking}
-              className="text-brand-accent hover:text-white transition underline underline-offset-2 font-medium"
+              className="inline-flex items-center gap-1.5 text-white hover:text-[#E8A6C7] transition font-semibold whitespace-nowrap"
             >
-              Tra cứu đơn hàng
+              <PackageSearch className="w-3.5 h-3.5 text-[#E8A6C7]" />
+              Tra cứu đơn
             </button>
-            <span className="hidden sm:inline text-brand-slate">•</span>
-            <span className="hidden sm:inline text-brand-light/75 font-medium">Hotline: 1800-8899 (24/7)</span>
+            <a
+              href="tel:18008899"
+              className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-white hover:bg-white/20 transition font-semibold whitespace-nowrap"
+            >
+              <Phone className="w-3 h-3 text-[#E8A6C7]" />
+              1800-8899
+            </a>
           </div>
         </div>
       </div>
@@ -173,6 +178,11 @@ export const Navbar: React.FC<NavbarProps> = ({
               type="text"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  onSearchSubmit?.();
+                }
+              }}
               placeholder="Tìm theo tên sản phẩm, thương hiệu hoặc nhu cầu..."
               className="w-full pl-10 pr-4 py-2.5 bg-brand-light border border-brand-slate/20 rounded-lg text-sm text-brand-dark placeholder-brand-slate/60 focus:outline-none focus:border-brand-accent focus:bg-white transition"
             />
@@ -259,6 +269,11 @@ export const Navbar: React.FC<NavbarProps> = ({
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                onSearchSubmit?.();
+              }
+            }}
             placeholder="Tìm theo sản phẩm hoặc thương hiệu..."
             className="w-full pl-10 pr-3 py-2.5 bg-brand-light border border-brand-slate/20 rounded-lg text-sm text-brand-dark placeholder-brand-slate/60 focus:outline-none focus:border-brand-accent focus:bg-white transition"
           />
