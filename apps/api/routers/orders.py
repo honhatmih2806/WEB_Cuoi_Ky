@@ -61,45 +61,56 @@ def format_order_dto(order: Order) -> OrderDTO:
 
 
 def _compute_voucher_discount(
-    db: Session, code: str, total_amount: int, shipping_fee: int
+    db: Session, code: str, total_amount: int, shipping_fee: int, store_id: Optional[str] = None
 ) -> tuple[int, Optional[str], float]:
     clean = (code or "").strip().upper()
     if not clean:
         return 0, None, 5.0
-    promo = db.query(Promotion).filter(Promotion.code == clean, Promotion.is_active == True).first()
+    promo = db.query(Promotion).filter(Promotion.code == clean).first()
     if promo:
+        if not promo.is_active:
+            raise AppException(
+                code="ERR_VOC_001",
+                message=f"Mã khuyến mãi '{clean}' hiện đang tạm ngưng hoặc đã hết hạn",
+                status_code=400,
+            )
+        if promo.store_id and store_id and promo.store_id != store_id:
+            raise AppException(
+                code="ERR_VOC_STORE",
+                message=f"Mã khuyến mãi '{clean}' chỉ áp dụng riêng cho chi nhánh phát hành",
+                status_code=400,
+            )
         if total_amount < int(promo.min_order_amount or 0):
             raise AppException(
                 code="ERR_VOC_002",
                 message=f"Mã {clean} áp dụng cho đơn hàng từ {int(promo.min_order_amount):,}đ trở lên",
                 status_code=400,
             )
+        max_cap = int(promo.max_discount) if (promo.max_discount is not None and int(promo.max_discount) > 0) else None
         if promo.discount_type == "SHIPPING_PERCENT":
-            raw = int(round(shipping_fee * (promo.discount_value / 100.0)))
-            disc = min(raw, int(promo.max_discount or shipping_fee), shipping_fee)
+            pct = min(100.0, max(0.0, float(promo.discount_value or 0)))
+            raw = int(round(shipping_fee * (pct / 100.0)))
+            disc = min(raw, max_cap if max_cap is not None else shipping_fee, shipping_fee)
         elif promo.discount_type == "FIXED_AMOUNT":
-            disc = min(int(promo.discount_value), int(promo.max_discount or total_amount), total_amount)
+            raw = max(0, int(promo.discount_value or 0))
+            disc = min(raw, max_cap if max_cap is not None else total_amount, total_amount)
         else:
-            raw = int(round(total_amount * (promo.discount_value / 100.0)))
-            disc = min(raw, int(promo.max_discount or total_amount))
+            pct = min(100.0, max(0.0, float(promo.discount_value or 0)))
+            raw = int(round(total_amount * (pct / 100.0)))
+            disc = min(raw, max_cap if max_cap is not None else total_amount, total_amount)
         return disc, clean, float(promo.app_commission_rate or 5.0)
-    if clean in ("UTEVIP", "TITANVIP"):
-        return min(int(round(total_amount * 0.05)), 2_000_000), clean, 5.0
-    if clean in ("LUXURY", "SYNERGY"):
-        return min(int(round(total_amount * 0.10)), 5_000_000), clean, 5.0
-    if clean == "UTETECHSTORE":
-        if total_amount < 20_000_000:
-            raise AppException(
-                code="ERR_VOC_002",
-                message="Mã UTETECHSTORE áp dụng cho đơn hàng từ 20.000.000đ trở lên",
-                status_code=400,
-            )
-        return 1_000_000, clean, 5.0
     raise AppException(code="ERR_VOC_001", message="Mã voucher không hợp lệ hoặc đã hết hạn", status_code=400)
 
 
 @router.post("/checkout", response_model=ApiResponse[OrderDTO], status_code=201)
 def checkout(payload: CheckoutInput, db: Session = Depends(get_db), user: User = Depends(require_user)):
+    from services.preorder_reservation import (
+        PREORDER_PAYMENT_WINDOW_DAYS,
+        get_reserved_qty_for_store_product,
+        get_reserved_stock_map,
+        resolve_payment_deadline,
+    )
+
     locked_preorder = None
     effective_store_id = payload.store_id
     if payload.preorder_code:
@@ -125,6 +136,13 @@ def checkout(payload: CheckoutInput, db: Session = Depends(get_db), user: User =
                 message="Đơn đặt trước này chưa sẵn sàng thanh toán hoặc đã hoàn tất",
                 status_code=400,
             )
+        deadline_dt = resolve_payment_deadline(locked_preorder)
+        if deadline_dt and datetime.utcnow() >= deadline_dt:
+            raise AppException(
+                code="ERR_PREORDER_EXPIRED",
+                message=f"Đơn đặt trước {locked_preorder.preorder_code} đã quá thời hạn thanh toán {PREORDER_PAYMENT_WINDOW_DAYS} ngày (hạn cuối {deadline_dt.strftime('%d/%m/%Y %H:%M')}).",
+                status_code=400,
+            )
         if payload.store_id and payload.store_id != locked_preorder.store_id:
             raise AppException(
                 code="ERR_PREORDER_STORE_LOCKED",
@@ -145,6 +163,17 @@ def checkout(payload: CheckoutInput, db: Session = Depends(get_db), user: User =
     qty_by_product: dict[str, int] = defaultdict(int)
     for item in payload.items:
         qty_by_product[item.product_id] += item.quantity
+
+    # Enforce exact product & quantity lock when paying for a pre-order
+    if locked_preorder is not None:
+        if len(qty_by_product) != 1 or qty_by_product.get(locked_preorder.product_id) != int(locked_preorder.quantity or 0):
+            db.rollback()
+            raise AppException(
+                code="ERR_PREORDER_ITEMS_MISMATCH",
+                message=f"Đơn thanh toán đặt trước {locked_preorder.preorder_code} phải khớp chính xác sản phẩm và số lượng ({locked_preorder.quantity}) đã đặt trước.",
+                status_code=400,
+            )
+
     sorted_product_ids = sorted(qty_by_product.keys())
 
     # Pessimistic row-level lock on StoreInventory rows for this branch.
@@ -162,8 +191,6 @@ def checkout(payload: CheckoutInput, db: Session = Depends(get_db), user: User =
 
     products = db.query(Product).filter(Product.id.in_(sorted_product_ids)).all()
     product_map = {p.id: p for p in products}
-
-    from services.preorder_reservation import get_reserved_qty_for_store_product, get_reserved_stock_map
 
     exclude_preorder_id = locked_preorder.id if locked_preorder else None
 
@@ -229,18 +256,46 @@ def checkout(payload: CheckoutInput, db: Session = Depends(get_db), user: User =
     if priority not in {"NORMAL", "EXPRESS"}:
         priority = "NORMAL"
 
-    carrier = (
-        db.query(ShippingCarrier).filter(ShippingCarrier.id == payload.carrier_id, ShippingCarrier.is_active == True).first()
-        if payload.carrier_id
-        else db.query(ShippingCarrier).filter(ShippingCarrier.is_active == True).order_by(ShippingCarrier.base_fee.asc()).first()
-    )
+    if payload.carrier_id:
+        carrier = (
+            db.query(ShippingCarrier)
+            .filter(ShippingCarrier.id == payload.carrier_id, ShippingCarrier.is_active == True)
+            .first()
+        )
+        if not carrier:
+            db.rollback()
+            raise AppException(
+                code="ERR_CARRIER_404",
+                message="Đơn vị vận chuyển được chọn không tồn tại hoặc đã tạm ngưng hoạt động",
+                status_code=400,
+            )
+    else:
+        carrier = (
+            db.query(ShippingCarrier)
+            .filter(ShippingCarrier.is_active == True)
+            .order_by(ShippingCarrier.base_fee.asc())
+            .first()
+        )
     shipping_fee = (int(carrier.express_fee) if priority == "EXPRESS" else int(carrier.base_fee)) if carrier else 0
-    discount, voucher, commission_rate = _compute_voucher_discount(db, payload.voucher_code or "", total_amount, shipping_fee)
+    discount, voucher, commission_rate = _compute_voucher_discount(
+        db, payload.voucher_code or "", total_amount, shipping_fee, store_id=store.id
+    )
     final_amount = max(0, total_amount + shipping_fee - discount)
     app_commission = int(round(total_amount * (commission_rate / 100.0)))
 
+    now_utc = datetime.utcnow()
+    order_code = None
+    for _ in range(10):
+        candidate = f"ORD-{now_utc.year}-{random.randint(10000, 99999)}"
+        if not db.query(Order.id).filter(Order.order_code == candidate).first():
+            order_code = candidate
+            break
+    if not order_code:
+        import uuid as _uuid
+        order_code = f"ORD-{now_utc.year}-{_uuid.uuid4().hex[:6].upper()}"
+
     order = Order(
-        order_code=f"ORD-2026-{random.randint(10000, 99999)}",
+        order_code=order_code,
         user_id=user.id,
         store_id=store.id,
         customer_name=payload.customer_name.strip(),
@@ -325,25 +380,9 @@ def cancel_order(
             status_code=400,
         )
 
-    # Restore branch inventory atomically under SELECT ... FOR UPDATE.
-    if order.store_id and order.items:
-        product_ids = sorted({item.product_id for item in order.items if item.product_id})
-        if product_ids:
-            locked_invs = (
-                db.query(StoreInventory)
-                .filter(
-                    StoreInventory.store_id == order.store_id,
-                    StoreInventory.product_id.in_(product_ids),
-                )
-                .order_by(StoreInventory.product_id.asc())
-                .with_for_update()
-                .all()
-            )
-            inv_map = {inv.product_id: inv for inv in locked_invs}
-            for item in order.items:
-                if item.product_id and item.product_id in inv_map:
-                    inv_map[item.product_id].stock += item.quantity
-                    inv_map[item.product_id].updated_at = datetime.utcnow()
+    # Restore branch inventory & decrement sold_count atomically under SELECT ... FOR UPDATE.
+    from services.order_state import restore_order_inventory
+    restore_order_inventory(db, order)
 
     order.order_status = "CANCELLED"
     order.cancelled_at = datetime.utcnow()

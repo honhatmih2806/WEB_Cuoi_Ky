@@ -99,6 +99,7 @@ export function NotificationBell({
       await fetch(`${API_BASE}/notifications/${id}/read`, {
         method: 'PATCH',
         headers: { Authorization: `Bearer ${token}` },
+        keepalive: true,
       });
     } catch {}
   };

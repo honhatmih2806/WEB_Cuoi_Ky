@@ -1,6 +1,6 @@
 const VN_PHONE_REGEX = /^0[35789]\d{8}$/;
-const ALLOWED_STREET_CHARS = /^[0-9A-Za-zÀ-ỹà-ỹĐđ\s,./\-()]+$/;
-const REPEAT_CHAR_REGEX = /(.)\1{3,}/i;
+const ALLOWED_STREET_CHARS = /^[0-9A-Za-zÀ-ỹà-ỹĐđ\s,./\-()']+$/;
+const REPEAT_CHAR_REGEX = /([^\d\s])\1{3,}/i;
 const CONSONANT_CLUSTER_REGEX = /[bcdfghjklmnpqrstvwxz]{4,}/;
 const VOWEL_REGEX = /[aeiouy]/;
 
@@ -8,6 +8,7 @@ const ALLOWED_SHORT_ABBREVS = new Set([
   'tp', 'tphcm', 'hcm', 'hn', 'dn', 'q', 'p', 'tx', 'tt',
   'ql', 'tl', 'kcn', 'kdt', 'cc', 'ct', 'bt', 'td', 'gv',
   'pmh', 'lmd', 'st', 'nd', 'bl', 'ch', 'th', 'nh', 'kh',
+  'ktx', 'tnhh', 'tttm', 'ubnd', 'cnc', 'spkt', 'dhqg', 'hxh', 'ccmn', 'vpdd',
 ]);
 
 const STREET_KEYWORDS = new Set([
@@ -26,7 +27,11 @@ export function stripVietnameseAccents(text: string): string {
 }
 
 export function sanitizePhoneInput(raw: string): string {
-  return (raw || '').replace(/\D/g, '').slice(0, 10);
+  let digits = (raw || '').replace(/\D/g, '');
+  if (digits.startsWith('84') && digits.length >= 11) {
+    digits = '0' + digits.slice(2);
+  }
+  return digits.slice(0, 10);
 }
 
 export function validateVietnamesePhone(raw: string): { valid: boolean; error?: string } {

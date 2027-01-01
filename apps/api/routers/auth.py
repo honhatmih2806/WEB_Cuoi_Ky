@@ -1,4 +1,5 @@
 import os
+import secrets
 import uuid
 from fastapi import APIRouter, Depends, File, UploadFile, status
 from datetime import datetime, timedelta
@@ -28,9 +29,70 @@ from schemas.dtos import (
     UpdateProfileRequest,
     VerifyOtpRequest,
 )
-from services.email_service import send_otp, send_password_reset_otp
+from services.email_service import send_otp, send_password_reset_otp, smtp_configured
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
+
+
+OTP_MAX_ATTEMPTS = 5
+OTP_RESEND_COOLDOWN_SECONDS = 60
+
+
+def _generate_otp() -> str:
+    return f"{secrets.randbelow(1_000_000):06d}"
+
+
+def _enforce_otp_cooldown(user: User) -> None:
+    if user.otp_sent_at:
+        elapsed = (datetime.utcnow() - user.otp_sent_at).total_seconds()
+        if elapsed < OTP_RESEND_COOLDOWN_SECONDS:
+            wait_sec = max(1, int(OTP_RESEND_COOLDOWN_SECONDS - elapsed))
+            raise AppException(
+                code="ERR_OTP_COOLDOWN",
+                message=f"Vui lòng đợi {wait_sec} giây trước khi yêu cầu gửi lại mã OTP mới.",
+                status_code=429,
+            )
+
+
+def _record_failed_otp_attempt(db: Session, user: User) -> None:
+    attempts = int(user.otp_attempts or 0) + 1
+    if attempts >= OTP_MAX_ATTEMPTS:
+        user.otp_code = None
+        user.otp_purpose = None
+        user.otp_expires_at = None
+        user.otp_attempts = 0
+        db.commit()
+        raise AppException(
+            code="ERR_OTP_LOCKED",
+            message="Bạn đã nhập sai mã OTP quá 5 lần. Mã OTP hiện tại đã bị hủy — vui lòng yêu cầu gửi lại mã mới.",
+            status_code=429,
+        )
+    user.otp_attempts = attempts
+    db.commit()
+    remaining = OTP_MAX_ATTEMPTS - attempts
+    raise AppException(
+        code="ERR_AUTH_006",
+        message=f"Mã OTP không chính xác (còn {remaining} lần thử trước khi mã bị hủy).",
+        status_code=400,
+    )
+
+
+def _resolve_dev_otp(sent: bool, otp: str) -> str | None:
+    """
+    Never leak OTPs on transient SMTP failures.
+    Only expose dev_otp when SMTP is unconfigured AND ALLOW_DEV_OTP=true is explicitly enabled.
+    """
+    if sent:
+        return None
+    if smtp_configured():
+        raise AppException(
+            code="ERR_EMAIL_SEND_FAILED",
+            message="Hệ thống gửi email OTP đang gặp sự cố tạm thời. Vui lòng thử lại sau ít phút.",
+            status_code=503,
+        )
+    if os.getenv("ALLOW_DEV_OTP", "false").strip().lower() == "true":
+        return otp
+    return None
 
 
 def _find_user_by_identifier(db: Session, identifier: str) -> User | None:
@@ -88,15 +150,19 @@ def register(req: RegisterRequest, db: Session = Depends(get_db)):
         )
         raise AppException(code="ERR_AUTH_PHONE_EXISTS", message=msg, status_code=409)
 
-    otp = f"{random.randint(0, 999999):06d}"
-    expires = datetime.utcnow() + timedelta(minutes=10)
+    now_utc = datetime.utcnow()
+    otp = _generate_otp()
+    expires = now_utc + timedelta(minutes=10)
 
     if existing and not existing.is_verified:
         existing.hashed_password = get_password_hash(req.password)
         existing.full_name = req.full_name.strip()
         existing.phone = phone
         existing.otp_code = otp
+        existing.otp_purpose = "REGISTER"
         existing.otp_expires_at = expires
+        existing.otp_attempts = 0
+        existing.otp_sent_at = now_utc
         user = existing
     else:
         base_username = email.split("@")[0]
@@ -111,7 +177,10 @@ def register(req: RegisterRequest, db: Session = Depends(get_db)):
             phone=phone,
             role=ROLE_USER,
             otp_code=otp,
+            otp_purpose="REGISTER",
             otp_expires_at=expires,
+            otp_attempts=0,
+            otp_sent_at=now_utc,
             is_verified=False,
         )
         db.add(user)
@@ -127,6 +196,7 @@ def register(req: RegisterRequest, db: Session = Depends(get_db)):
         )
     db.refresh(user)
     sent = send_otp(user.email, otp)
+    dev_otp = _resolve_dev_otp(sent, otp)
     return ApiResponse.ok(
         TokenResponse(
             access_token="",
@@ -136,7 +206,7 @@ def register(req: RegisterRequest, db: Session = Depends(get_db)):
             full_name=user.full_name,
             requires_verification=True,
             email_sent=sent,
-            dev_otp=None if sent else otp,
+            dev_otp=dev_otp,
         )
     )
 
@@ -144,24 +214,30 @@ def register(req: RegisterRequest, db: Session = Depends(get_db)):
 @router.post("/resend-otp")
 def resend_otp(req: ResendOtpRequest, db: Session = Depends(get_db)):
     email = req.email.strip().lower()
-    user = db.query(User).filter(User.email == email).first()
+    user = db.query(User).filter(func.lower(User.email) == email).first()
     if not user:
         raise AppException(code="ERR_AUTH_007", message="Không tìm thấy tài khoản với email này", status_code=404)
     if user.is_verified:
         raise AppException(code="ERR_AUTH_008", message="Tài khoản này đã xác thực email rồi, bạn có thể đăng nhập ngay", status_code=400)
+    _enforce_otp_cooldown(user)
 
-    otp = f"{random.randint(0, 999999):06d}"
+    now_utc = datetime.utcnow()
+    otp = _generate_otp()
     user.otp_code = otp
-    user.otp_expires_at = datetime.utcnow() + timedelta(minutes=10)
+    user.otp_purpose = "REGISTER"
+    user.otp_expires_at = now_utc + timedelta(minutes=10)
+    user.otp_attempts = 0
+    user.otp_sent_at = now_utc
     db.commit()
 
     sent = send_otp(user.email, otp)
+    dev_otp = _resolve_dev_otp(sent, otp)
     return ApiResponse.ok(
         data={
             "email": user.email,
             "email_sent": sent,
-            "dev_otp": None if sent else otp,
-            "message": "Đã gửi lại mã OTP tới email của bạn" if sent else "SMTP chưa cấu hình; đã tạo mã OTP mới ở chế độ test",
+            "dev_otp": dev_otp,
+            "message": "Đã gửi lại mã OTP tới email của bạn" if sent else "SMTP chưa cấu hình; vui lòng xem mã OTP trên log máy chủ",
         }
     )
 
@@ -169,12 +245,24 @@ def resend_otp(req: ResendOtpRequest, db: Session = Depends(get_db)):
 @router.post("/verify-otp", response_model=ApiResponse[TokenResponse])
 def verify_otp(req: VerifyOtpRequest, db: Session = Depends(get_db)):
     email = req.email.strip().lower()
-    user = db.query(User).filter(User.email == email).first()
-    if not user or user.otp_code != req.otp_code.strip() or not user.otp_expires_at or user.otp_expires_at < datetime.utcnow():
+    user = db.query(User).filter(func.lower(User.email) == email).first()
+    if not user or not user.is_active:
         raise AppException(code="ERR_AUTH_006", message="Mã OTP không hợp lệ hoặc đã hết hạn", status_code=400)
+    if user.is_verified:
+        raise AppException(
+            code="ERR_AUTH_008",
+            message="Tài khoản này đã xác thực email. Vui lòng đăng nhập bằng mật khẩu.",
+            status_code=400,
+        )
+    if user.otp_purpose != "REGISTER" or not user.otp_code or not user.otp_expires_at or user.otp_expires_at < datetime.utcnow():
+        raise AppException(code="ERR_AUTH_006", message="Mã OTP không hợp lệ hoặc đã hết hạn", status_code=400)
+    if user.otp_code != req.otp_code.strip():
+        _record_failed_otp_attempt(db, user)
     user.is_verified = True
     user.otp_code = None
+    user.otp_purpose = None
     user.otp_expires_at = None
+    user.otp_attempts = 0
     db.commit()
     db.refresh(user)
     return ApiResponse.ok(_token_for(user))
@@ -183,7 +271,7 @@ def verify_otp(req: VerifyOtpRequest, db: Session = Depends(get_db)):
 @router.post("/login", response_model=ApiResponse[TokenResponse])
 def login(req: LoginRequest, db: Session = Depends(get_db)):
     email = req.email.strip().lower()
-    user = db.query(User).filter(User.email == email).first()
+    user = db.query(User).filter(func.lower(User.email) == email).first()
     if not user or not verify_password(req.password, user.hashed_password):
         raise AppException(code="ERR_AUTH_002", message="Email hoặc mật khẩu không chính xác", status_code=401)
     if not user.is_active:
@@ -244,23 +332,29 @@ def forgot_password(req: ForgotPasswordRequest, db: Session = Depends(get_db)):
                         status_code=403,
                     )
         raise AppException(code="ERR_AUTH_005", message="Tài khoản đã bị vô hiệu hóa", status_code=403)
+    _enforce_otp_cooldown(user)
 
-    otp = f"{random.randint(0, 999999):06d}"
+    now_utc = datetime.utcnow()
+    otp = _generate_otp()
     user.otp_code = otp
-    user.otp_expires_at = datetime.utcnow() + timedelta(minutes=10)
+    user.otp_purpose = "RESET_PASSWORD"
+    user.otp_expires_at = now_utc + timedelta(minutes=10)
+    user.otp_attempts = 0
+    user.otp_sent_at = now_utc
     db.commit()
 
     sent = send_password_reset_otp(user.email, otp)
+    dev_otp = _resolve_dev_otp(sent, otp)
     masked = _mask_email(user.email)
     return ApiResponse.ok(
         data={
             "masked_email": masked,
             "email_sent": sent,
-            "dev_otp": None if sent else otp,
+            "dev_otp": dev_otp,
             "message": (
                 f"Mã OTP đặt lại mật khẩu đã được gửi tới {masked}. Vui lòng kiểm tra hộp thư (kể cả mục Spam)."
                 if sent
-                else f"SMTP chưa cấu hình; mã OTP test cho {masked} đã được tạo."
+                else f"SMTP chưa cấu hình; mã OTP đặt lại mật khẩu cho {masked} đã được ghi trên log máy chủ."
             ),
         }
     )
@@ -269,8 +363,16 @@ def forgot_password(req: ForgotPasswordRequest, db: Session = Depends(get_db)):
 @router.post("/reset-password")
 def reset_password(req: ResetPasswordRequest, db: Session = Depends(get_db)):
     user = _find_user_by_identifier(db, req.identifier)
-    if not user or user.otp_code != req.otp_code.strip() or not user.otp_expires_at or user.otp_expires_at < datetime.utcnow():
+    if (
+        not user
+        or user.otp_purpose != "RESET_PASSWORD"
+        or not user.otp_code
+        or not user.otp_expires_at
+        or user.otp_expires_at < datetime.utcnow()
+    ):
         raise AppException(code="ERR_AUTH_006", message="Mã OTP không hợp lệ hoặc đã hết hạn", status_code=400)
+    if user.otp_code != req.otp_code.strip():
+        _record_failed_otp_attempt(db, user)
     if not user.is_active:
         if user.role == "SHIPPER":
             app = db.query(ShipperApplication).filter(ShipperApplication.user_id == user.id).first()
@@ -295,7 +397,9 @@ def reset_password(req: ResetPasswordRequest, db: Session = Depends(get_db)):
     user.hashed_password = get_password_hash(req.new_password)
     user.is_verified = True
     user.otp_code = None
+    user.otp_purpose = None
     user.otp_expires_at = None
+    user.otp_attempts = 0
     db.commit()
 
     return ApiResponse.ok(
@@ -327,6 +431,12 @@ def me(user: User = Depends(current_user)):
 @router.patch("/profile")
 def update_profile(req: UpdateProfileRequest, db: Session = Depends(get_db), user: User = Depends(current_user)):
     clean_phone = req.phone.strip() if req.phone else None
+    if user.phone and not clean_phone:
+        raise AppException(
+            code="ERR_PHONE_REQUIRED",
+            message="Không thể xóa trắng số điện thoại của tài khoản đã đăng ký SĐT. Vui lòng giữ nguyên hoặc cập nhật số hợp lệ mới.",
+            status_code=400,
+        )
     if clean_phone:
         dup_phone = db.query(User).filter(User.phone == clean_phone, User.id != user.id).first()
         if dup_phone:

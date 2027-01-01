@@ -24,7 +24,7 @@ def migrate_legacy_schema():
     from sqlalchemy import inspect, text
     tables = set(inspect(engine).get_table_names())
     additions = {
-        "users": {"username": "VARCHAR(100)", "phone": "VARCHAR(30)", "avatar_url": "VARCHAR(500)", "store_id": "VARCHAR(36)", "is_verified": "BOOLEAN DEFAULT 0", "otp_code": "VARCHAR(6)", "otp_expires_at": "DATETIME"},
+        "users": {"username": "VARCHAR(100)", "phone": "VARCHAR(30)", "avatar_url": "VARCHAR(500)", "store_id": "VARCHAR(36)", "is_verified": "BOOLEAN DEFAULT 0", "otp_code": "VARCHAR(6)", "otp_purpose": "VARCHAR(32)", "otp_expires_at": "DATETIME", "otp_attempts": "INTEGER DEFAULT 0", "otp_sent_at": "DATETIME"},
         "stores": {"latitude": "FLOAT", "longitude": "FLOAT"},
         "products": {"business_status": "VARCHAR(20) DEFAULT 'ACTIVE'", "sold_count": "INTEGER DEFAULT 0"},
         "orders": {
@@ -285,12 +285,14 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
 # Global Unhandled Exception Handler
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
+    import logging
+    logging.getLogger("utetech.api").exception("Unhandled exception on %s %s: %s", request.method, request.url.path, exc)
     return JSONResponse(
         status_code=500,
         content=ApiResponse.fail(
             code="ERR_SYS_002",
-            message="Lỗi hệ thống nội bộ không xác định",
-            details=str(exc)
+            message="Lỗi hệ thống nội bộ không xác định. Vui lòng thử lại sau.",
+            details=None
         ).model_dump()
     )
 

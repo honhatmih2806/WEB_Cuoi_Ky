@@ -381,10 +381,10 @@ export default function AdminWarehousePage() {
         const pm = preMeta.meta;
         setPreorderCounts({
           total: Number(pm.total || 0),
-          action_needed:
-            Number(pm.forwarded_to_admin || 0) +
-            Number(pm.customer_notified_eta || 0) +
-            Number(pm.admin_approved_eta || 0),
+          action_needed: Number(
+            pm.action_needed ??
+              (Number(pm.pending_admin || 0) + Number(pm.waiting_arrival || 0))
+          ),
         });
       }
       if (logMeta?.meta?.summary) {
@@ -1266,7 +1266,17 @@ export default function AdminWarehousePage() {
               variant="dark"
               onActionClick={(notif) => {
                 const t = (notif.notif_type || '').toUpperCase();
-                const url = notif.action_url || '';
+                const url = (notif.action_url || '').trim();
+                // Allow cross-portal notifications (e.g. personal preorder link or manager/shipper portal) to navigate cleanly
+                if (
+                  url.startsWith('/manager') ||
+                  url.startsWith('/profile') ||
+                  url.startsWith('/shipper') ||
+                  url.startsWith('/?') ||
+                  t === 'PREORDER_PAY_LINK'
+                ) {
+                  return false;
+                }
                 if (url.includes('sub=preorders') || t.startsWith('PREORDER_')) {
                   setActiveTab('warehouse_hub');
                   setWarehouseSubTab('preorders');
@@ -1555,10 +1565,13 @@ export default function AdminWarehousePage() {
             <AdminRevenueDashboard
               token={token}
               onNavigateTab={(tabId) => {
-                if (tabId === 'warehouse_hub') {
+                if (tabId === 'warehouse_hub' || tabId === 'inventory_oos' || tabId === 'inventory') {
                   setWhStockFilter('OUT_OF_STOCK');
                   setWhPage(1);
                   setWarehouseSubTab('warehouse');
+                  setActiveTab('warehouse_hub');
+                } else if (tabId === 'restocks') {
+                  setWarehouseSubTab('restocks');
                   setActiveTab('warehouse_hub');
                 } else {
                   setActiveTab(tabId as any);
@@ -2477,8 +2490,9 @@ export default function AdminWarehousePage() {
                         <td className="px-4 py-3 space-y-1.5 min-w-[210px]">
                           <select
                             value={ord.order_status}
+                            disabled={ord.order_status === 'CANCELLED' || ord.order_status === 'RETURNED'}
                             onChange={(e) => handleOrderStatusChange(ord.id, e.target.value)}
-                            className="w-full px-2.5 py-1.5 border border-brand-slate/25 rounded-lg text-sm bg-white font-semibold text-brand-dark focus:outline-none focus:border-brand-accent"
+                            className="w-full px-2.5 py-1.5 border border-brand-slate/25 rounded-lg text-sm bg-white font-semibold text-brand-dark focus:outline-none focus:border-brand-accent disabled:opacity-60 disabled:bg-gray-100 disabled:cursor-not-allowed"
                           >
                             <option value="PENDING">Chờ xác nhận</option>
                             <option value="PROCESSING">Đang đóng gói</option>
@@ -2488,7 +2502,10 @@ export default function AdminWarehousePage() {
                             <option value="RETURNED">Đã trả hàng - Hoàn tiền</option>
                             <option value="CANCELLED">Đã hủy</option>
                           </select>
-                          {shippers.length > 0 && (
+                          {shippers.length > 0 &&
+                            ord.order_status !== 'DELIVERED' &&
+                            ord.order_status !== 'CANCELLED' &&
+                            ord.order_status !== 'RETURNED' && (
                             <select
                               value={(ord as any).shipper_id || ''}
                               onChange={async (e) => {
@@ -2978,7 +2995,7 @@ export default function AdminWarehousePage() {
                   <input
                     type="tel"
                     inputMode="numeric"
-                    maxLength={10}
+                    maxLength={15}
                     value={newUser.phone}
                     onChange={(e) => setNewUser({ ...newUser, phone: sanitizePhoneInput(e.target.value) })}
                     placeholder="0912345678"
@@ -3240,7 +3257,7 @@ export default function AdminWarehousePage() {
                   <input
                     type="tel"
                     inputMode="numeric"
-                    maxLength={10}
+                    maxLength={15}
                     placeholder="VD: 0912345678"
                     value={newStore.phone}
                     onChange={(e) => {

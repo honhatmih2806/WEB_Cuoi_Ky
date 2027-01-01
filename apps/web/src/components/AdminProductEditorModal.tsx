@@ -366,7 +366,7 @@ export function AdminProductEditorModal({
           price: Number(price),
           original_price: originalPrice && originalPrice >= price ? Number(originalPrice) : Number(price),
           badge: badge.trim(),
-          thumbnail: effectiveThumb,
+          thumbnail: effectiveThumb ?? '',
           gallery: mediaList,
           brief_desc: briefDesc.trim(),
           full_desc: fullDesc.trim(),

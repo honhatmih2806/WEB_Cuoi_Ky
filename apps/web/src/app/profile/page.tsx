@@ -49,7 +49,7 @@ import { ProductImage } from '../../components/ProductImage';
 import { getOrderStatusMeta, OrderStatusProgress } from '../../components/OrderStatusProgress';
 import { AvatarUploadModal, UserAvatar } from '../../components/UserAvatar';
 import { NotificationBell } from '../../components/NotificationBell';
-import { sanitizePhoneInput, validateVietnamesePhone } from '../../services/validation';
+import { sanitizePhoneInput, validateStreetAddress, validateVietnamesePhone } from '../../services/validation';
 import { usePortalUrls } from '../../services/portalUrls';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
@@ -408,10 +408,22 @@ export default function UserProfilePage() {
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    const trimmedPhone = phone.trim();
+    if (profile?.phone && !trimmedPhone) {
+      notify('Không thể xóa trắng số điện thoại của tài khoản đã đăng ký SĐT.', true);
+      return;
+    }
+    if (trimmedPhone) {
+      const phoneCheck = validateVietnamesePhone(trimmedPhone);
+      if (!phoneCheck.valid) {
+        notify(phoneCheck.error || 'Số điện thoại không hợp lệ', true);
+        return;
+      }
+    }
     setBusy(true);
     setErrorMsg('');
     try {
-      const updated = await updateProfile({ full_name: fullName.trim(), phone: phone.trim() || undefined });
+      const updated = await updateProfile({ full_name: fullName.trim(), phone: trimmedPhone || undefined });
       setProfile(updated);
       try {
         const saved = JSON.parse(localStorage.getItem('utetech_auth') || '{}');
@@ -502,6 +514,16 @@ export default function UserProfilePage() {
     const wName = wards.find((w) => String(w.code) === addrForm.ward_code)?.name || '';
     if (!pName || !dName || !wName || !addrForm.street_detail.trim()) {
       notify('Vui lòng chọn đầy đủ Tỉnh/Thành, Quận/Huyện, Phường/Xã và số nhà', true);
+      return;
+    }
+    const phoneCheck = validateVietnamesePhone(addrForm.phone);
+    if (!phoneCheck.valid) {
+      notify(phoneCheck.error || 'Số điện thoại nhận hàng không hợp lệ', true);
+      return;
+    }
+    const streetCheck = validateStreetAddress(addrForm.street_detail);
+    if (!streetCheck.valid) {
+      notify(streetCheck.error || 'Địa chỉ số nhà/tên đường không hợp lệ', true);
       return;
     }
     setBusy(true);
@@ -734,9 +756,16 @@ export default function UserProfilePage() {
                 variant="dark"
                 onActionClick={(notif) => {
                   const t = (notif.notif_type || '').toUpperCase();
-                  const url = notif.action_url || '';
-                  if (t === 'PREORDER_PAY_LINK' || url.includes('preorder=')) {
-                    return false; // Let NotificationBell navigate directly to /?preorder=<code> to open CheckoutModal!
+                  const url = (notif.action_url || '').trim();
+                  // Let cross-portal notifications (admin/manager/shipper/checkout) navigate to their own portal
+                  if (
+                    url.startsWith('/admin') ||
+                    url.startsWith('/manager') ||
+                    url.startsWith('/shipper') ||
+                    t === 'PREORDER_PAY_LINK' ||
+                    url.includes('preorder=')
+                  ) {
+                    return false;
                   }
                   if (url.includes('tab=preorders') || t.startsWith('PREORDER_')) {
                     setActiveTab('preorders');
@@ -1402,8 +1431,9 @@ export default function UserProfilePage() {
                                       });
                                       setReviewRating(5);
                                       setReviewComment('');
+                                      setReviewMediaUrls([]);
                                     }}
-                                    className="px-3 py-1 rounded-lg bg-brand-accent/15 hover:bg-brand-accent border border-brand-accent/40 text-white text-xs font-bold transition"
+                                    className="px-3 py-1 rounded-lg bg-brand-accent hover:bg-brand-accentHover border border-brand-accent text-white text-xs font-bold transition shadow-sm"
                                   >
                                     ★ Đánh giá
                                   </button>
@@ -1769,7 +1799,7 @@ export default function UserProfilePage() {
                 <input
                   type="tel"
                   inputMode="numeric"
-                  maxLength={10}
+                  maxLength={15}
                   value={phone}
                   onChange={(e) => setPhone(sanitizePhoneInput(e.target.value))}
                   placeholder="VD: 0912345678"

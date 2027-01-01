@@ -49,6 +49,20 @@ class StoreUpdateInput(BaseModel):
     phone: Optional[str] = None
     is_active: Optional[bool] = None
 
+    @field_validator("address")
+    @classmethod
+    def check_update_store_address(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        return validate_vietnamese_address(v)
+
+    @field_validator("phone")
+    @classmethod
+    def check_update_store_phone(cls, v: Optional[str]) -> Optional[str]:
+        if v is None or not v.strip():
+            return None
+        return validate_vietnamese_phone(v)
+
 
 class AssignStoreManagerInput(BaseModel):
     manager_id: Optional[str] = None
@@ -317,7 +331,7 @@ def stores(db: Session = Depends(get_db), _: User = Depends(require_admin)):
     rows = db.query(Store).options(joinedload(Store.users)).order_by(Store.name.asc()).all()
     data = []
     for s in rows:
-        orders = db.query(Order).filter(Order.store_id == s.id, Order.order_status != "CANCELLED").all()
+        orders = db.query(Order).filter(Order.store_id == s.id, ~Order.order_status.in_(["CANCELLED", "RETURNED"])).all()
         mgr = next((u for u in s.users if u.role == "MANAGER" and u.is_active), None) or next(
             (u for u in s.users if u.role == "MANAGER"), None
         )
@@ -628,15 +642,18 @@ def decide_restock(request_id: str, payload: RestockDecision, db: Session = Depe
             db.rollback()
             raise AppException(code="ERR_PROD_001", message="Không tìm thấy sản phẩm trong Kho Tổng", status_code=404)
         c_stock = int(product.stock or 0)
-        eta_days = payload.estimated_days if payload.estimated_days else (3 if c_stock >= row.requested_qty else 10)
+        from_central = c_stock >= row.requested_qty
+        source_tag = "[NGUỒN: KHO TỔNG]" if from_central else "[NGUỒN: NHÀ CUNG CẤP]"
+        eta_days = payload.estimated_days if payload.estimated_days else (3 if from_central else 10)
         expected_dt = datetime.utcnow() + timedelta(days=eta_days)
         row.estimated_days = eta_days
         row.expected_arrival_at = expected_dt
-        row.admin_note = (payload.admin_note or "").strip() or (
+        base_note = (payload.admin_note or "").strip() or (
             f"Kho Tổng còn {c_stock} máy — vận chuyển nội bộ dự kiến {eta_days} ngày"
-            if c_stock >= row.requested_qty
+            if from_central
             else f"Kho Tổng hiện thiếu ({c_stock}/{row.requested_qty}) — nhập từ nhà cung cấp dự kiến {eta_days} ngày"
         )
+        row.admin_note = f"{source_tag} {base_note}" if source_tag not in base_note else base_note
         row.status = "IN_TRANSIT"
         record_inventory_log(
             db,
@@ -670,13 +687,14 @@ def decide_restock(request_id: str, payload: RestockDecision, db: Session = Depe
             db.rollback()
             raise AppException(code="ERR_PROD_001", message="Không tìm thấy sản phẩm trong Kho Tổng", status_code=404)
         prev_central = int(product.stock or 0)
-        # If approving directly from PENDING when central stock is insufficient, enforce stock check;
-        # if confirming arrival from IN_TRANSIT (supplier restock arrived), deliver cleanly to branch.
-        if row.status == "PENDING" and prev_central < row.requested_qty:
+        note_upper = (row.admin_note or "").upper()
+        is_supplier_source = "[NGUỒN: NHÀ CUNG CẤP]" in note_upper or "NHẬP TỪ NHÀ CUNG CẤP" in note_upper
+        # If transferring from central warehouse (PENDING direct approve or IN_TRANSIT marked central), enforce real stock
+        if not is_supplier_source and prev_central < row.requested_qty:
             db.rollback()
             raise AppException(
                 code="ERR_WAREHOUSE_STOCK",
-                message=f"Kho tổng hiện chỉ còn {prev_central}/{row.requested_qty}. Hãy bấm 'Duyệt & Báo ngày dự kiến' (10 ngày nhập hãng) hoặc nhập thêm Kho Tổng trước.",
+                message=f"Kho tổng hiện chỉ còn {prev_central}/{row.requested_qty}. Vui lòng nhập thêm Kho Tổng trước khi xác nhận xuất hàng (hoặc duyệt nguồn nhập hãng).",
                 status_code=409,
             )
         inv = (
@@ -699,13 +717,13 @@ def decide_restock(request_id: str, payload: RestockDecision, db: Session = Depe
                     updated_at=now,
                 )
             )
-        if prev_central >= row.requested_qty:
+        if not is_supplier_source:
             product.stock = prev_central - row.requested_qty
             delta_central = -row.requested_qty
             log_note = f"Xác nhận hàng về {target_store.name if target_store else row.store_id}: xuất {row.requested_qty} máy từ Kho Tổng ({prev_central} → {product.stock})"
         else:
-            delta_central = row.requested_qty
-            log_note = f"Xác nhận hàng nhập hãng (+{row.requested_qty} máy) đã về kho {target_store.name if target_store else row.store_id}"
+            delta_central = 0
+            log_note = f"Xác nhận hàng nhập từ Nhà cung cấp (+{row.requested_qty} máy) đã về thẳng kho {target_store.name if target_store else row.store_id} (không trừ Kho Tổng)"
 
         row.arrived_at = now
         row.status = "APPROVED"
@@ -837,30 +855,57 @@ def save_product_store_allocations(
     )
     inv_by_store = {inv.store_id: inv for inv in existing_invs}
 
-    total_delta = 0
+    from services.preorder_reservation import get_reserved_qty_for_store_product, get_reserved_stock_map
+
+    # Deduplicate store_id entries (reject duplicates to prevent phantom stock math)
+    seen_store_ids: set[str] = set()
+    dedup_allocs = []
     for alloc in payload.allocations:
         if alloc.store_id not in valid_stores:
             continue
+        if alloc.store_id in seen_store_ids:
+            db.rollback()
+            raise AppException(
+                code="ERR_ALLOC_DUP_STORE",
+                message="Danh sách phân bổ chứa chi nhánh bị trùng lặp. Vui lòng kiểm tra lại.",
+                status_code=400,
+            )
+        seen_store_ids.add(alloc.store_id)
+        dedup_allocs.append(alloc)
+
+    total_delta = 0
+    for alloc in dedup_allocs:
+        st_obj = valid_stores[alloc.store_id]
+        reserved_qty = get_reserved_qty_for_store_product(db, alloc.store_id, product_id)
+        if reserved_qty > 0:
+            if not alloc.assigned or alloc.stock < reserved_qty or alloc.business_status != "ACTIVE":
+                db.rollback()
+                raise AppException(
+                    code="ERR_PREORDER_RESERVED",
+                    message=(
+                        f"Chi nhánh {st_obj.name} ({st_obj.code}) đang giữ {reserved_qty} máy cho khách Đặt trước "
+                        f"chờ thanh toán. Không thể gỡ gán, tắt bán hoặc giảm tồn xuống dưới {reserved_qty} máy."
+                    ),
+                    status_code=409,
+                )
         inv = inv_by_store.get(alloc.store_id)
-        old_stock = inv.stock if inv else 0
+        old_stock = int(inv.stock or 0) if inv else 0
         if alloc.assigned:
             total_delta += alloc.stock - old_stock
         else:
             total_delta -= old_stock
 
-    if payload.deduct_from_central and total_delta > product.stock:
+    if payload.deduct_from_central and total_delta > int(product.stock or 0):
         db.rollback()
         raise AppException(
             code="ERR_WAREHOUSE_STOCK",
-            message=f"Kho tổng không đủ tồn kho để phân bổ (kho tổng còn {product.stock}, cần trích thêm {total_delta})",
+            message=f"Kho tổng không đủ tồn kho để phân bổ (kho tổng còn {int(product.stock or 0)}, cần trích thêm {total_delta})",
             status_code=409,
         )
 
     now = datetime.utcnow()
     assigned_count = 0
-    for alloc in payload.allocations:
-        if alloc.store_id not in valid_stores:
-            continue
+    for alloc in dedup_allocs:
         inv = inv_by_store.get(alloc.store_id)
         if alloc.assigned:
             assigned_count += 1
@@ -883,7 +928,7 @@ def save_product_store_allocations(
                 db.delete(inv)
 
     if payload.deduct_from_central:
-        product.stock = max(0, product.stock - total_delta)
+        product.stock = max(0, int(product.stock or 0) - total_delta)
 
     record_inventory_log(
         db,
@@ -918,6 +963,8 @@ def bulk_assign_products_to_store(
     db: Session = Depends(get_db),
     current_admin: User = Depends(require_admin),
 ):
+    from services.preorder_reservation import get_reserved_stock_map
+
     store = db.query(Store).filter(Store.id == store_id).first()
     if not store:
         raise AppException(code="ERR_STORE_001", message="Không tìm thấy chi nhánh/cơ sở", status_code=404)
@@ -941,21 +988,30 @@ def bulk_assign_products_to_store(
         .all()
     )
     inv_map = {inv.product_id: inv for inv in existing_invs}
+    reserved_map = get_reserved_stock_map(db, list(product_map.keys()), store_id=store_id)
 
     now = datetime.utcnow()
     created_count = 0
     updated_count = 0
     for pid, product in product_map.items():
         inv = inv_map.get(pid)
-        old_stock = inv.stock if inv else 0
+        old_stock = int(inv.stock or 0) if inv else 0
         target_stock = (old_stock + payload.stock) if (payload.mode == "add" and inv) else payload.stock
+        reserved_qty = reserved_map.get((store_id, pid), 0)
+        if reserved_qty > 0 and (target_stock < reserved_qty or payload.business_status != "ACTIVE"):
+            db.rollback()
+            raise AppException(
+                code="ERR_PREORDER_RESERVED",
+                message=f"Sản phẩm '{product.sku}' đang giữ {reserved_qty} máy cho khách Đặt trước tại {store.name}. Không thể giảm tồn dưới {reserved_qty} hoặc tắt bán.",
+                status_code=409,
+            )
         delta = target_stock - old_stock
 
-        if payload.deduct_from_central and delta > product.stock:
+        if payload.deduct_from_central and delta > int(product.stock or 0):
             db.rollback()
             raise AppException(
                 code="ERR_WAREHOUSE_STOCK",
-                message=f"Kho tổng không đủ tồn kho cho '{product.sku}' (còn {product.stock}, cần trích thêm {delta})",
+                message=f"Kho tổng không đủ tồn kho cho '{product.sku}' (còn {int(product.stock or 0)}, cần trích thêm {delta})",
                 status_code=409,
             )
 
@@ -978,7 +1034,7 @@ def bulk_assign_products_to_store(
 
         if payload.deduct_from_central:
             prev_c = int(product.stock or 0)
-            product.stock = max(0, product.stock - delta)
+            product.stock = max(0, prev_c - delta)
             if len(product_map) <= 15:
                 record_inventory_log(
                     db,
@@ -1021,6 +1077,8 @@ def bulk_unassign_products_from_stores(
     db: Session = Depends(get_db),
     current_admin: User = Depends(require_admin),
 ):
+    from services.preorder_reservation import get_reserved_stock_map
+
     target_store = None
     if payload.store_id:
         target_store = db.query(Store).filter(Store.id == payload.store_id).first()
@@ -1043,6 +1101,22 @@ def bulk_unassign_products_from_stores(
     if target_store:
         inv_q = inv_q.filter(StoreInventory.store_id == target_store.id)
     invs = inv_q.with_for_update().all()
+
+    reserved_map = get_reserved_stock_map(
+        db,
+        list(product_map.keys()),
+        store_id=target_store.id if target_store else None,
+    )
+    for inv in invs:
+        r_qty = reserved_map.get((inv.store_id, inv.product_id), 0)
+        if r_qty > 0:
+            p_sku = product_map[inv.product_id].sku if inv.product_id in product_map else inv.product_id
+            db.rollback()
+            raise AppException(
+                code="ERR_PREORDER_RESERVED",
+                message=f"Không thể bỏ gán sản phẩm '{p_sku}' vì chi nhánh đang giữ {r_qty} máy cho khách Đặt trước chờ thanh toán.",
+                status_code=409,
+            )
 
     removed_rows = 0
     refunded_units = 0

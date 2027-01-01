@@ -543,6 +543,8 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                         ? 'text-amber-700'
                         : product.stock > 0
                         ? 'text-emerald-700'
+                        : effectiveChainStock > 0
+                        ? 'text-sky-700'
                         : 'text-rose-600'
                     }`}
                   >
@@ -553,7 +555,9 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                       ? 'Tạm ngưng bán'
                       : product.stock > 0
                       ? `Còn hàng (${product.stock})`
-                      : 'Hết hàng'}
+                      : effectiveChainStock > 0
+                      ? `Còn tại CN khác (${effectiveChainStock})`
+                      : 'Hết hàng toàn chuỗi'}
                   </span>
                 </div>
               </div>

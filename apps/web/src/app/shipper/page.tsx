@@ -643,7 +643,7 @@ export default function ShipperPortalPage() {
                       type="tel"
                       required
                       inputMode="numeric"
-                      maxLength={10}
+                      maxLength={15}
                       placeholder="VD: 0912345678"
                       value={applyForm.phone}
                       onChange={(e) => setApplyForm({ ...applyForm, phone: sanitizePhoneInput(e.target.value) })}
@@ -876,7 +876,16 @@ export default function ShipperPortalPage() {
                 variant="dark"
                 onActionClick={(notif) => {
                   const t = (notif.notif_type || '').toUpperCase();
-                  if (t.startsWith('ORDER_') || t.startsWith('SHIPPER_') || notif.action_url?.includes('/shipper')) {
+                  const url = (notif.action_url || '').trim();
+                  if (
+                    url.startsWith('/admin') ||
+                    url.startsWith('/manager') ||
+                    url.startsWith('/profile') ||
+                    url.startsWith('/?')
+                  ) {
+                    return false;
+                  }
+                  if (t.startsWith('ORDER_') || t.startsWith('SHIPPER_') || url.includes('/shipper')) {
                     setActiveTab('orders');
                     loadData(token, statusFilter);
                     return true;

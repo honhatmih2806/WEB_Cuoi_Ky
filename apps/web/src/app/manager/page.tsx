@@ -380,10 +380,13 @@ export default function ManagerPage() {
         const m = preJson.meta;
         setPreorderCounts({
           total: Number(m.total || 0),
-          action_needed:
-            Number(m.pending_manager || 0) +
-            Number(m.admin_approved_eta || 0) +
-            Number(m.arrived_at_branch || 0),
+          action_needed: Number(
+            m.action_needed ??
+              (Number(m.pending_manager || 0) +
+                Number(m.need_notify_eta || 0) +
+                Number(m.need_send_paylink || 0) +
+                Number(m.overdue_unpaid || 0))
+          ),
         });
       }
     } catch (err: any) {
@@ -495,7 +498,7 @@ export default function ManagerPage() {
       });
       const json = await res.json();
       if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Đăng nhập thất bại');
-      if (json.data.role !== 'MANAGER' && json.data.role !== 'ADMIN') {
+      if (json.data.role !== 'MANAGER' && json.data.role !== 'ADMIN' && json.data.role !== 'SUPERADMIN') {
         throw new Error('Tài khoản này không có quyền Manager');
       }
       localStorage.removeItem('utetech_admin_token');
@@ -775,7 +778,17 @@ export default function ManagerPage() {
               variant="light"
               onActionClick={(notif) => {
                 const t = (notif.notif_type || '').toUpperCase();
-                const url = notif.action_url || '';
+                const url = (notif.action_url || '').trim();
+                // Allow cross-portal notifications (e.g. Admin viewing /manager clicking an /admin notification, or personal checkout link) to navigate cleanly
+                if (
+                  url.startsWith('/admin') ||
+                  url.startsWith('/profile') ||
+                  url.startsWith('/shipper') ||
+                  url.startsWith('/?') ||
+                  t === 'PREORDER_PAY_LINK'
+                ) {
+                  return false;
+                }
                 if (url.includes('tab=preorders') || t.startsWith('PREORDER_')) {
                   setActiveTab('preorders');
                   setPreorderRefreshKey((k) => k + 1);
@@ -1114,13 +1127,23 @@ export default function ManagerPage() {
             mode="manager"
             lockedStoreId={effectiveStoreId || undefined}
             onNavigateTab={(tabId) => {
-              if (tabId === 'inventory') {
+              if (tabId === 'inventory' || tabId === 'inventory_oos' || tabId === 'warehouse_hub') {
                 setInventorySubTab('stock');
                 setStatusFilter('OUT_OF_STOCK');
                 setInvPage(1);
                 setActiveTab('inventory');
-              } else {
-                setActiveTab(tabId as any);
+              } else if (tabId === 'restocks') {
+                setActiveTab('restocks');
+              } else if (
+                tabId === 'revenue' ||
+                tabId === 'orders' ||
+                tabId === 'preorders' ||
+                tabId === 'customers' ||
+                tabId === 'reviews' ||
+                tabId === 'ops' ||
+                tabId === 'shipper_apps'
+              ) {
+                setActiveTab(tabId);
               }
             }}
           />
@@ -1375,7 +1398,10 @@ export default function ManagerPage() {
                               Đã hủy{ord.cancelled_at ? ` (${ord.cancelled_at})` : ''}
                             </span>
                           )}
-                          {shippers.length > 0 && ord.order_status !== 'CANCELLED' && ord.order_status !== 'RETURNED' && (
+                          {shippers.length > 0 &&
+                            ord.order_status !== 'DELIVERED' &&
+                            ord.order_status !== 'CANCELLED' &&
+                            ord.order_status !== 'RETURNED' && (
                             <select
                               value={(ord as any).shipper_id || ''}
                               onChange={async (e) => {

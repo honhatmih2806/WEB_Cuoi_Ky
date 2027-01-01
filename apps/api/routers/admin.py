@@ -128,7 +128,7 @@ def get_admin_dashboard(db: Session = Depends(get_db), _: User = Depends(require
     products = db.query(Product).all()
     orders = db.query(Order).all()
 
-    total_revenue = sum(o.final_amount for o in orders if o.order_status != "CANCELLED")
+    total_revenue = sum(o.final_amount for o in orders if o.order_status not in {"CANCELLED", "RETURNED"})
     pending_orders = sum(1 for o in orders if o.order_status == "PENDING")
     total_stock_units = sum(p.stock for p in products)
     total_inventory_value = sum(p.stock * p.price for p in products)
@@ -179,7 +179,7 @@ def get_warehouse_inventory(
     )
     alert_count = int(out_of_stock_count) + int(low_stock_count)
 
-    # Aggregate PENDING restock requests from branch Managers to detect central warehouse shortages
+    # Aggregate PENDING & IN_TRANSIT restock requests from branch Managers to detect central warehouse shortages
     pending_rows = (
         db.query(
             RestockRequest.product_id,
@@ -188,7 +188,7 @@ def get_warehouse_inventory(
             Store.name,
         )
         .outerjoin(Store, RestockRequest.store_id == Store.id)
-        .filter(RestockRequest.status == "PENDING")
+        .filter(RestockRequest.status.in_(["PENDING", "IN_TRANSIT"]))
         .all()
     )
     pending_qty_map: dict[str, int] = {}
@@ -263,7 +263,7 @@ def get_warehouse_inventory(
     for p in products:
         pend_qty = pending_qty_map.get(p.id, 0)
         shortage_qty = max(0, pend_qty - int(p.stock or 0))
-        suggested_import_qty = int(math.ceil(pend_qty / 10.0) * 10) if shortage_qty > 0 else 0
+        suggested_import_qty = int(math.ceil(shortage_qty / 10.0) * 10) if shortage_qty > 0 else 0
         items.append({
             "id": p.id,
             "sku": p.sku,
@@ -384,7 +384,7 @@ def create_product(payload: ProductCreateInput, db: Session = Depends(get_db), c
         brief_desc=(payload.brief_desc or "").strip(),
         full_desc=(payload.full_desc or "").strip() or (payload.brief_desc or "").strip(),
         stock=payload.stock,
-        rating=5.0,
+        rating=0.0,
         review_count=0,
         is_featured=False,
         is_bundle=False,
@@ -767,27 +767,19 @@ def update_order_status(
     if not order:
         raise AppException(code="ERR_ORD_001", message="Không tìm thấy đơn hàng", status_code=404)
 
-    prev_status = order.order_status
-    if prev_status != "CANCELLED" and payload.order_status == "CANCELLED":
-        if order.store_id and order.items:
-            pids = sorted({i.product_id for i in order.items if i.product_id})
-            if pids:
-                invs = (
-                    db.query(StoreInventory)
-                    .filter(StoreInventory.store_id == order.store_id, StoreInventory.product_id.in_(pids))
-                    .order_by(StoreInventory.product_id.asc())
-                    .with_for_update()
-                    .all()
-                )
-                inv_map = {inv.product_id: inv for inv in invs}
-                for item in order.items:
-                    if item.product_id and item.product_id in inv_map:
-                        inv_map[item.product_id].stock += item.quantity
-                        inv_map[item.product_id].updated_at = datetime.utcnow()
-        order.cancelled_at = datetime.utcnow()
-        order.cancel_reason = order.cancel_reason or "Quản trị viên hủy đơn"
+    from services.order_state import restore_order_inventory, validate_order_transition
 
-    order.order_status = payload.order_status
+    prev_status = order.order_status
+    next_status = payload.order_status
+    validate_order_transition(prev_status, next_status, actor="admin")
+
+    if prev_status != next_status and next_status in {"CANCELLED", "RETURNED"}:
+        restore_order_inventory(db, order)
+        if next_status == "CANCELLED":
+            order.cancelled_at = datetime.utcnow()
+            order.cancel_reason = order.cancel_reason or "Quản trị viên hủy đơn"
+
+    order.order_status = next_status
     db.commit()
     return ApiResponse.ok(data={"id": order.id, "order_code": order.order_code, "order_status": order.order_status})
 

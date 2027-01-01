@@ -804,7 +804,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                       type="tel"
                       inputMode="numeric"
                       required
-                      maxLength={10}
+                      maxLength={15}
                       value={formData.phone}
                       onChange={(e) => {
                         const clean = sanitizePhoneInput(e.target.value);
@@ -1214,7 +1214,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   >
                     <div className="flex items-center justify-between">
                       <strong className="text-xs font-bold text-brand-dark">Giao Tiêu Chuẩn (NORMAL)</strong>
-                      <span className="text-xs text-emerald-700 font-semibold">Miễn phí</span>
+                      <span className="text-xs text-emerald-700 font-semibold">
+                        {selectedCarrier ? formatCurrency(selectedCarrier.base_fee) : 'Phí tiêu chuẩn ĐVVC'}
+                      </span>
                     </div>
                     <p className="text-xs text-brand-slate mt-1">Xử lý theo thứ tự thông thường (1–3 ngày).</p>
                   </div>

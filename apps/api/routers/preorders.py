@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 from typing import Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Query
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
 
@@ -14,6 +14,7 @@ from core.database import get_db
 from core.envelope import ApiResponse
 from core.exceptions import AppException
 from core.security import ADMIN_ROLES, current_user, require_admin, require_manager
+from core.validators import validate_vietnamese_phone
 from models.entities import Notification, PreOrder, Product, Store, StoreInventory, User
 from routers.manager import _resolve_target_store_id
 from services.email_service import (
@@ -48,6 +49,13 @@ class PreOrderCreateInput(BaseModel):
     quantity: int = Field(default=1, ge=1, le=20)
     customer_phone: Optional[str] = Field(default=None, max_length=30)
     note: Optional[str] = Field(default=None, max_length=500)
+
+    @field_validator("customer_phone")
+    @classmethod
+    def check_preorder_phone(cls, v: Optional[str]) -> Optional[str]:
+        if v is None or not v.strip():
+            return None
+        return validate_vietnamese_phone(v)
 
 
 class PreOrderNoteInput(BaseModel):
@@ -365,6 +373,13 @@ def get_preorder_for_payment(
         raise AppException(
             code="ERR_PREORDER_NOT_READY",
             message="Đơn đặt trước này chưa tới bước thanh toán. Vui lòng đợi thông báo hàng về từ cửa hàng.",
+            status_code=400,
+        )
+    deadline_dt = _resolve_payment_deadline(row)
+    if deadline_dt and datetime.utcnow() >= deadline_dt:
+        raise AppException(
+            code="ERR_PREORDER_EXPIRED",
+            message=f"Đơn đặt trước {row.preorder_code} đã quá thời hạn thanh toán {PAYMENT_WINDOW_DAYS} ngày (hạn cuối {deadline_dt.strftime('%d/%m/%Y %H:%M')}) và không còn khả dụng để thanh toán.",
             status_code=400,
         )
 
@@ -865,18 +880,21 @@ def admin_approve_preorder_eta(
         raise AppException(code="ERR_PREORDER_STATE", message="Yêu cầu này không ở trạng thái chờ Admin duyệt", status_code=400)
 
     c_stock = int(row.product.stock or 0) if row.product else 0
+    from_central = c_stock >= row.quantity
+    source_tag = "[NGUỒN: KHO TỔNG]" if from_central else "[NGUỒN: NHÀ CUNG CẤP]"
     eta_days = payload.estimated_days if payload.estimated_days else _suggest_eta_days(c_stock, row.quantity)
     expected_dt = datetime.utcnow() + timedelta(days=eta_days)
     stock_note = (
         f"Kho Tổng còn hàng ({c_stock} máy) — điều chuyển nội bộ dự kiến {eta_days} ngày"
-        if c_stock >= row.quantity
+        if from_central
         else f"Kho Tổng hiện hết/thiếu ({c_stock}/{row.quantity}) — nhập bổ sung từ hãng dự kiến {eta_days} ngày"
     )
 
     row.status = "ADMIN_APPROVED_ETA"
     row.estimated_days = eta_days
     row.expected_arrival_at = expected_dt
-    row.admin_note = (payload.admin_note or "").strip() or stock_note
+    base_note = (payload.admin_note or "").strip() or stock_note
+    row.admin_note = f"{source_tag} {base_note}" if source_tag not in base_note else base_note
     row.updated_at = datetime.utcnow()
 
     record_inventory_log(
@@ -940,14 +958,22 @@ def admin_mark_preorder_arrived(
         raise AppException(code="ERR_PROD_001", message="Không tìm thấy sản phẩm", status_code=404)
 
     prev_central = int(product.stock or 0)
-    if prev_central >= row.quantity:
+    note_upper = (row.admin_note or "").upper()
+    is_supplier_source = "[NGUỒN: NHÀ CUNG CẤP]" in note_upper or "NHẬP BỔ SUNG TỪ HÃNG" in note_upper
+    if not is_supplier_source:
+        if prev_central < row.quantity:
+            db.rollback()
+            raise AppException(
+                code="ERR_WAREHOUSE_STOCK",
+                message=f"Kho Tổng hiện chỉ còn {prev_central}/{row.quantity} máy cho đơn đặt trước {row.preorder_code}. Vui lòng nhập thêm vào Kho Tổng trước khi xác nhận xuất hàng.",
+                status_code=409,
+            )
         product.stock = prev_central - row.quantity
         stock_source_note = f"Xuất {row.quantity} máy từ Kho Tổng ({prev_central} → {product.stock}) giao chi nhánh cho đặt trước {row.preorder_code}"
         delta_central = -row.quantity
     else:
-        # Supplier restock arrived specifically for this pre-order -> deliver directly to branch without negative central stock
-        stock_source_note = f"Nhập mới {row.quantity} máy từ nhà cung cấp giao thẳng chi nhánh cho đặt trước {row.preorder_code}"
-        delta_central = row.quantity
+        stock_source_note = f"Nhập mới {row.quantity} máy từ nhà cung cấp giao thẳng chi nhánh cho đặt trước {row.preorder_code} (không trừ Kho Tổng)"
+        delta_central = 0
 
     inv = (
         db.query(StoreInventory)

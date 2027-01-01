@@ -202,7 +202,9 @@ def get_products(
     elif sort_by == "price_desc":
         q = q.order_by(Product.price.desc(), Product.id.desc())
     elif sort_by == "rating":
-        q = q.order_by(Product.rating.desc(), Product.review_count.desc())
+        from sqlalchemy import case
+        effective_rating = case((Product.review_count > 0, Product.rating), else_=0.0)
+        q = q.order_by(effective_rating.desc(), Product.review_count.desc(), Product.sold_count.desc())
     elif sort_by == "bestseller":
         if not query:
             q = q.filter(Product.sold_count > 10)
@@ -427,19 +429,32 @@ UPLOAD_MEDIA_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 os.makedirs(UPLOAD_MEDIA_DIR, exist_ok=True)
 
 
+ALLOWED_REVIEW_IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
+ALLOWED_REVIEW_VIDEO_EXTS = {".mp4", ".webm", ".mov"}
+
+
 @router.post("/reviews/upload-media")
 async def upload_review_media(
     file: UploadFile = File(...),
     user: User = Depends(get_current_user),
 ):
-    allowed_prefixes = ("image/", "video/")
     ctype = (file.content_type or "").lower()
-    if not any(ctype.startswith(p) for p in allowed_prefixes):
+    is_img = ctype.startswith("image/")
+    is_vid = ctype.startswith("video/")
+    if not (is_img or is_vid):
         raise AppException(code="ERR_MEDIA_TYPE", message="Chỉ hỗ trợ tải lên tệp hình ảnh hoặc video", status_code=400)
+    raw_ext = os.path.splitext(file.filename or "")[1].lower()
+    allowed_exts = ALLOWED_REVIEW_VIDEO_EXTS if is_vid else ALLOWED_REVIEW_IMAGE_EXTS
+    if raw_ext and raw_ext not in allowed_exts:
+        raise AppException(
+            code="ERR_MEDIA_TYPE",
+            message=f"Định dạng tệp '{raw_ext}' không được phép. Chỉ hỗ trợ ảnh (jpg, png, webp, gif) và video (mp4, webm, mov).",
+            status_code=400,
+        )
+    ext = raw_ext or (".mp4" if is_vid else ".jpg")
     content = await file.read()
     if len(content) > 15 * 1024 * 1024:
         raise AppException(code="ERR_MEDIA_SIZE", message="Dung lượng tệp tối đa 15MB", status_code=400)
-    ext = os.path.splitext(file.filename or "")[1].lower() or (".mp4" if ctype.startswith("video/") else ".jpg")
     fname = f"{uuid.uuid4().hex}{ext}"
     fpath = os.path.join(UPLOAD_MEDIA_DIR, fname)
     with open(fpath, "wb") as f:
@@ -485,6 +500,20 @@ def create_product_review(
         )
 
     resolved_store_id = payload.store_id or (delivered_row[1] if delivered_row else None)
+    if payload.rating is not None:
+        dup_q = db.query(Review).filter(
+            Review.product_id == product.id,
+            Review.user_id == user.id,
+            Review.rating.isnot(None),
+        )
+        if resolved_store_id:
+            dup_q = dup_q.filter(Review.store_id == resolved_store_id)
+        if dup_q.first():
+            raise AppException(
+                code="ERR_REVIEW_DUP",
+                message="Bạn đã đánh giá sao cho sản phẩm này tại chi nhánh này rồi.",
+                status_code=409,
+            )
 
     review = Review(
         product_id=product.id,

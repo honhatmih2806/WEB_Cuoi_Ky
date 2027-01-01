@@ -116,6 +116,19 @@ def get_revenue_profit_analytics(
     current_user: User = Depends(require_analytics_access),
 ):
     is_manager = current_user.role == ROLE_MANAGER
+    if is_manager:
+        if not current_user.store_id:
+            raise AppException(
+                code="ERR_AUTH_003",
+                message="Tài khoản Manager chưa được gán chi nhánh quản lý",
+                status_code=403,
+            )
+        if store_id and store_id != current_user.store_id:
+            raise AppException(
+                code="ERR_AUTH_003",
+                message="Manager chỉ được xem thống kê doanh thu của chi nhánh mình quản lý",
+                status_code=403,
+            )
     effective_store_id = current_user.store_id if is_manager else (store_id or None)
 
     stores = db.query(Store).order_by(Store.code.asc()).all()
@@ -162,7 +175,7 @@ def get_revenue_profit_analytics(
         status_agg[st_label]["count"] += 1
         status_agg[st_label]["amount"] += int(o.final_amount or 0)
 
-        if st_label == "CANCELLED":
+        if st_label in {"CANCELLED", "RETURNED"}:
             cancelled_orders += 1
             continue
 
@@ -170,8 +183,10 @@ def get_revenue_profit_analytics(
         if st_label == "DELIVERED":
             completed_orders += 1
 
-        rev = int(o.final_amount or 0)
+        # Merchandise revenue excludes pass-through carrier shipping fees so headline KPIs reconcile with category/product breakdowns
         discount = int(o.discount_amount or 0)
+        merch_gross = int(o.total_amount or 0)
+        rev = max(0, merch_gross - discount) if merch_gross > 0 else int(o.final_amount or 0)
         order_cogs = 0
         for it in o.items:
             line_sub = int(it.subtotal or (it.unit_price * it.quantity))
@@ -384,11 +399,12 @@ def get_revenue_profit_analytics(
         if effective_store_id:
             pq = pq.filter(Order.store_id == effective_store_id)
         for po in pq.all():
-            if (po.order_status or "PENDING") == "CANCELLED":
+            if (po.order_status or "PENDING") in {"CANCELLED", "RETURNED"}:
                 continue
             prev_orders += 1
-            p_rev = int(po.final_amount or 0)
             p_disc = int(po.discount_amount or 0)
+            p_gross = int(po.total_amount or 0)
+            p_rev = max(0, p_gross - p_disc) if p_gross > 0 else int(po.final_amount or 0)
             p_cogs = sum(int(round(int(it.subtotal or (it.unit_price * it.quantity)) * DEFAULT_COGS_RATIO)) for it in po.items)
             if p_cogs == 0 and p_rev > 0:
                 p_cogs = int(round((p_rev + p_disc) * DEFAULT_COGS_RATIO))
@@ -534,7 +550,7 @@ def get_revenue_profit_analytics(
             ),
             "metric_badge": f"{oos_count} hết · {low_stock_cnt} sắp hết",
             "action_label": "Mở Kho Hàng xử lý ngay",
-            "action_tab": "inventory" if is_manager else "warehouse_hub",
+            "action_tab": "inventory_oos",
         })
     if pending_orders_cnt > 0:
         insights.append({
@@ -563,7 +579,7 @@ def get_revenue_profit_analytics(
             ),
             "metric_badge": f"{pending_restock_cnt} phiếu chờ",
             "action_label": "Xem Phiếu Nhập Hàng" if is_manager else "Vào Duyệt Nhập Hàng",
-            "action_tab": "restocks" if is_manager else "warehouse_hub",
+            "action_tab": "restocks",
         })
     if not effective_store_id and top_store_item and top_store_share_pct >= 60 and len(by_store) > 1:
         insights.append({

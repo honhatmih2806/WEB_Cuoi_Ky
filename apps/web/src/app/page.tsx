@@ -322,14 +322,32 @@ export default function StoreHomePage() {
   }, [authUser?.access_token]);
 
   // Cart operations (require login so guest never pollutes another account's cart)
-  const mergeProductIntoCart = (items: CartItem[], product: Product, quantity: number): CartItem[] => {
+  const getMaxCartQty = (product: Product): number => {
+    const avail = Math.max(Number(product.chain_stock ?? 0), Number(product.stock ?? 0));
+    if (avail > 0) return Math.min(99, avail);
+    return 99;
+  };
+
+  const mergeProductIntoCart = (items: CartItem[], product: Product, quantity: number): { next: CartItem[]; capped: boolean; maxQty: number } => {
+    const maxQty = getMaxCartQty(product);
     const existing = items.find((item) => item.product.id === product.id);
     if (existing) {
-      return items.map((item) =>
-        item.product.id === product.id ? { ...item, quantity: item.quantity + quantity } : item
-      );
+      const desired = existing.quantity + quantity;
+      const clamped = Math.min(maxQty, desired);
+      return {
+        next: items.map((item) =>
+          item.product.id === product.id ? { ...item, quantity: clamped } : item
+        ),
+        capped: desired > maxQty,
+        maxQty,
+      };
     }
-    return [...items, { product, quantity }];
+    const clamped = Math.min(maxQty, Math.max(1, quantity));
+    return {
+      next: [...items, { product, quantity: clamped }],
+      capped: quantity > maxQty,
+      maxQty,
+    };
   };
 
   const handleAddToCart = (product: Product, quantity = 1) => {
@@ -341,13 +359,17 @@ export default function StoreHomePage() {
       showToast('Vui lòng đăng nhập để thêm sản phẩm vào giỏ hàng');
       return;
     }
-    const next = mergeProductIntoCart(cart, product, quantity);
+    const { next, capped, maxQty } = mergeProductIntoCart(cart, product, quantity);
     const updated = next.find((i) => i.product.id === product.id);
     setCart(next);
     if (updated) {
       upsertDbCartItem(product.id, updated.quantity);
     }
-    showToast(`Đã thêm "${product.title}" vào giỏ hàng`);
+    if (capped) {
+      showToast(`Đã đạt số lượng tối đa có thể mua (${maxQty} máy) cho "${product.title}"`);
+    } else {
+      showToast(`Đã thêm "${product.title}" vào giỏ hàng`);
+    }
   };
 
   const handleUpdateQuantity = (productId: string, quantity: number) => {
@@ -356,12 +378,18 @@ export default function StoreHomePage() {
       handleRemoveFromCart(productId);
       return;
     }
+    const existing = cart.find((item) => item.product.id === productId);
+    const maxQty = existing ? getMaxCartQty(existing.product) : 99;
+    const clamped = Math.min(maxQty, quantity);
+    if (quantity > maxQty) {
+      showToast(`Số lượng tối đa cho sản phẩm này là ${maxQty} máy.`);
+    }
     setCart((prev) =>
       prev.map((item) =>
-        item.product.id === productId ? { ...item, quantity } : item
+        item.product.id === productId ? { ...item, quantity: clamped } : item
       )
     );
-    upsertDbCartItem(productId, quantity);
+    upsertDbCartItem(productId, clamped);
   };
 
   const handleRemoveFromCart = (productId: string) => {
@@ -458,7 +486,7 @@ export default function StoreHomePage() {
     window.localStorage.setItem('utetech_auth', JSON.stringify(user));
     let nextCart = loadUserCart(user.user_id);
     if (pendingCartAdd) {
-      nextCart = mergeProductIntoCart(nextCart, pendingCartAdd.product, pendingCartAdd.quantity);
+      nextCart = mergeProductIntoCart(nextCart, pendingCartAdd.product, pendingCartAdd.quantity).next;
       saveUserCart(user.user_id, nextCart);
       showToast(`Xin chào ${user.full_name} — đã thêm "${pendingCartAdd.product.title}" vào giỏ hàng`);
       setPendingCartAdd(null);
@@ -1163,6 +1191,13 @@ export default function StoreHomePage() {
         isOpen={isCheckoutOpen}
         onClose={() => {
           setIsCheckoutOpen(false);
+          if (preorderCheckout && typeof window !== 'undefined') {
+            const url = new URL(window.location.href);
+            if (url.searchParams.has('preorder')) {
+              url.searchParams.delete('preorder');
+              window.history.replaceState({}, '', url.pathname + url.search);
+            }
+          }
           setPreorderCheckout(null);
         }}
         items={preorderCheckout ? preorderCheckout.items : cart}

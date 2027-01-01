@@ -25,7 +25,10 @@ class User(Base):
     store_id = Column(String(36), ForeignKey("stores.id", ondelete="SET NULL"), nullable=True)
     is_verified = Column(Boolean, nullable=False, default=False)
     otp_code = Column(String(6), nullable=True)
+    otp_purpose = Column(String(32), nullable=True)
     otp_expires_at = Column(DateTime, nullable=True)
+    otp_attempts = Column(Integer, nullable=False, default=0)
+    otp_sent_at = Column(DateTime, nullable=True)
     is_active = Column(Boolean, nullable=False, default=True)
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
     store = relationship("Store", back_populates="users", foreign_keys=[store_id])
@@ -90,7 +93,7 @@ class Product(Base):
     
     stock = Column(Integer, default=10)
     sold_count = Column(Integer, default=0)
-    rating = Column(Float, default=5.0)
+    rating = Column(Float, default=0.0)
     review_count = Column(Integer, default=0)
     
     is_featured = Column(Boolean, default=False)

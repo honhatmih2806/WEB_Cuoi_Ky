@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session, joinedload
 from core.database import get_db
 from core.envelope import ApiResponse
 from core.exceptions import AppException
-from core.security import ADMIN_ROLES, ROLE_SHIPPER, require_manager
+from core.security import ADMIN_ROLES, ROLE_SHIPPER, require_admin, require_manager
 from models.entities import Category, Order, Product, Promotion, ShippingCarrier, Store, User
 
 router = APIRouter(tags=["Operations"])
@@ -95,7 +95,7 @@ def ops_list_categories(db: Session = Depends(get_db), _: User = Depends(require
 
 
 @router.post("/ops/categories", status_code=201)
-def ops_create_category(payload: CategoryInput, db: Session = Depends(get_db), _: User = Depends(require_manager)):
+def ops_create_category(payload: CategoryInput, db: Session = Depends(get_db), _: User = Depends(require_admin)):
     slug = _slugify(payload.slug or payload.name)
     if db.query(Category).filter(Category.slug == slug).first():
         raise AppException(code="ERR_CAT_DUP", message=f"Slug danh mục '{slug}' đã tồn tại", status_code=409)
@@ -112,7 +112,7 @@ def ops_create_category(payload: CategoryInput, db: Session = Depends(get_db), _
 
 
 @router.patch("/ops/categories/{category_id}")
-def ops_update_category(category_id: str, payload: CategoryUpdateInput, db: Session = Depends(get_db), _: User = Depends(require_manager)):
+def ops_update_category(category_id: str, payload: CategoryUpdateInput, db: Session = Depends(get_db), _: User = Depends(require_admin)):
     cat = db.query(Category).filter(Category.id == category_id).first()
     if not cat:
         raise AppException(code="ERR_CAT_404", message="Không tìm thấy danh mục", status_code=404)
@@ -127,7 +127,7 @@ def ops_update_category(category_id: str, payload: CategoryUpdateInput, db: Sess
 
 
 @router.delete("/ops/categories/{category_id}")
-def ops_delete_category(category_id: str, db: Session = Depends(get_db), _: User = Depends(require_manager)):
+def ops_delete_category(category_id: str, db: Session = Depends(get_db), _: User = Depends(require_admin)):
     cat = db.query(Category).filter(Category.id == category_id).first()
     if not cat:
         raise AppException(code="ERR_CAT_404", message="Không tìm thấy danh mục", status_code=404)
@@ -148,7 +148,7 @@ class PromotionInput(BaseModel):
     discount_value: float = Field(..., gt=0)
     app_commission_rate: float = Field(default=5.0, ge=0, le=50)
     min_order_amount: int = Field(default=0, ge=0)
-    max_discount: int = Field(default=2000000, ge=0)
+    max_discount: int = Field(default=2000000, gt=0)
     store_id: Optional[str] = None
     is_active: bool = True
 
@@ -159,8 +159,23 @@ class PromotionUpdateInput(BaseModel):
     discount_value: Optional[float] = Field(default=None, gt=0)
     app_commission_rate: Optional[float] = Field(default=None, ge=0, le=50)
     min_order_amount: Optional[int] = Field(default=None, ge=0)
-    max_discount: Optional[int] = Field(default=None, ge=0)
+    max_discount: Optional[int] = Field(default=None, gt=0)
     is_active: Optional[bool] = None
+
+
+def _validate_promo_values(discount_type: str, discount_value: float, max_discount: Optional[int]) -> None:
+    if discount_type in ("PRODUCT_PERCENT", "SHIPPING_PERCENT") and discount_value > 100:
+        raise AppException(
+            code="ERR_PROMO_INVALID",
+            message="Phần trăm giảm giá không được vượt quá 100%",
+            status_code=400,
+        )
+    if max_discount is not None and max_discount <= 0:
+        raise AppException(
+            code="ERR_PROMO_INVALID",
+            message="Mức giảm tối đa phải lớn hơn 0đ",
+            status_code=400,
+        )
 
 
 def _fmt_promo(p: Promotion) -> dict:
@@ -180,13 +195,26 @@ def _fmt_promo(p: Promotion) -> dict:
 
 
 @router.get("/ops/promotions")
-def ops_list_promotions(db: Session = Depends(get_db), _: User = Depends(require_manager)):
-    rows = db.query(Promotion).order_by(Promotion.created_at.desc()).all()
+def ops_list_promotions(db: Session = Depends(get_db), user: User = Depends(require_manager)):
+    q = db.query(Promotion)
+    if user.role not in ADMIN_ROLES:
+        if not user.store_id:
+            raise AppException(code="ERR_AUTH_003", message="Tài khoản Manager chưa được gán chi nhánh quản lý", status_code=403)
+        q = q.filter(or_(Promotion.store_id == user.store_id, Promotion.store_id.is_(None)))
+    rows = q.order_by(Promotion.created_at.desc()).all()
     return ApiResponse.ok(data=[_fmt_promo(p) for p in rows])
 
 
 @router.post("/ops/promotions", status_code=201)
-def ops_create_promotion(payload: PromotionInput, db: Session = Depends(get_db), _: User = Depends(require_manager)):
+def ops_create_promotion(payload: PromotionInput, db: Session = Depends(get_db), user: User = Depends(require_manager)):
+    _validate_promo_values(payload.discount_type, payload.discount_value, payload.max_discount)
+    if user.role not in ADMIN_ROLES:
+        if not user.store_id:
+            raise AppException(code="ERR_AUTH_003", message="Tài khoản Manager chưa được gán chi nhánh quản lý", status_code=403)
+        effective_store_id = user.store_id
+    else:
+        effective_store_id = payload.store_id or None
+
     code = payload.code.strip().upper()
     if db.query(Promotion).filter(Promotion.code == code).first():
         raise AppException(code="ERR_PROMO_DUP", message=f"Mã khuyến mãi '{code}' đã tồn tại", status_code=409)
@@ -198,7 +226,7 @@ def ops_create_promotion(payload: PromotionInput, db: Session = Depends(get_db),
         app_commission_rate=payload.app_commission_rate,
         min_order_amount=payload.min_order_amount,
         max_discount=payload.max_discount,
-        store_id=payload.store_id or None,
+        store_id=effective_store_id,
         is_active=payload.is_active,
     )
     db.add(promo)
@@ -208,10 +236,21 @@ def ops_create_promotion(payload: PromotionInput, db: Session = Depends(get_db),
 
 
 @router.patch("/ops/promotions/{promo_id}")
-def ops_update_promotion(promo_id: str, payload: PromotionUpdateInput, db: Session = Depends(get_db), _: User = Depends(require_manager)):
+def ops_update_promotion(promo_id: str, payload: PromotionUpdateInput, db: Session = Depends(get_db), user: User = Depends(require_manager)):
     promo = db.query(Promotion).filter(Promotion.id == promo_id).first()
     if not promo:
         raise AppException(code="ERR_PROMO_404", message="Không tìm thấy chương trình khuyến mãi", status_code=404)
+    if user.role not in ADMIN_ROLES:
+        if not user.store_id or promo.store_id != user.store_id:
+            raise AppException(
+                code="ERR_AUTH_003",
+                message="Manager chỉ được chỉnh sửa khuyến mãi do chi nhánh mình tạo (khuyến mãi toàn chuỗi thuộc quyền Admin)",
+                status_code=403,
+            )
+    next_type = payload.discount_type or promo.discount_type
+    next_val = payload.discount_value if payload.discount_value is not None else promo.discount_value
+    next_max = payload.max_discount if payload.max_discount is not None else promo.max_discount
+    _validate_promo_values(next_type, next_val, next_max)
     for field in ("name", "discount_type", "discount_value", "app_commission_rate", "min_order_amount", "max_discount", "is_active"):
         val = getattr(payload, field)
         if val is not None:
@@ -221,10 +260,17 @@ def ops_update_promotion(promo_id: str, payload: PromotionUpdateInput, db: Sessi
 
 
 @router.delete("/ops/promotions/{promo_id}")
-def ops_delete_promotion(promo_id: str, db: Session = Depends(get_db), _: User = Depends(require_manager)):
+def ops_delete_promotion(promo_id: str, db: Session = Depends(get_db), user: User = Depends(require_manager)):
     promo = db.query(Promotion).filter(Promotion.id == promo_id).first()
     if not promo:
         raise AppException(code="ERR_PROMO_404", message="Không tìm thấy chương trình khuyến mãi", status_code=404)
+    if user.role not in ADMIN_ROLES:
+        if not user.store_id or promo.store_id != user.store_id:
+            raise AppException(
+                code="ERR_AUTH_003",
+                message="Manager chỉ được xóa khuyến mãi của riêng chi nhánh mình (khuyến mãi toàn chuỗi thuộc quyền Admin)",
+                status_code=403,
+            )
     db.delete(promo)
     db.commit()
     return ApiResponse.ok(data={"deleted": promo_id})
@@ -268,7 +314,7 @@ def ops_list_carriers(db: Session = Depends(get_db), _: User = Depends(require_m
 
 
 @router.post("/ops/carriers", status_code=201)
-def ops_create_carrier(payload: CarrierInput, db: Session = Depends(get_db), _: User = Depends(require_manager)):
+def ops_create_carrier(payload: CarrierInput, db: Session = Depends(get_db), _: User = Depends(require_admin)):
     code = payload.code.strip().upper()
     if db.query(ShippingCarrier).filter(ShippingCarrier.code == code).first():
         raise AppException(code="ERR_CARRIER_DUP", message=f"Mã nhà vận chuyển '{code}' đã tồn tại", status_code=409)
@@ -287,7 +333,7 @@ def ops_create_carrier(payload: CarrierInput, db: Session = Depends(get_db), _: 
 
 
 @router.patch("/ops/carriers/{carrier_id}")
-def ops_update_carrier(carrier_id: str, payload: CarrierUpdateInput, db: Session = Depends(get_db), _: User = Depends(require_manager)):
+def ops_update_carrier(carrier_id: str, payload: CarrierUpdateInput, db: Session = Depends(get_db), _: User = Depends(require_admin)):
     c = db.query(ShippingCarrier).filter(ShippingCarrier.id == carrier_id).first()
     if not c:
         raise AppException(code="ERR_CARRIER_404", message="Không tìm thấy nhà vận chuyển", status_code=404)
@@ -300,7 +346,7 @@ def ops_update_carrier(carrier_id: str, payload: CarrierUpdateInput, db: Session
 
 
 @router.delete("/ops/carriers/{carrier_id}")
-def ops_delete_carrier(carrier_id: str, db: Session = Depends(get_db), _: User = Depends(require_manager)):
+def ops_delete_carrier(carrier_id: str, db: Session = Depends(get_db), _: User = Depends(require_admin)):
     c = db.query(ShippingCarrier).filter(ShippingCarrier.id == carrier_id).first()
     if not c:
         raise AppException(code="ERR_CARRIER_404", message="Không tìm thấy nhà vận chuyển", status_code=404)
@@ -327,9 +373,9 @@ def ops_list_shippers(
         .filter(User.role == ROLE_SHIPPER, User.is_active == True)
     )
     if user.role not in ADMIN_ROLES:
-        # Manager sees shippers assigned to their own branch (plus unassigned legacy shippers)
-        if user.store_id:
-            q = q.filter(or_(User.store_id == user.store_id, User.store_id.is_(None)))
+        if not user.store_id:
+            raise AppException(code="ERR_AUTH_003", message="Tài khoản Manager chưa được gán chi nhánh quản lý", status_code=403)
+        q = q.filter(or_(User.store_id == user.store_id, User.store_id.is_(None)))
     elif store_id:
         q = q.filter(or_(User.store_id == store_id, User.store_id.is_(None)))
 
@@ -360,11 +406,18 @@ def ops_assign_shipper(
     order = db.query(Order).filter(Order.id == order_id).first()
     if not order:
         raise AppException(code="ERR_ORD_404", message="Không tìm thấy đơn hàng", status_code=404)
-    if user.role not in ADMIN_ROLES and user.store_id and order.store_id != user.store_id:
+    if user.role not in ADMIN_ROLES:
+        if not user.store_id or order.store_id != user.store_id:
+            raise AppException(
+                code="ERR_AUTH_003",
+                message="Manager chỉ được phân công Shipper cho đơn hàng thuộc chi nhánh mình quản lý",
+                status_code=403,
+            )
+    if order.order_status in {"CANCELLED", "DELIVERED", "RETURNED"}:
         raise AppException(
-            code="ERR_AUTH_003",
-            message="Manager chỉ được phân công Shipper cho đơn hàng thuộc chi nhánh mình quản lý",
-            status_code=403,
+            code="ERR_ORD_STATE",
+            message="Không thể phân công hoặc đổi Shipper cho đơn hàng đã giao, đã hủy hoặc đã hoàn trả",
+            status_code=400,
         )
     shipper_name = None
     if payload.shipper_id:

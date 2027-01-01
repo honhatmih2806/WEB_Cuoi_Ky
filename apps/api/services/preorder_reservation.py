@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta
 from typing import Dict, Iterable, Optional, Tuple
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -7,6 +8,18 @@ from models.entities import PreOrder
 # Pre-orders whose stock has already arrived at the branch and is held exclusively
 # for the pre-order customer until they either complete payment (COMPLETED) or cancel/reject.
 RESERVED_PREORDER_STATUSES = ("ARRIVED_AT_BRANCH", "READY_TO_PAY")
+PREORDER_PAYMENT_WINDOW_DAYS = 7
+
+
+def resolve_payment_deadline(po: PreOrder) -> Optional[datetime]:
+    """Return the UTC payment deadline for a READY_TO_PAY pre-order (7 days from link sent)."""
+    if po.payment_deadline_at:
+        return po.payment_deadline_at
+    if po.status == "READY_TO_PAY":
+        base = po.payment_link_sent_at or po.updated_at or po.created_at
+        if base:
+            return base + timedelta(days=PREORDER_PAYMENT_WINDOW_DAYS)
+    return None
 
 
 def get_reserved_stock_map(

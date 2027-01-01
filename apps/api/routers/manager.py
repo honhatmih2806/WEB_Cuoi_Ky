@@ -126,23 +126,43 @@ def update_inventory(
     db: Session = Depends(get_db),
     user: User = Depends(require_manager),
 ):
+    from services.preorder_reservation import get_reserved_qty_for_store_product
+
     target_store_id = _resolve_target_store_id(db, user, store_id)
-    inv = db.query(StoreInventory).filter(StoreInventory.store_id == target_store_id, StoreInventory.product_id == product_id).first()
+    inv = (
+        db.query(StoreInventory)
+        .filter(StoreInventory.store_id == target_store_id, StoreInventory.product_id == product_id)
+        .with_for_update()
+        .first()
+    )
     if not inv:
         raise AppException(code="ERR_STOCK_001", message="Sản phẩm chưa có tại chi nhánh", status_code=404)
     prev_stock = int(inv.stock or 0)
     prev_status = inv.business_status
+    reserved_qty = get_reserved_qty_for_store_product(db, target_store_id, product_id)
     if payload.stock is not None:
-        if user.role not in ADMIN_ROLES and payload.stock > inv.stock:
+        if user.role not in ADMIN_ROLES and payload.stock > prev_stock:
             raise AppException(
                 code="ERR_STOCK_RESTOCK_REQUIRED",
                 message="Manager không thể tự tăng tồn kho trực tiếp. Vui lòng gửi Phiếu yêu cầu nhập hàng để Admin duyệt xuất từ Kho Tổng.",
                 status_code=403,
             )
+        if reserved_qty > 0 and payload.stock < reserved_qty:
+            raise AppException(
+                code="ERR_PREORDER_RESERVED",
+                message=f"Chi nhánh đang giữ {reserved_qty} máy cho khách Đặt trước chờ thanh toán. Không thể giảm tồn xuống dưới {reserved_qty} máy.",
+                status_code=409,
+            )
         inv.stock = payload.stock
     if payload.business_status is not None:
         if payload.business_status not in {"ACTIVE", "PAUSED", "DISCONTINUED"}:
             raise AppException(code="ERR_STOCK_002", message="Trạng thái không hợp lệ", status_code=400)
+        if reserved_qty > 0 and payload.business_status != "ACTIVE":
+            raise AppException(
+                code="ERR_PREORDER_RESERVED",
+                message=f"Chi nhánh đang giữ {reserved_qty} máy cho khách Đặt trước chờ thanh toán. Không thể tạm ngưng hoặc dừng bán sản phẩm này.",
+                status_code=409,
+            )
         # Branch-scoped only: never overwrite global Product.business_status across other branches
         inv.business_status = payload.business_status
     inv.updated_at = datetime.utcnow()
@@ -226,7 +246,7 @@ def customers(
             "order_status": order.order_status,
         })
         row["order_count"] += 1
-        if order.order_status != "CANCELLED":
+        if order.order_status not in {"CANCELLED", "RETURNED"}:
             row["total_spent"] += order.final_amount
     registered = db.query(User).filter(User.store_id == target_store_id, User.role == "USER").all()
     for customer in registered:
@@ -410,7 +430,7 @@ def list_branch_orders(
     shipped_count = sum(1 for o in all_branch_orders if o.order_status == "SHIPPED")
     delivered_count = sum(1 for o in all_branch_orders if o.order_status == "DELIVERED")
     cancelled_count = sum(1 for o in all_branch_orders if o.order_status == "CANCELLED")
-    branch_revenue = sum(o.final_amount for o in all_branch_orders if o.order_status != "CANCELLED")
+    branch_revenue = sum(o.final_amount for o in all_branch_orders if o.order_status not in {"CANCELLED", "RETURNED"})
 
     q = (
         db.query(Order)
@@ -518,44 +538,18 @@ def update_branch_order_status(
             status_code=404,
         )
 
+    from services.order_state import restore_order_inventory, validate_order_transition
+
     prev_status = order.order_status
     next_status = payload.order_status
+    validate_order_transition(prev_status, next_status, actor="manager")
 
-    if prev_status == "CANCELLED" and next_status != "CANCELLED":
-        raise AppException(
-            code="ERR_ORD_004",
-            message="Đơn hàng đã hủy không thể chuyển sang trạng thái khác",
-            status_code=400,
-        )
-    if prev_status == "DELIVERED" and next_status == "CANCELLED":
-        raise AppException(
-            code="ERR_ORD_004",
-            message="Đơn hàng đã giao thành công không thể hủy",
-            status_code=400,
-        )
-
-    if prev_status != "CANCELLED" and next_status == "CANCELLED":
-        if order.store_id and order.items:
-            pids = sorted({i.product_id for i in order.items if i.product_id})
-            if pids:
-                invs = (
-                    db.query(StoreInventory)
-                    .filter(
-                        StoreInventory.store_id == order.store_id,
-                        StoreInventory.product_id.in_(pids),
-                    )
-                    .order_by(StoreInventory.product_id.asc())
-                    .with_for_update()
-                    .all()
-                )
-                inv_map = {inv.product_id: inv for inv in invs}
-                for item in order.items:
-                    if item.product_id and item.product_id in inv_map:
-                        inv_map[item.product_id].stock += item.quantity
-                        inv_map[item.product_id].updated_at = datetime.utcnow()
-        order.cancelled_at = datetime.utcnow()
-        reason = (payload.cancel_reason or "").strip()
-        order.cancel_reason = reason or order.cancel_reason or "Quản lý chi nhánh hủy đơn"
+    if prev_status != next_status and next_status in {"CANCELLED", "RETURNED"}:
+        restore_order_inventory(db, order)
+        if next_status == "CANCELLED":
+            order.cancelled_at = datetime.utcnow()
+            reason = (payload.cancel_reason or "").strip()
+            order.cancel_reason = reason or order.cancel_reason or "Quản lý chi nhánh hủy đơn"
 
     order.order_status = next_status
     db.commit()

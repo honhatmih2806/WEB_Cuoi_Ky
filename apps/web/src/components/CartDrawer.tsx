@@ -112,8 +112,16 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                           {item.quantity}
                         </span>
                         <button
+                          type="button"
                           onClick={() => onUpdateQuantity(item.product.id, item.quantity + 1)}
-                          className="px-2.5 py-0.5 text-xs text-brand-slate hover:text-brand-dark font-semibold"
+                          disabled={
+                            item.quantity >=
+                            Math.min(
+                              99,
+                              Math.max(Number(item.product.chain_stock ?? 0), Number(item.product.stock ?? 0)) || 99
+                            )
+                          }
+                          className="px-2.5 py-0.5 text-xs text-brand-slate hover:text-brand-dark disabled:opacity-35 disabled:cursor-not-allowed font-semibold"
                         >
                           +
                         </button>

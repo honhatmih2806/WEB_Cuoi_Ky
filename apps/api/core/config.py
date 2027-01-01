@@ -1,6 +1,9 @@
+import logging
 import os
 from pathlib import Path
 from pydantic_settings import BaseSettings
+
+_DEFAULT_DEV_JWT_SECRET = "utetechstore-super-secret-key-2026"
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 REPO_ROOT = PROJECT_ROOT.parent
@@ -41,3 +44,7 @@ class Settings(BaseSettings):
         extra = "allow"
 
 settings = Settings()
+if settings.JWT_SECRET == _DEFAULT_DEV_JWT_SECRET:
+    logging.getLogger("utetech.security").warning(
+        "[SECURITY WARNING] JWT_SECRET đang dùng giá trị mặc định cho môi trường dev. Hãy đặt JWT_SECRET mạnh trong .env trước khi triển khai online!"
+    )

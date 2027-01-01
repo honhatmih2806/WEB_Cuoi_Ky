@@ -2,8 +2,8 @@ import re
 import unicodedata
 
 VN_PHONE_REGEX = re.compile(r"^0[35789]\d{8}$")
-ALLOWED_ADDR_CHARS = re.compile(r"^[0-9A-Za-zÀ-ỹà-ỹĐđ\s,./\-()]+$")
-REPEAT_CHAR_REGEX = re.compile(r"(.)\1{3,}", re.IGNORECASE)
+ALLOWED_ADDR_CHARS = re.compile(r"^[0-9A-Za-zÀ-ỹà-ỹĐđ\s,./\-()']+$")
+REPEAT_CHAR_REGEX = re.compile(r"([^\d\s])\1{3,}", re.IGNORECASE)
 CONSONANT_CLUSTER_REGEX = re.compile(r"[bcdfghjklmnpqrstvwxz]{4,}")
 VOWEL_REGEX = re.compile(r"[aeiouy]")
 
@@ -11,6 +11,7 @@ ALLOWED_SHORT_ABBREVS = {
     "tp", "tphcm", "hcm", "hn", "dn", "q", "p", "tx", "tt",
     "ql", "tl", "kcn", "kdt", "cc", "ct", "bt", "td", "gv",
     "pmh", "lmd", "st", "nd", "bl", "ch", "th", "nh", "kh",
+    "ktx", "tnhh", "tttm", "ubnd", "cnc", "spkt", "dhqg", "hxh", "ccmn", "vpdd",
 }
 
 STREET_KEYWORDS = {
