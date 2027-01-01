@@ -259,9 +259,13 @@ export default function StoreHomePage() {
   }, [selectedBrand, selectedCategory, selectedStoreId, priceRange, searchQuery, sortBy]);
 
   useEffect(() => {
-    const delay = searchQuery.trim() ? 250 : 0;
-    const timer = setTimeout(() => {
-      loadData(currentPage);
+    const trimmed = searchQuery.trim();
+    const delay = trimmed ? 350 : 0;
+    const timer = setTimeout(async () => {
+      await loadData(currentPage);
+      if (trimmed) {
+        document.getElementById('catalog-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
     }, delay);
     return () => clearTimeout(timer);
   }, [selectedBrand, selectedCategory, selectedStoreId, priceRange, searchQuery, sortBy, currentPage]);
@@ -552,6 +556,9 @@ export default function StoreHomePage() {
         onOpenTracking={() => setIsTrackingOpen(true)}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
+        onSearchSubmit={() => {
+          document.getElementById('catalog-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }}
         selectedCategory={selectedCategory}
         onSelectCategory={(cat) => {
           setSelectedCategory(cat);
