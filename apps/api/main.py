@@ -14,7 +14,7 @@ from core.exceptions import AppException
 from routers import (
     products, categories, bundles, orders, advisor, admin, auth,
     manager, chain_admin, stores, locations, analytics, reviews,
-    user_features, operations, shipper,
+    user_features, operations, shipper, preorders,
 )
 
 # Create Database tables automatically on startup
@@ -24,7 +24,7 @@ def migrate_legacy_schema():
     from sqlalchemy import inspect, text
     tables = set(inspect(engine).get_table_names())
     additions = {
-        "users": {"username": "VARCHAR(100)", "phone": "VARCHAR(30)", "avatar_url": "VARCHAR(500)", "store_id": "VARCHAR(36)", "is_verified": "BOOLEAN DEFAULT 0", "otp_code": "VARCHAR(6)", "otp_expires_at": "DATETIME"},
+        "users": {"username": "VARCHAR(100)", "phone": "VARCHAR(30)", "avatar_url": "VARCHAR(500)", "store_id": "VARCHAR(36)", "is_verified": "BOOLEAN DEFAULT 0", "otp_code": "VARCHAR(6)", "otp_purpose": "VARCHAR(32)", "otp_expires_at": "DATETIME", "otp_attempts": "INTEGER DEFAULT 0", "otp_sent_at": "DATETIME"},
         "stores": {"latitude": "FLOAT", "longitude": "FLOAT"},
         "products": {"business_status": "VARCHAR(20) DEFAULT 'ACTIVE'", "sold_count": "INTEGER DEFAULT 0"},
         "orders": {
@@ -54,6 +54,16 @@ def migrate_legacy_schema():
             "replied_by_name": "VARCHAR(120)",
             "replied_by_role": "VARCHAR(20)",
             "replied_at": "DATETIME",
+        },
+        "restock_requests": {
+            "estimated_days": "INTEGER",
+            "expected_arrival_at": "DATETIME",
+            "arrived_at": "DATETIME",
+            "admin_note": "TEXT",
+        },
+        "pre_orders": {
+            "payment_link_sent_at": "DATETIME",
+            "payment_deadline_at": "DATETIME",
         },
     }
     with engine.begin() as conn:
@@ -275,12 +285,14 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
 # Global Unhandled Exception Handler
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
+    import logging
+    logging.getLogger("utetech.api").exception("Unhandled exception on %s %s: %s", request.method, request.url.path, exc)
     return JSONResponse(
         status_code=500,
         content=ApiResponse.fail(
             code="ERR_SYS_002",
-            message="Lỗi hệ thống nội bộ không xác định",
-            details=str(exc)
+            message="Lỗi hệ thống nội bộ không xác định. Vui lòng thử lại sau.",
+            details=None
         ).model_dump()
     )
 
@@ -301,10 +313,12 @@ app.include_router(reviews.router, prefix=settings.API_V1_STR)
 app.include_router(user_features.router, prefix=settings.API_V1_STR)
 app.include_router(operations.router, prefix=settings.API_V1_STR)
 app.include_router(shipper.router, prefix=settings.API_V1_STR)
+app.include_router(preorders.router, prefix=settings.API_V1_STR)
 
 UPLOADS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "uploads")
 os.makedirs(os.path.join(UPLOADS_DIR, "avatars"), exist_ok=True)
 os.makedirs(os.path.join(UPLOADS_DIR, "shippers"), exist_ok=True)
+os.makedirs(os.path.join(UPLOADS_DIR, "products"), exist_ok=True)
 app.mount("/uploads", StaticFiles(directory=UPLOADS_DIR), name="uploads")
 
 static_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")

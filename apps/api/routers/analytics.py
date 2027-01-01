@@ -10,7 +10,7 @@ from core.envelope import ApiResponse
 from core.exceptions import AppException
 from core.security import ADMIN_ROLES, ROLE_MANAGER, current_user as get_current_user
 from core.validators import strip_vietnamese_accents
-from models.entities import Order, OrderItem, Product, Review, Store, User
+from models.entities import Order, OrderItem, Product, RestockRequest, Review, Store, StoreInventory, User
 
 router = APIRouter(prefix="/analytics", tags=["Revenue & Profit Analytics"])
 
@@ -116,6 +116,19 @@ def get_revenue_profit_analytics(
     current_user: User = Depends(require_analytics_access),
 ):
     is_manager = current_user.role == ROLE_MANAGER
+    if is_manager:
+        if not current_user.store_id:
+            raise AppException(
+                code="ERR_AUTH_003",
+                message="Tài khoản Manager chưa được gán chi nhánh quản lý",
+                status_code=403,
+            )
+        if store_id and store_id != current_user.store_id:
+            raise AppException(
+                code="ERR_AUTH_003",
+                message="Manager chỉ được xem thống kê doanh thu của chi nhánh mình quản lý",
+                status_code=403,
+            )
     effective_store_id = current_user.store_id if is_manager else (store_id or None)
 
     stores = db.query(Store).order_by(Store.code.asc()).all()
@@ -162,7 +175,7 @@ def get_revenue_profit_analytics(
         status_agg[st_label]["count"] += 1
         status_agg[st_label]["amount"] += int(o.final_amount or 0)
 
-        if st_label == "CANCELLED":
+        if st_label in {"CANCELLED", "RETURNED"}:
             cancelled_orders += 1
             continue
 
@@ -170,8 +183,10 @@ def get_revenue_profit_analytics(
         if st_label == "DELIVERED":
             completed_orders += 1
 
-        rev = int(o.final_amount or 0)
+        # Merchandise revenue excludes pass-through carrier shipping fees so headline KPIs reconcile with category/product breakdowns
         discount = int(o.discount_amount or 0)
+        merch_gross = int(o.total_amount or 0)
+        rev = max(0, merch_gross - discount) if merch_gross > 0 else int(o.final_amount or 0)
         order_cogs = 0
         for it in o.items:
             line_sub = int(it.subtotal or (it.unit_price * it.quantity))
@@ -368,6 +383,244 @@ def get_revenue_profit_analytics(
 
     scope_store = store_map.get(effective_store_id) if effective_store_id else None
 
+    # --- Period-over-period comparison (for "Compared to What?" Storytelling) ---
+    prev_revenue = 0
+    prev_profit = 0
+    prev_orders = 0
+    comparison_label = "So với nửa đầu kỳ"
+    if days > 0:
+        comparison_label = f"So với {days} ngày trước đó"
+        prev_start = datetime.utcnow() - timedelta(days=days * 2)
+        prev_end = datetime.utcnow() - timedelta(days=days)
+        pq = db.query(Order).options(joinedload(Order.items)).filter(
+            Order.created_at >= prev_start,
+            Order.created_at < prev_end,
+        )
+        if effective_store_id:
+            pq = pq.filter(Order.store_id == effective_store_id)
+        for po in pq.all():
+            if (po.order_status or "PENDING") in {"CANCELLED", "RETURNED"}:
+                continue
+            prev_orders += 1
+            p_disc = int(po.discount_amount or 0)
+            p_gross = int(po.total_amount or 0)
+            p_rev = max(0, p_gross - p_disc) if p_gross > 0 else int(po.final_amount or 0)
+            p_cogs = sum(int(round(int(it.subtotal or (it.unit_price * it.quantity)) * DEFAULT_COGS_RATIO)) for it in po.items)
+            if p_cogs == 0 and p_rev > 0:
+                p_cogs = int(round((p_rev + p_disc) * DEFAULT_COGS_RATIO))
+            prev_revenue += p_rev
+            prev_profit += p_rev - p_cogs
+    elif len(trend_list) >= 2:
+        mid = len(trend_list) // 2
+        first_half = trend_list[:mid]
+        second_half = trend_list[mid:]
+        prev_revenue = sum(t["revenue"] for t in first_half)
+        prev_profit = sum(t["profit"] for t in first_half)
+        prev_orders = sum(t["orders"] for t in first_half)
+        # Scale comparison to compare latest half vs earlier half
+        cur_half_rev = sum(t["revenue"] for t in second_half)
+        cur_half_prof = sum(t["profit"] for t in second_half)
+        cur_half_ord = sum(t["orders"] for t in second_half)
+        comparison_label = "Xu hướng nửa sau so với nửa đầu"
+    else:
+        cur_half_rev = total_revenue
+        cur_half_prof = total_profit
+        cur_half_ord = active_orders_count
+
+    def _pct_delta(cur_v: int, prev_v: int) -> Optional[float]:
+        if prev_v <= 0:
+            return None
+        return round(((cur_v - prev_v) / prev_v) * 100.0, 1)
+
+    if days > 0:
+        rev_delta = _pct_delta(total_revenue, prev_revenue)
+        prof_delta = _pct_delta(total_profit, prev_profit)
+        ord_delta = _pct_delta(active_orders_count, prev_orders)
+        prev_aov = int(round(prev_revenue / prev_orders)) if prev_orders > 0 else 0
+        aov_delta = _pct_delta(avg_order_value, prev_aov)
+    elif len(trend_list) >= 2:
+        rev_delta = _pct_delta(cur_half_rev, prev_revenue)
+        prof_delta = _pct_delta(cur_half_prof, prev_profit)
+        ord_delta = _pct_delta(cur_half_ord, prev_orders)
+        prev_aov = int(round(prev_revenue / prev_orders)) if prev_orders > 0 else 0
+        cur_half_aov = int(round(cur_half_rev / cur_half_ord)) if cur_half_ord > 0 else 0
+        aov_delta = _pct_delta(cur_half_aov, prev_aov)
+    else:
+        rev_delta = prof_delta = ord_delta = aov_delta = None
+
+    # --- Operational Health, Bottlenecks & Actionable Storytelling Insights ---
+    pending_orders_cnt = status_agg.get("PENDING", {}).get("count", 0)
+    processing_orders_cnt = status_agg.get("PROCESSING", {}).get("count", 0)
+    shipped_orders_cnt = status_agg.get("SHIPPED", {}).get("count", 0)
+    returned_orders_cnt = (
+        status_agg.get("RETURN_REQUESTED", {}).get("count", 0)
+        + status_agg.get("RETURNED", {}).get("count", 0)
+    )
+    cancel_rate_pct = round((cancelled_orders / total_orders) * 100.0, 1) if total_orders > 0 else 0.0
+    completion_rate_pct = round((completed_orders / active_orders_count) * 100.0, 1) if active_orders_count > 0 else 0.0
+
+    if effective_store_id:
+        oos_count = (
+            db.query(StoreInventory)
+            .filter(StoreInventory.store_id == effective_store_id, StoreInventory.stock <= 0)
+            .count()
+        )
+        low_stock_cnt = (
+            db.query(StoreInventory)
+            .filter(
+                StoreInventory.store_id == effective_store_id,
+                StoreInventory.stock > 0,
+                StoreInventory.stock <= 5,
+            )
+            .count()
+        )
+        pending_restock_cnt = (
+            db.query(RestockRequest)
+            .filter(RestockRequest.store_id == effective_store_id, RestockRequest.status == "PENDING")
+            .count()
+        )
+        unreplied_qa_cnt = (
+            db.query(Review)
+            .filter(
+                Review.store_id == effective_store_id,
+                Review.is_comment_deleted == False,  # noqa: E712
+                Review.reply_content == None,  # noqa: E711
+            )
+            .count()
+        )
+    else:
+        oos_count = db.query(Product).filter(Product.stock <= 0).count()
+        low_stock_cnt = db.query(Product).filter(Product.stock > 0, Product.stock <= 10).count()
+        pending_restock_cnt = db.query(RestockRequest).filter(RestockRequest.status == "PENDING").count()
+        unreplied_qa_cnt = (
+            db.query(Review)
+            .filter(Review.is_comment_deleted == False, Review.reply_content == None)  # noqa: E712, E711
+            .count()
+        )
+
+    # Compute transparent Operational Health Score (0-100)
+    health_score = 100
+    if cancel_rate_pct > 15:
+        health_score -= 18
+    elif cancel_rate_pct > 5:
+        health_score -= 8
+    if pending_orders_cnt >= 5:
+        health_score -= 15
+    elif pending_orders_cnt > 0:
+        health_score -= min(10, pending_orders_cnt * 3)
+    if oos_count >= 10:
+        health_score -= 16
+    elif oos_count > 0:
+        health_score -= min(12, oos_count * 2)
+    if returned_orders_cnt > 0:
+        health_score -= min(12, returned_orders_cnt * 4)
+    if unreplied_qa_cnt >= 5:
+        health_score -= 8
+    elif unreplied_qa_cnt > 0:
+        health_score -= 4
+    if total_reviews > 0 and avg_rating < 4.0:
+        health_score -= 12
+    health_score = max(25, min(100, health_score))
+    health_level = "GOOD" if health_score >= 80 else ("WATCH" if health_score >= 60 else "ALERT")
+
+    # Pareto concentration (Top 3 products share of total revenue)
+    top3_rev = sum(p["revenue"] for p in top_products[:3])
+    top3_share_pct = round((top3_rev / total_revenue) * 100.0, 1) if total_revenue > 0 else 0.0
+    top_store_item = by_store[0] if by_store else None
+    top_store_share_pct = (
+        round((top_store_item["revenue"] / total_revenue) * 100.0, 1)
+        if (top_store_item and total_revenue > 0)
+        else 0.0
+    )
+    top_cat_item = by_category[0] if by_category else None
+    top_region_item = by_region[0] if by_region else None
+    peak_day_item = max(trend_list, key=lambda x: x["revenue"]) if trend_list else None
+
+    # Build prioritized storytelling insights (What -> Why -> So What -> Action)
+    insights: list[dict] = []
+    if oos_count > 0:
+        insights.append({
+            "id": "oos_risk",
+            "severity": "danger",
+            "chapter": "inventory",
+            "title": f"Cảnh báo mất doanh thu: {oos_count} mã sản phẩm đã hết tồn kho",
+            "detail": (
+                f"Hiện có {oos_count} sản phẩm về 0 máy và {low_stock_cnt} mã sắp hết tại "
+                f"{scope_store.name if scope_store else 'Kho Tổng'}. Cần nhập bổ sung sớm để tránh khách rời giỏ hàng."
+            ),
+            "metric_badge": f"{oos_count} hết · {low_stock_cnt} sắp hết",
+            "action_label": "Mở Kho Hàng xử lý ngay",
+            "action_tab": "inventory_oos",
+        })
+    if pending_orders_cnt > 0:
+        insights.append({
+            "id": "pending_orders",
+            "severity": "warning",
+            "chapter": "orders",
+            "title": f"Điểm nghẽn xử lý: {pending_orders_cnt} đơn hàng đang chờ xác nhận",
+            "detail": (
+                f"Còn {pending_orders_cnt} đơn mới chưa duyệt (và {processing_orders_cnt} đơn đang đóng gói). "
+                f"Duyệt nhanh giúp tăng tỷ lệ giao thành công (hiện đạt {completion_rate_pct}%)."
+            ),
+            "metric_badge": f"{pending_orders_cnt} chờ duyệt",
+            "action_label": "Đi tới Duyệt Đơn Hàng",
+            "action_tab": "orders",
+        })
+    if pending_restock_cnt > 0:
+        insights.append({
+            "id": "pending_restock",
+            "severity": "warning",
+            "chapter": "restocks",
+            "title": f"{pending_restock_cnt} phiếu yêu cầu nhập hàng đang chờ xử lý",
+            "detail": (
+                "Các chi nhánh đang chờ bổ sung tồn kho từ Kho Tổng để đảm bảo đủ hàng cho đơn mới."
+                if not is_manager
+                else "Chi nhánh đang có phiếu đề xuất nhập hàng chờ Admin phê duyệt xuất kho."
+            ),
+            "metric_badge": f"{pending_restock_cnt} phiếu chờ",
+            "action_label": "Xem Phiếu Nhập Hàng" if is_manager else "Vào Duyệt Nhập Hàng",
+            "action_tab": "restocks",
+        })
+    if not effective_store_id and top_store_item and top_store_share_pct >= 60 and len(by_store) > 1:
+        insights.append({
+            "id": "store_concentration",
+            "severity": "info",
+            "chapter": "growth",
+            "title": f"Phụ thuộc doanh thu cao vào {top_store_item['store_name']} ({top_store_share_pct}%)",
+            "detail": (
+                f"Chi nhánh dẫn đầu đóng góp {top_store_share_pct}% tổng doanh thu toàn chuỗi, trong khi các chi nhánh khác còn dư địa tăng trưởng. "
+                f"Nên phân bổ thêm SKU bán chạy và đẩy khuyến mãi địa phương cho chi nhánh thấp điểm."
+            ),
+            "metric_badge": f"{top_store_share_pct}% thị phần",
+            "action_label": "Xem Chuỗi Cửa Hàng",
+            "action_tab": "stores",
+        })
+    if top_cat_item and top3_share_pct > 0:
+        insights.append({
+            "id": "pareto_driver",
+            "severity": "positive",
+            "chapter": "market",
+            "title": f"Động lực tăng trưởng: Nhóm {top_cat_item['category_name']} dẫn dắt ({top_cat_item['share_pct']}%)",
+            "detail": (
+                f"Top 3 sản phẩm bán chạy nhất đang tạo ra {top3_share_pct}% tổng doanh thu"
+                + (f", tập trung mạnh tại {top_region_item['region_name']} ({top_region_item['share_pct']}%)." if top_region_item else ".")
+            ),
+            "metric_badge": f"Top 3 = {top3_share_pct}% DT",
+            "action_label": None,
+            "action_tab": None,
+        })
+    if unreplied_qa_cnt > 0:
+        insights.append({
+            "id": "unreplied_qa",
+            "severity": "info",
+            "chapter": "customer",
+            "title": f"Cơ hội chốt đơn: {unreplied_qa_cnt} câu hỏi / đánh giá chưa được phản hồi",
+            "detail": "Phản hồi sớm các thắc mắc sản phẩm giúp tăng tỷ lệ chuyển đổi mua hàng và giữ uy tín đánh giá sao vàng.",
+            "metric_badge": f"{unreplied_qa_cnt} chờ trả lời",
+            "action_label": "Trả lời Đánh Giá & Hỏi Đáp",
+            "action_tab": "reviews",
+        })
+
     return ApiResponse.ok(data={
         "scope": {
             "role": current_user.role,
@@ -389,6 +642,33 @@ def get_revenue_profit_analytics(
             "avg_daily_revenue": avg_daily_revenue,
             "total_units_sold": total_units_sold,
         },
+        "deltas": {
+            "comparison_label": comparison_label,
+            "revenue_pct": rev_delta,
+            "profit_pct": prof_delta,
+            "orders_pct": ord_delta,
+            "aov_pct": aov_delta,
+        },
+        "operations": {
+            "health_score": health_score,
+            "health_level": health_level,
+            "pending_orders": pending_orders_cnt,
+            "processing_orders": processing_orders_cnt,
+            "shipped_orders": shipped_orders_cnt,
+            "completed_orders": completed_orders,
+            "cancelled_orders": cancelled_orders,
+            "returned_orders": returned_orders_cnt,
+            "cancel_rate_pct": cancel_rate_pct,
+            "completion_rate_pct": completion_rate_pct,
+            "out_of_stock_count": oos_count,
+            "low_stock_count": low_stock_cnt,
+            "pending_restock_count": pending_restock_cnt,
+            "unreplied_qa_count": unreplied_qa_cnt,
+            "top3_product_share_pct": top3_share_pct,
+            "top_store_share_pct": top_store_share_pct,
+            "peak_day": peak_day_item,
+        },
+        "insights": insights[:5],
         "trend": trend_list,
         "by_store": by_store,
         "by_category": by_category,

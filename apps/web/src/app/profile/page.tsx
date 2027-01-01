@@ -1,7 +1,25 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Camera, MessageSquare, RefreshCw, ShieldCheck, Star, Store as StoreIcon } from 'lucide-react';
+import {
+  CalendarClock,
+  Camera,
+  EyeOff,
+  Heart,
+  KeyRound,
+  MapPin,
+  Menu,
+  MessageSquare,
+  PanelLeftClose,
+  PanelLeftOpen,
+  RefreshCw,
+  ShieldCheck,
+  ShoppingBag,
+  Star,
+  Store as StoreIcon,
+  User as UserIcon,
+  X,
+} from 'lucide-react';
 import { Order, Product, UserProfile } from '../../types';
 import {
   API_ORIGIN,
@@ -30,7 +48,8 @@ import { formatCurrency } from '../../components/ProductCard';
 import { ProductImage } from '../../components/ProductImage';
 import { getOrderStatusMeta, OrderStatusProgress } from '../../components/OrderStatusProgress';
 import { AvatarUploadModal, UserAvatar } from '../../components/UserAvatar';
-import { sanitizePhoneInput, validateVietnamesePhone } from '../../services/validation';
+import { NotificationBell } from '../../components/NotificationBell';
+import { sanitizePhoneInput, validateStreetAddress, validateVietnamesePhone } from '../../services/validation';
 import { usePortalUrls } from '../../services/portalUrls';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
@@ -65,9 +84,112 @@ interface MyReviewSummary {
   qa_count: number;
 }
 
+interface MyPreOrderItem {
+  id: string;
+  preorder_code: string;
+  product_id: string;
+  product_title: string;
+  product_sku: string;
+  product_slug: string;
+  product_price: number;
+  product_thumbnail: string;
+  store_id: string;
+  store_code: string;
+  store_name: string;
+  quantity: number;
+  status: string;
+  customer_note?: string | null;
+  manager_note?: string | null;
+  admin_note?: string | null;
+  estimated_days?: number | null;
+  expected_arrival_at?: string | null;
+  arrived_at?: string | null;
+  payment_link_sent_at?: string | null;
+  payment_deadline_at?: string | null;
+  is_payment_overdue?: boolean;
+  days_remaining?: number;
+  reject_reason?: string | null;
+  converted_order_code?: string | null;
+  payment_url?: string | null;
+  created_at?: string | null;
+}
+
+const PREORDER_STATUS_UI: Record<string, { label: string; cls: string; step: number }> = {
+  PENDING_MANAGER: {
+    label: 'Chờ Manager chi nhánh tiếp nhận',
+    cls: 'bg-amber-50 text-amber-800 border-amber-200',
+    step: 1,
+  },
+  FORWARDED_TO_ADMIN: {
+    label: 'Manager đã chuyển lên Kho Tổng (Admin)',
+    cls: 'bg-blue-50 text-blue-800 border-blue-200',
+    step: 1,
+  },
+  ADMIN_APPROVED_ETA: {
+    label: 'Admin đã duyệt · Chờ chi nhánh báo ngày',
+    cls: 'bg-indigo-50 text-indigo-800 border-indigo-200',
+    step: 2,
+  },
+  CUSTOMER_NOTIFIED_ETA: {
+    label: 'Đã chốt ngày hàng về dự kiến',
+    cls: 'bg-sky-50 text-sky-800 border-sky-200',
+    step: 2,
+  },
+  ARRIVED_AT_BRANCH: {
+    label: 'Hàng đã về chi nhánh · Chờ gửi Link thanh toán',
+    cls: 'bg-teal-50 text-teal-800 border-teal-200',
+    step: 3,
+  },
+  READY_TO_PAY: {
+    label: 'Hàng đã về! Sẵn sàng thanh toán',
+    cls: 'bg-emerald-100 text-emerald-900 border-emerald-300',
+    step: 4,
+  },
+  COMPLETED: {
+    label: 'Đã thanh toán hoàn tất',
+    cls: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+    step: 4,
+  },
+  REJECTED: {
+    label: 'Từ chối',
+    cls: 'bg-rose-50 text-rose-700 border-rose-200',
+    step: 0,
+  },
+  CANCELLED: {
+    label: 'Đã hủy',
+    cls: 'bg-slate-100 text-slate-600 border-slate-200',
+    step: 0,
+  },
+};
+
 export default function UserProfilePage() {
   const portalUrls = usePortalUrls();
-  const [activeTab, setActiveTab] = useState<'orders' | 'qa' | 'addresses' | 'saved' | 'info' | 'password'>('orders');
+  const [activeTab, setActiveTab] = useState<'orders' | 'preorders' | 'qa' | 'addresses' | 'saved' | 'info' | 'password'>('orders');
+  const [sidebarMode, setSidebarMode] = useState<'expanded' | 'collapsed' | 'hidden'>('expanded');
+
+  const updateSidebarMode = (mode: 'expanded' | 'collapsed' | 'hidden') => {
+    setSidebarMode(mode);
+    try {
+      localStorage.setItem('utetech_profile_sidebar_mode', mode);
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  useEffect(() => {
+    try {
+      const savedMode = localStorage.getItem('utetech_profile_sidebar_mode');
+      if (savedMode === 'expanded' || savedMode === 'collapsed' || savedMode === 'hidden') {
+        setSidebarMode(savedMode);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+  const [authToken, setAuthToken] = useState<string>('');
+  const [myPreOrders, setMyPreOrders] = useState<MyPreOrderItem[]>([]);
+  const [loadingPreOrders, setLoadingPreOrders] = useState<boolean>(false);
+  const [focusedPreOrderId, setFocusedPreOrderId] = useState<string>('');
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
   const [orderStatusFilter, setOrderStatusFilter] = useState<string>('ALL');
@@ -176,6 +298,48 @@ export default function UserProfilePage() {
     }
   };
 
+  const loadMyPreOrders = async (tokenOverride?: string) => {
+    const tokenToUse = tokenOverride || getStoredAuth()?.access_token;
+    if (!tokenToUse) return;
+    setLoadingPreOrders(true);
+    try {
+      const res = await fetch(`${API_BASE}/preorders/my`, {
+        headers: { Authorization: `Bearer ${tokenToUse}` },
+        cache: 'no-store',
+      });
+      const json = await res.json();
+      if (res.ok && json?.success) {
+        setMyPreOrders(Array.isArray(json.data) ? json.data : []);
+      }
+    } catch {
+      // non-blocking
+    } finally {
+      setLoadingPreOrders(false);
+    }
+  };
+
+  const handleCancelPreOrder = async (po: MyPreOrderItem) => {
+    const tokenToUse = authToken || getStoredAuth()?.access_token;
+    if (!tokenToUse) return;
+    setBusy(true);
+    try {
+      const res = await fetch(`${API_BASE}/preorders/${po.id}/cancel`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${tokenToUse}` },
+      });
+      const json = await res.json();
+      if (!res.ok || !json?.success) {
+        throw new Error(json?.error?.message || 'Không thể hủy đơn đặt trước');
+      }
+      notify(`Đã hủy yêu cầu đặt trước ${po.preorder_code}.`);
+      await loadMyPreOrders(tokenToUse);
+    } catch (err: any) {
+      notify(err.message || 'Lỗi hủy đặt trước', true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const loadAll = async () => {
     setLoading(true);
     try {
@@ -185,6 +349,7 @@ export default function UserProfilePage() {
         setLoading(false);
         return;
       }
+      setAuthToken(stored.access_token);
       const [me, myOrders, myAddrs, myWish, myViewed, provs] = await Promise.all([
         fetchProfile(),
         fetchMyOrders(),
@@ -204,6 +369,7 @@ export default function UserProfilePage() {
       setAddrForm((prev) => ({ ...prev, recipient_name: me.full_name || '', phone: me.phone || '' }));
       setNotSignedIn(false);
       loadMyReviews(stored.access_token);
+      loadMyPreOrders(stored.access_token);
     } catch (err: any) {
       if (String(err.message).includes('đăng nhập') || String(err.message).includes('Token')) {
         localStorage.removeItem('utetech_auth');
@@ -218,9 +384,15 @@ export default function UserProfilePage() {
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      const tabParam = new URLSearchParams(window.location.search).get('tab');
+      const params = new URLSearchParams(window.location.search);
+      const tabParam = params.get('tab');
+      const focusParam = params.get('focus');
+      if (focusParam) {
+        setFocusedPreOrderId(focusParam);
+      }
       if (
         tabParam === 'qa' ||
+        tabParam === 'preorders' ||
         tabParam === 'orders' ||
         tabParam === 'addresses' ||
         tabParam === 'saved' ||
@@ -236,10 +408,22 @@ export default function UserProfilePage() {
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    const trimmedPhone = phone.trim();
+    if (profile?.phone && !trimmedPhone) {
+      notify('Không thể xóa trắng số điện thoại của tài khoản đã đăng ký SĐT.', true);
+      return;
+    }
+    if (trimmedPhone) {
+      const phoneCheck = validateVietnamesePhone(trimmedPhone);
+      if (!phoneCheck.valid) {
+        notify(phoneCheck.error || 'Số điện thoại không hợp lệ', true);
+        return;
+      }
+    }
     setBusy(true);
     setErrorMsg('');
     try {
-      const updated = await updateProfile({ full_name: fullName.trim(), phone: phone.trim() || undefined });
+      const updated = await updateProfile({ full_name: fullName.trim(), phone: trimmedPhone || undefined });
       setProfile(updated);
       try {
         const saved = JSON.parse(localStorage.getItem('utetech_auth') || '{}');
@@ -330,6 +514,16 @@ export default function UserProfilePage() {
     const wName = wards.find((w) => String(w.code) === addrForm.ward_code)?.name || '';
     if (!pName || !dName || !wName || !addrForm.street_detail.trim()) {
       notify('Vui lòng chọn đầy đủ Tỉnh/Thành, Quận/Huyện, Phường/Xã và số nhà', true);
+      return;
+    }
+    const phoneCheck = validateVietnamesePhone(addrForm.phone);
+    if (!phoneCheck.valid) {
+      notify(phoneCheck.error || 'Số điện thoại nhận hàng không hợp lệ', true);
+      return;
+    }
+    const streetCheck = validateStreetAddress(addrForm.street_detail);
+    if (!streetCheck.valid) {
+      notify(streetCheck.error || 'Địa chỉ số nhà/tên đường không hợp lệ', true);
       return;
     }
     setBusy(true);
@@ -450,11 +644,40 @@ export default function UserProfilePage() {
     <main className="min-h-screen text-brand-dark">
       {/* Header */}
       <header className="bg-brand-dark text-white border-b border-brand-navy sticky top-0 z-30">
-        <div className="max-w-5xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-4">
+        <div className="max-w-[1440px] mx-auto px-4 lg:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() =>
+                updateSidebarMode(
+                  sidebarMode === 'hidden'
+                    ? 'expanded'
+                    : sidebarMode === 'expanded'
+                    ? 'collapsed'
+                    : 'hidden'
+                )
+              }
+              className="p-2 rounded-lg border border-brand-slate/40 bg-brand-navy hover:bg-brand-slate/40 hover:border-brand-accent text-brand-light transition"
+              title={
+                sidebarMode === 'expanded'
+                  ? 'Thu gọn thanh danh mục'
+                  : sidebarMode === 'collapsed'
+                  ? 'Ẩn hoàn toàn thanh danh mục'
+                  : 'Hiện thanh danh mục tài khoản'
+              }
+              aria-label="Đổi chế độ thanh danh mục"
+            >
+              {sidebarMode === 'hidden' ? (
+                <Menu className="w-4 h-4 text-brand-accent" />
+              ) : sidebarMode === 'collapsed' ? (
+                <PanelLeftOpen className="w-4 h-4 text-brand-accent" />
+              ) : (
+                <PanelLeftClose className="w-4 h-4 text-brand-light" />
+              )}
+            </button>
             <a
               href="/"
-              className="w-8 h-8 rounded-lg bg-brand-accent text-white font-black text-sm flex items-center justify-center"
+              className="w-8 h-8 rounded-lg bg-brand-accent text-white font-black text-sm flex items-center justify-center shrink-0"
             >
               UTE
             </a>
@@ -478,6 +701,16 @@ export default function UserProfilePage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {sidebarMode === 'hidden' && (
+              <button
+                type="button"
+                onClick={() => updateSidebarMode('expanded')}
+                className="px-3 py-1.5 text-xs font-bold bg-brand-accent text-white rounded-lg hover:bg-brand-accentHover transition inline-flex items-center gap-1.5"
+              >
+                <Menu className="w-3.5 h-3.5" />
+                Hiện Menu
+              </button>
+            )}
             {(profile.role === 'ADMIN' || profile.role === 'SUPERADMIN') && (
               <a
                 href={portalUrls.admin}
@@ -508,6 +741,57 @@ export default function UserProfilePage() {
                 Cổng Shipper
               </a>
             )}
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-brand-slate/50 text-brand-light rounded-lg hover:bg-brand-navy hover:text-brand-accent transition"
+              title="Tải lại trang"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Tải lại</span>
+            </button>
+            {authToken && (
+              <NotificationBell
+                token={authToken}
+                variant="dark"
+                onActionClick={(notif) => {
+                  const t = (notif.notif_type || '').toUpperCase();
+                  const url = (notif.action_url || '').trim();
+                  // Let cross-portal notifications (admin/manager/shipper/checkout) navigate to their own portal
+                  if (
+                    url.startsWith('/admin') ||
+                    url.startsWith('/manager') ||
+                    url.startsWith('/shipper') ||
+                    t === 'PREORDER_PAY_LINK' ||
+                    url.includes('preorder=')
+                  ) {
+                    return false;
+                  }
+                  if (url.includes('tab=preorders') || t.startsWith('PREORDER_')) {
+                    setActiveTab('preorders');
+                    if (notif.related_id) {
+                      setFocusedPreOrderId(notif.related_id);
+                      setTimeout(() => {
+                        document.getElementById(`my-preorder-${notif.related_id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                      }, 250);
+                      setTimeout(() => setFocusedPreOrderId(''), 4000);
+                    }
+                    loadMyPreOrders(authToken);
+                    return true;
+                  }
+                  if (url.includes('tab=orders') || t.startsWith('ORDER_')) {
+                    setActiveTab('orders');
+                    return true;
+                  }
+                  if (url.includes('tab=qa') || t.startsWith('REVIEW_') || t.startsWith('QA_')) {
+                    setActiveTab('qa');
+                    loadMyReviews(authToken);
+                    return true;
+                  }
+                  return false;
+                }}
+              />
+            )}
             <a
               href="/"
               className="px-3 py-1.5 text-sm font-medium border border-brand-slate/50 text-brand-light rounded-lg hover:bg-brand-navy"
@@ -522,52 +806,446 @@ export default function UserProfilePage() {
             </button>
           </div>
         </div>
-
-        {/* Navigation Tabs */}
-        <div className="bg-white text-brand-dark border-t border-brand-slate/15">
-          <div className="max-w-5xl mx-auto px-4 flex gap-6 text-sm font-semibold overflow-x-auto no-scrollbar">
-            {[
-              { id: 'orders', label: `Đơn Hàng Đã Đặt (${orders.length})`, badge: null },
-              {
-                id: 'qa',
-                label: `Hỏi Đáp & Phản Hồi (${myReviewSummary.total})`,
-                badge: myReviewSummary.replied_count > 0 ? `${myReviewSummary.replied_count} phản hồi` : null,
-              },
-              { id: 'addresses', label: `Sổ Địa Chỉ (${addresses.length})`, badge: null },
-              { id: 'saved', label: `Yêu Thích (${wishlistProducts.length}) & Đã Xem`, badge: null },
-              { id: 'info', label: 'Thông Tin Tài Khoản', badge: null },
-              { id: 'password', label: 'Đổi Mật Khẩu', badge: null },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id as any)}
-                className={`py-3 border-b-2 transition whitespace-nowrap inline-flex items-center gap-2 ${
-                  activeTab === tab.id
-                    ? 'border-brand-accent text-brand-dark font-bold'
-                    : 'border-transparent text-brand-slate hover:text-brand-dark'
-                }`}
-              >
-                <span>{tab.label}</span>
-                {tab.badge && (
-                  <span className="text-xs font-bold px-1.5 py-0.5 rounded-full bg-[#F6EEF3] text-[#6A1E55] border border-brand-accent/40">
-                    {tab.badge}
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
-        </div>
       </header>
 
-      <div className="max-w-5xl mx-auto px-4 py-8 space-y-6">
+      <div className="max-w-[1440px] mx-auto px-4 lg:px-6 py-6 flex flex-col lg:flex-row gap-6 items-start">
+        {/* Left Vertical Collapsible Sidebar Navigation (Expanded / Collapsed Icon Rail / Hidden) */}
+        {sidebarMode !== 'hidden' && (
+          <aside
+            className={`shrink-0 bg-white border border-brand-slate/15 rounded-2xl shadow-sm lg:sticky lg:top-20 transition-all duration-200 ${
+              sidebarMode === 'collapsed'
+                ? 'w-full lg:w-[76px] p-2'
+                : 'w-full lg:w-64 xl:w-72 p-3'
+            }`}
+          >
+            <div
+              className={`pb-2.5 mb-2 border-b border-brand-slate/10 flex items-center ${
+                sidebarMode === 'collapsed' ? 'justify-center gap-1 pt-1' : 'justify-between px-2 pt-1'
+              }`}
+            >
+              {sidebarMode === 'expanded' && (
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-brand-slate truncate">
+                    Danh Mục Tài Khoản
+                  </span>
+                  <span className="text-[10px] font-semibold text-[#6A1E55] bg-[#F6EEF3] border border-brand-accent/40 px-1.5 py-0.5 rounded shrink-0">
+                    7 mục
+                  </span>
+                </div>
+              )}
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => updateSidebarMode(sidebarMode === 'expanded' ? 'collapsed' : 'expanded')}
+                  className="p-1.5 rounded-lg text-brand-slate hover:text-brand-dark hover:bg-brand-light transition"
+                  title={sidebarMode === 'expanded' ? 'Thu gọn chỉ hiện icon' : 'Mở rộng thanh danh mục'}
+                  aria-label={sidebarMode === 'expanded' ? 'Thu gọn menu' : 'Mở rộng menu'}
+                >
+                  {sidebarMode === 'expanded' ? (
+                    <PanelLeftClose className="w-3.5 h-3.5" />
+                  ) : (
+                    <PanelLeftOpen className="w-3.5 h-3.5" />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => updateSidebarMode('hidden')}
+                  className="p-1.5 rounded-lg text-brand-slate hover:text-rose-700 hover:bg-rose-50 transition"
+                  title="Ẩn hoàn toàn thanh danh mục"
+                  aria-label="Ẩn thanh danh mục"
+                >
+                  <EyeOff className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+
+            <nav
+              className={
+                sidebarMode === 'collapsed'
+                  ? 'flex flex-row lg:flex-col gap-1 overflow-x-auto lg:overflow-visible no-scrollbar justify-start lg:items-center'
+                  : 'flex flex-col gap-1'
+              }
+              aria-label="Điều hướng tài khoản khách hàng"
+            >
+              {(() => {
+                const readyPreOrdersCount = myPreOrders.filter((p) => p.status === 'READY_TO_PAY').length;
+                const navItems: Array<{
+                  id: 'orders' | 'preorders' | 'qa' | 'addresses' | 'saved' | 'info' | 'password';
+                  index: string;
+                  label: string;
+                  subtitle: string;
+                  icon: React.ComponentType<{ className?: string }>;
+                  badge?: string;
+                  badgeType: 'accent' | 'warn' | 'neutral';
+                }> = [
+                  {
+                    id: 'orders',
+                    index: '01',
+                    label: 'Đơn Hàng Đã Đặt',
+                    subtitle: 'Theo dõi, nhận hàng & đánh giá',
+                    icon: ShoppingBag,
+                    badge: String(orders.length),
+                    badgeType: 'neutral',
+                  },
+                  {
+                    id: 'preorders',
+                    index: '02',
+                    label: 'Đặt Trước (Pre-Order)',
+                    subtitle: 'Tiến độ nhập hàng & link thanh toán',
+                    icon: CalendarClock,
+                    badge:
+                      readyPreOrdersCount > 0
+                        ? `${readyPreOrdersCount} sẵn sàng TT`
+                        : String(myPreOrders.length),
+                    badgeType: readyPreOrdersCount > 0 ? 'warn' : 'neutral',
+                  },
+                  {
+                    id: 'qa',
+                    index: '03',
+                    label: 'Hỏi Đáp & Phản Hồi',
+                    subtitle: 'Câu hỏi, đánh giá & trả lời cửa hàng',
+                    icon: MessageSquare,
+                    badge:
+                      myReviewSummary.replied_count > 0
+                        ? `${myReviewSummary.replied_count} phản hồi`
+                        : String(myReviewSummary.total),
+                    badgeType: myReviewSummary.replied_count > 0 ? 'accent' : 'neutral',
+                  },
+                  {
+                    id: 'addresses',
+                    index: '04',
+                    label: 'Sổ Địa Chỉ',
+                    subtitle: 'Địa chỉ giao hàng & mặc định',
+                    icon: MapPin,
+                    badge: String(addresses.length),
+                    badgeType: 'neutral',
+                  },
+                  {
+                    id: 'saved',
+                    index: '05',
+                    label: 'Yêu Thích & Đã Xem',
+                    subtitle: 'Sản phẩm đã lưu & xem gần đây',
+                    icon: Heart,
+                    badge: String(wishlistProducts.length),
+                    badgeType: 'neutral',
+                  },
+                  {
+                    id: 'info',
+                    index: '06',
+                    label: 'Thông Tin Tài Khoản',
+                    subtitle: 'Họ tên, SĐT & ảnh đại diện',
+                    icon: UserIcon,
+                    badgeType: 'neutral',
+                  },
+                  {
+                    id: 'password',
+                    index: '07',
+                    label: 'Đổi Mật Khẩu',
+                    subtitle: 'Bảo mật tài khoản đăng nhập',
+                    icon: KeyRound,
+                    badgeType: 'neutral',
+                  },
+                ];
+
+                return navItems.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = activeTab === item.id;
+                  const hasAlertDot =
+                    (item.badgeType === 'warn' || item.badgeType === 'accent') &&
+                    item.badge &&
+                    item.badge !== '0';
+
+                  if (sidebarMode === 'collapsed') {
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setActiveTab(item.id)}
+                        title={`${item.index}. ${item.label}${item.badge ? ` (${item.badge})` : ''}`}
+                        aria-label={`${item.index}. ${item.label}`}
+                        className={`relative w-11 h-11 rounded-xl transition flex items-center justify-center shrink-0 ${
+                          isActive
+                            ? 'bg-brand-dark text-brand-accent shadow-sm'
+                            : 'text-brand-slate hover:bg-brand-light hover:text-brand-dark'
+                        }`}
+                      >
+                        <Icon className="w-4 h-4" />
+                        {hasAlertDot && (
+                          <span
+                            className={`absolute top-1.5 right-1.5 w-2 h-2 rounded-full ring-2 ring-white ${
+                              item.badgeType === 'warn' ? 'bg-amber-500' : 'bg-teal-500'
+                            }`}
+                          />
+                        )}
+                      </button>
+                    );
+                  }
+
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setActiveTab(item.id)}
+                      className={`w-full text-left px-3 py-2.5 rounded-xl transition flex items-center gap-3 group ${
+                        isActive
+                          ? 'bg-brand-dark text-white shadow-sm'
+                          : 'text-brand-dark hover:bg-brand-light'
+                      }`}
+                    >
+                      <div
+                        className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition ${
+                          isActive
+                            ? 'bg-brand-accent text-white'
+                            : 'bg-brand-light text-brand-slate group-hover:bg-white group-hover:text-brand-dark'
+                        }`}
+                      >
+                        <Icon className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-1.5">
+                          <span
+                            className={`text-xs font-bold truncate ${
+                              isActive ? 'text-white' : 'text-brand-dark'
+                            }`}
+                          >
+                            {item.index}. {item.label}
+                          </span>
+                          {item.badge !== undefined && (
+                            <span
+                              className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full shrink-0 ${
+                                isActive
+                                  ? 'bg-brand-accent/20 text-brand-accent'
+                                  : item.badgeType === 'accent'
+                                  ? 'bg-teal-50 text-teal-700 border border-teal-200/70'
+                                  : item.badgeType === 'warn'
+                                  ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                                  : 'bg-gray-100 text-brand-slate'
+                              }`}
+                            >
+                              {item.badge}
+                            </span>
+                          )}
+                        </div>
+                        <p
+                          className={`text-[10px] truncate mt-0.5 ${
+                            isActive ? 'text-brand-light/75' : 'text-brand-slate'
+                          }`}
+                        >
+                          {item.subtitle}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                });
+              })()}
+            </nav>
+          </aside>
+        )}
+
+        {/* Main Content */}
+        <div className="flex-1 min-w-0 w-full space-y-6">
         {toast && (
-          <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-sm text-emerald-800 font-medium">
-            {toast}
+          <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-sm text-emerald-800 font-medium flex items-center justify-between gap-3">
+            <span>{toast}</span>
+            <button
+              type="button"
+              onClick={() => setToast('')}
+              aria-label="Đóng thông báo"
+              className="p-1 rounded hover:bg-emerald-200/60 text-emerald-800 shrink-0 transition"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
         )}
         {errorMsg && (
-          <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-sm text-rose-700 font-medium">
-            {errorMsg}
+          <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-sm text-rose-700 font-medium flex items-center justify-between gap-3">
+            <span>{errorMsg}</span>
+            <button
+              type="button"
+              onClick={() => setErrorMsg('')}
+              aria-label="Đóng cảnh báo"
+              className="p-1 rounded hover:bg-rose-200/60 text-rose-700 shrink-0 transition"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
+        {/* TAB: PRE-ORDERS */}
+        {activeTab === 'preorders' && (
+          <div className="space-y-4">
+            <div className="bg-white border border-brand-slate/15 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+              <div>
+                <h2 className="text-base font-extrabold text-brand-dark">Đơn Đặt Trước (Pre-Order)</h2>
+                <p className="text-xs text-brand-slate mt-0.5">
+                  Theo dõi tiến độ nhập hàng từ Chi nhánh &amp; Kho Tổng. Khi hàng về, nút <strong>Thanh Toán Ngay</strong> sẽ kích hoạt tại đây và gửi kèm qua Email.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => loadMyPreOrders()}
+                disabled={loadingPreOrders}
+                className="px-3.5 py-2 rounded-lg border border-brand-slate/25 text-xs font-semibold text-brand-dark hover:bg-brand-light transition"
+              >
+                {loadingPreOrders ? 'Đang tải...' : 'Làm mới'}
+              </button>
+            </div>
+
+            {myPreOrders.length === 0 ? (
+              <div className="bg-white border border-brand-slate/15 rounded-2xl p-10 text-center space-y-3 shadow-sm">
+                <h3 className="text-base font-bold text-brand-dark">Chưa có yêu cầu đặt trước nào</h3>
+                <p className="text-xs text-brand-slate max-w-md mx-auto">
+                  Khi gặp sản phẩm đang hết hàng tại chi nhánh, bạn có thể bấm nút <strong>Đặt trước</strong> để cửa hàng ưu tiên nhập hàng và thông báo ngay khi hàng về.
+                </p>
+                <a
+                  href="/"
+                  className="inline-block px-5 py-2.5 bg-brand-accent hover:bg-brand-accentHover text-brand-dark text-xs font-bold rounded-lg transition"
+                >
+                  Khám phá sản phẩm ngay
+                </a>
+              </div>
+            ) : (
+              myPreOrders.map((po) => {
+                const st = PREORDER_STATUS_UI[po.status] || {
+                  label: po.status,
+                  cls: 'bg-slate-100 text-slate-700 border-slate-200',
+                  step: 1,
+                };
+                const canCancel = !['COMPLETED', 'CANCELLED', 'REJECTED'].includes(po.status);
+                return (
+                  <div
+                    key={po.id}
+                    id={`my-preorder-${po.id}`}
+                    className={`rounded-2xl p-5 space-y-4 shadow-sm border transition-all duration-300 ${
+                      focusedPreOrderId === po.id
+                        ? 'bg-teal-50/60 border-brand-accent ring-2 ring-brand-accent'
+                        : po.status === 'READY_TO_PAY'
+                        ? 'bg-white border-emerald-400 ring-1 ring-emerald-200'
+                        : 'bg-white border-brand-slate/15'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="flex items-start gap-3 min-w-0">
+                        <div className="w-16 h-16 rounded-xl bg-brand-light border border-brand-slate/15 p-1.5 flex items-center justify-center shrink-0">
+                          <ProductImage src={po.product_thumbnail} alt={po.product_title} className="w-full h-full object-contain" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-mono text-sm font-extrabold text-brand-dark">{po.preorder_code}</span>
+                            <span className={`px-2.5 py-0.5 rounded-full border text-[11px] font-bold ${st.cls}`}>
+                              {st.label}
+                            </span>
+                          </div>
+                          <a
+                            href={`/?product=${encodeURIComponent(po.product_slug)}`}
+                            className="text-sm font-bold text-brand-dark hover:text-teal-700 transition line-clamp-1 mt-1 block"
+                          >
+                            {po.product_title}
+                          </a>
+                          <p className="text-xs text-brand-slate mt-0.5">
+                            Chi nhánh: <strong className="text-brand-dark">{po.store_name}</strong> · SL:{' '}
+                            <strong className="text-brand-dark">{po.quantity}</strong> · Đơn giá:{' '}
+                            <strong className="text-teal-700">{formatCurrency(po.product_price)}</strong> · Ngày tạo: {po.created_at}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        {po.status === 'READY_TO_PAY' && (
+                          <a
+                            href={`/?preorder=${encodeURIComponent(po.preorder_code)}`}
+                            className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition"
+                          >
+                            Thanh Toán Ngay →
+                          </a>
+                        )}
+                        {po.status === 'COMPLETED' && po.converted_order_code && (
+                          <span className="px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
+                            Đơn hàng: <span className="font-mono">{po.converted_order_code}</span>
+                          </span>
+                        )}
+                        {canCancel && (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => handleCancelPreOrder(po)}
+                            className="px-3 py-1.5 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-semibold transition"
+                          >
+                            Hủy đặt trước
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* 4-Step Progress Bar */}
+                    {st.step > 0 && (
+                      <div className="grid grid-cols-4 gap-2 pt-1 text-[11px]">
+                        {[
+                          { idx: 1, label: '1. Tiếp nhận & Chuyển kho' },
+                          { idx: 2, label: '2. Xác nhận ngày về' },
+                          { idx: 3, label: '3. Hàng đã về chi nhánh' },
+                          { idx: 4, label: '4. Thanh toán đơn' },
+                        ].map((s) => (
+                          <div
+                            key={s.idx}
+                            className={`px-2.5 py-1.5 rounded-lg border font-semibold text-center ${
+                              st.step >= s.idx
+                                ? 'bg-brand-dark text-brand-accent border-brand-dark'
+                                : 'bg-brand-light text-brand-slate border-brand-slate/15'
+                            }`}
+                          >
+                            {s.label}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* ETA / Payment Deadline / Notes */}
+                    {(po.estimated_days || po.expected_arrival_at || po.payment_deadline_at || po.reject_reason || po.manager_note || po.admin_note) && (
+                      <div className="p-3 rounded-xl bg-brand-light/70 border border-brand-slate/15 text-xs space-y-1">
+                        {po.estimated_days && (
+                          <div className="text-sky-900 font-semibold">
+                            Thời gian hàng về dự kiến: <strong>{po.estimated_days} ngày</strong>
+                            {po.expected_arrival_at ? ` (dự kiến ${po.expected_arrival_at})` : ''}
+                          </div>
+                        )}
+                        {po.arrived_at && (
+                          <div className="text-emerald-800 font-semibold">
+                            Hàng đã nhập kho chi nhánh lúc: <strong>{po.arrived_at}</strong>
+                          </div>
+                        )}
+                        {po.status === 'READY_TO_PAY' && po.payment_deadline_at && (
+                          <div
+                            className={`font-semibold ${
+                              po.is_payment_overdue ? 'text-rose-700' : 'text-amber-800'
+                            }`}
+                          >
+                            {po.is_payment_overdue
+                              ? `⚠ Đã quá hạn thanh toán 7 ngày (${po.payment_deadline_at}) — Quản lý chi nhánh có quyền hủy suất đặt trước bất cứ lúc nào.`
+                              : `⏱ Hạn thanh toán (7 ngày): ${po.payment_deadline_at} (còn ${po.days_remaining ?? 0} ngày — quá hạn chi nhánh có quyền hủy suất đặt trước).`}
+                          </div>
+                        )}
+                        {po.reject_reason && (
+                          <div className="text-rose-700 font-semibold">
+                            Lý do hủy / từ chối: <span>{po.reject_reason}</span>
+                          </div>
+                        )}
+                        {po.manager_note && (
+                          <div className="text-brand-slate">
+                            Phản hồi chi nhánh: <span className="text-brand-dark">{po.manager_note}</span>
+                          </div>
+                        )}
+                        {po.admin_note && !po.manager_note && (
+                          <div className="text-brand-slate">
+                            Ghi chú kho tổng: <span className="text-brand-dark">{po.admin_note}</span>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
           </div>
         )}
 
@@ -753,8 +1431,9 @@ export default function UserProfilePage() {
                                       });
                                       setReviewRating(5);
                                       setReviewComment('');
+                                      setReviewMediaUrls([]);
                                     }}
-                                    className="px-3 py-1 rounded-lg bg-brand-accent/15 hover:bg-brand-accent border border-brand-accent/40 text-white text-xs font-bold transition"
+                                    className="px-3 py-1 rounded-lg bg-brand-accent hover:bg-brand-accentHover border border-brand-accent text-white text-xs font-bold transition shadow-sm"
                                   >
                                     ★ Đánh giá
                                   </button>
@@ -1120,7 +1799,7 @@ export default function UserProfilePage() {
                 <input
                   type="tel"
                   inputMode="numeric"
-                  maxLength={10}
+                  maxLength={15}
                   value={phone}
                   onChange={(e) => setPhone(sanitizePhoneInput(e.target.value))}
                   placeholder="VD: 0912345678"
@@ -1394,6 +2073,7 @@ export default function UserProfilePage() {
             </div>
           </div>
         )}
+        </div>
       </div>
 
       <AvatarUploadModal

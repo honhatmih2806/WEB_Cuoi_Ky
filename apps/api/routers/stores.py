@@ -6,7 +6,8 @@ from sqlalchemy.orm import Session
 from core.database import get_db
 from core.envelope import ApiResponse
 from core.geo import haversine_km, resolve_location_coords, resolve_store_coords
-from models.entities import Product, Store, StoreInventory
+from models.entities import PreOrder, Product, Store, StoreInventory
+from services.preorder_reservation import get_reserved_stock_map
 
 router = APIRouter(prefix="/stores", tags=["Stores"])
 
@@ -20,6 +21,7 @@ class StoreAvailabilityRequest(BaseModel):
     items: List[AvailabilityCartItem] = Field(default_factory=list)
     province_name: Optional[str] = None
     district_name: Optional[str] = None
+    preorder_code: Optional[str] = None
 
 
 @router.get("")
@@ -158,6 +160,20 @@ def check_stores_availability(payload: StoreAvailabilityRequest, db: Session = D
     )
     inv_lookup = {(inv.store_id, inv.product_id): inv for inv in inventories}
 
+    exclude_preorder_id = None
+    if payload.preorder_code:
+        pre_row = (
+            db.query(PreOrder.id)
+            .filter(
+                PreOrder.preorder_code == payload.preorder_code.strip().upper(),
+                PreOrder.status == "READY_TO_PAY",
+            )
+            .first()
+        )
+        if pre_row:
+            exclude_preorder_id = pre_row[0]
+    reserved_map = get_reserved_stock_map(db, product_ids, exclude_preorder_id=exclude_preorder_id)
+
     # Track max fulfillable stock and assignment/business status counts across all active stores
     max_stock_by_product: dict[str, int] = {pid: 0 for pid in product_ids}
     product_has_any_store_ok: dict[str, bool] = {pid: False for pid in product_ids}
@@ -241,7 +257,7 @@ def check_stores_availability(payload: StoreAvailabilityRequest, db: Session = D
                 continue
 
             active_selling_count_by_product[pid] += 1
-            avail = max(0, int(inv.stock or 0))
+            avail = max(0, int(inv.stock or 0) - reserved_map.get((s.id, pid), 0))
             if avail > max_stock_by_product[pid]:
                 max_stock_by_product[pid] = avail
 

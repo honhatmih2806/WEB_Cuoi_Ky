@@ -4,7 +4,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Cpu, Layers, MessageSquare, Play, Search, ShieldCheck, Star, Store as StoreIcon, X } from 'lucide-react';
 import { Product, Review, StoreInfo, StoreRatingSummary } from '../types';
 import { formatCurrency } from './ProductCard';
-import { ProductImage } from './ProductImage';
+import { isVideoMediaUrl, ProductImage, resolveMediaUrl } from './ProductImage';
 import { API_ORIGIN, AuthUser, fetchProductBySlug } from '../services/api';
 import { LayerShell } from './LayerShell';
 
@@ -27,6 +27,7 @@ interface ProductDetailModalProps {
   onReviewSubmitted?: () => void;
   onClose: () => void;
   onAddToCart: (product: Product, quantity: number) => void;
+  onPreOrder?: (product: Product) => void;
 }
 
 export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
@@ -38,6 +39,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   onReviewSubmitted,
   onClose,
   onAddToCart,
+  onPreOrder,
 }) => {
   const [product, setProduct] = useState<Product | null>(initialProduct);
   const [activeImage, setActiveImage] = useState<string>('');
@@ -312,10 +314,19 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
     });
   }
 
+  const effectiveChainStock =
+    product.chain_stock !== undefined ? product.chain_stock : product.stock;
+
   const isLocked =
-    product.stock <= 0 ||
+    effectiveChainStock <= 0 ||
     product.business_status === 'DISCONTINUED' ||
     product.business_status === 'PAUSED';
+
+  const canPreOrder =
+    effectiveChainStock <= 0 &&
+    product.business_status !== 'DISCONTINUED' &&
+    product.business_status !== 'PAUSED' &&
+    Boolean(onPreOrder);
 
   return (
     <div
@@ -369,18 +380,28 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
         {/* Modal Body */}
         <div className="p-5 sm:p-8 overflow-y-auto space-y-8 flex-1">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
-            {/* Gallery Left Column (Slide 1: Video if present, Swipe / Arrows -> Layer 2+: Static Images) */}
+            {/* Gallery Left Column (Slide 1: Video if present, Swipe / Arrows -> Layer 2+: Static Images & Uploaded Videos) */}
             {(() => {
-              const mediaList =
-                product.gallery && product.gallery.length > 0
-                  ? product.gallery
-                  : [product.thumbnail];
-              const curIdx = Math.max(0, mediaList.indexOf(activeImage));
-              const currentMedia = mediaList[curIdx] || product.thumbnail;
-              const isVideoUrl = (url: string) => /\.(mp4|webm|mov|ogg)(\?.*)?$/i.test(url || '');
-              const currentIsVideo = isVideoUrl(currentMedia);
-              const goPrev = () => setActiveImage(mediaList[curIdx <= 0 ? mediaList.length - 1 : curIdx - 1]);
-              const goNext = () => setActiveImage(mediaList[curIdx >= mediaList.length - 1 ? 0 : curIdx + 1]);
+              const rawGallery = Array.isArray(product.gallery) ? product.gallery : [];
+              const mediaItems: string[] = [];
+              const seen = new Set<string>();
+              const pushMedia = (u?: string | null) => {
+                const clean = (u || '').trim();
+                if (clean && !seen.has(clean)) {
+                  seen.add(clean);
+                  mediaItems.push(clean);
+                }
+              };
+              // Preserve gallery order first so Slide 1 video (e.g. /videos/vd_review_laptop.mp4 or uploaded video) stays Slide 1
+              rawGallery.forEach((u) => pushMedia(u));
+              pushMedia(product.thumbnail);
+
+              const curIdx = Math.max(0, mediaItems.indexOf(activeImage));
+              const currentMedia = mediaItems[curIdx] || product.thumbnail;
+              const currentIsVideo = isVideoMediaUrl(currentMedia);
+              const videoCount = mediaItems.filter((u) => isVideoMediaUrl(u)).length;
+              const goPrev = () => setActiveImage(mediaItems[curIdx <= 0 ? mediaItems.length - 1 : curIdx - 1]);
+              const goNext = () => setActiveImage(mediaItems[curIdx >= mediaItems.length - 1 ? 0 : curIdx + 1]);
 
               return (
                 <div className="md:col-span-5 space-y-3">
@@ -388,15 +409,15 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                     <div className="absolute top-3 left-3 z-10 px-2.5 py-1 rounded-full bg-brand-dark/80 text-white text-[10px] font-bold flex items-center gap-1.5 backdrop-blur-sm">
                       {currentIsVideo && <Play className="w-3 h-3 text-brand-accent fill-brand-accent" />}
                       <span>
-                        {curIdx + 1} / {mediaList.length} · {currentIsVideo ? 'Video sản phẩm' : 'Ảnh sản phẩm'}
+                        {curIdx + 1} / {mediaItems.length} · {currentIsVideo ? 'Video sản phẩm' : 'Ảnh sản phẩm'}
                       </span>
                     </div>
 
                     {currentIsVideo ? (
                       <video
                         key={currentMedia}
-                        src={currentMedia}
-                        poster={product.thumbnail}
+                        src={resolveMediaUrl(currentMedia)}
+                        poster={resolveMediaUrl(product.thumbnail)}
                         controls
                         playsInline
                         preload="metadata"
@@ -410,7 +431,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                       />
                     )}
 
-                    {mediaList.length > 1 && (
+                    {mediaItems.length > 1 && (
                       <>
                         <button
                           type="button"
@@ -430,34 +451,56 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                         </button>
                       </>
                     )}
+
+                    {videoCount > 0 && !currentIsVideo && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const firstVid = mediaItems.find((u) => isVideoMediaUrl(u));
+                          if (firstVid) setActiveImage(firstVid);
+                        }}
+                        className="absolute bottom-3 right-3 z-10 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-brand-dark/90 hover:bg-brand-dark text-white text-[11px] font-bold shadow-md transition"
+                      >
+                        <Play className="w-3.5 h-3.5 text-brand-accent fill-brand-accent" />
+                        Xem Video ({videoCount})
+                      </button>
+                    )}
                   </div>
 
-                  {/* Thumbnails */}
-                  {mediaList.length > 1 && (
+                  {/* Thumbnails (Images & Videos) */}
+                  {(mediaItems.length > 1 || videoCount > 0) && (
                     <div className="flex gap-2 overflow-x-auto pb-1">
-                      {mediaList.map((img, idx) => {
-                        const isVid = isVideoUrl(img);
+                      {mediaItems.map((mediaUrl, idx) => {
+                        const isVid = isVideoMediaUrl(mediaUrl);
+                        const isSelected = curIdx === idx;
                         return (
                           <button
-                            key={idx}
+                            key={`${mediaUrl}-${idx}`}
                             type="button"
-                            onClick={() => setActiveImage(img)}
-                            className={`relative w-16 h-16 rounded-lg bg-brand-light border p-1 overflow-hidden transition shrink-0 ${
-                              curIdx === idx
+                            onClick={() => setActiveImage(mediaUrl)}
+                            title={isVid ? `Video ${idx + 1}` : `Hình ${idx + 1}`}
+                            className={`relative w-16 h-16 rounded-lg border overflow-hidden transition shrink-0 ${
+                              isVid ? 'bg-brand-dark' : 'bg-brand-light p-1'
+                            } ${
+                              isSelected
                                 ? 'border-brand-accent ring-2 ring-brand-accent/60'
                                 : 'border-brand-slate/20 hover:border-brand-slate'
                             }`}
                           >
-                            <ProductImage
-                              src={isVid ? product.thumbnail : img}
-                              alt={isVid ? 'Video sản phẩm' : `Hình ${idx + 1}`}
-                              className={`w-full h-full object-contain ${isVid ? 'opacity-75' : ''}`}
-                            />
-                            {isVid && (
-                              <span className="absolute inset-0 flex flex-col items-center justify-center bg-brand-dark/45 text-white">
-                                <Play className="w-4 h-4 fill-white" />
-                                <span className="text-[8px] font-extrabold tracking-wider mt-0.5">VIDEO</span>
-                              </span>
+                            {isVid ? (
+                              <div className="w-full h-full relative flex items-center justify-center">
+                                <ProductImage
+                                  src={product.thumbnail}
+                                  alt="Video sản phẩm"
+                                  className="w-full h-full object-contain opacity-65"
+                                />
+                                <span className="absolute inset-0 flex flex-col items-center justify-center bg-brand-dark/45 text-white">
+                                  <Play className="w-4 h-4 fill-white" />
+                                  <span className="text-[8px] font-extrabold tracking-wider mt-0.5">VIDEO</span>
+                                </span>
+                              </div>
+                            ) : (
+                              <ProductImage src={mediaUrl} alt={`Hình ${idx + 1}`} className="w-full h-full object-contain" />
                             )}
                           </button>
                         );
@@ -500,6 +543,8 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                         ? 'text-amber-700'
                         : product.stock > 0
                         ? 'text-emerald-700'
+                        : effectiveChainStock > 0
+                        ? 'text-sky-700'
                         : 'text-rose-600'
                     }`}
                   >
@@ -510,7 +555,9 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                       ? 'Tạm ngưng bán'
                       : product.stock > 0
                       ? `Còn hàng (${product.stock})`
-                      : 'Hết hàng'}
+                      : effectiveChainStock > 0
+                      ? `Còn tại CN khác (${effectiveChainStock})`
+                      : 'Hết hàng toàn chuỗi'}
                   </span>
                 </div>
               </div>
@@ -577,7 +624,14 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                   <button
                     type="button"
                     disabled={isLocked}
-                    onClick={() => setQuantity(Math.min(Math.max(1, product.stock), quantity + 1))}
+                    onClick={() =>
+                      setQuantity(
+                        Math.min(
+                          Math.max(1, product.stock > 0 ? product.stock : effectiveChainStock),
+                          quantity + 1
+                        )
+                      )
+                    }
                     className="px-3 py-2 text-sm text-brand-slate hover:text-brand-dark font-semibold disabled:opacity-40"
                   >
                     +
@@ -587,22 +641,31 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    onAddToCart(product, quantity);
-                    closeProductLayer();
+                    if (!isLocked) {
+                      onAddToCart(product, quantity);
+                      closeProductLayer();
+                    } else if (canPreOrder && onPreOrder) {
+                      closeProductLayer();
+                      onPreOrder(product);
+                    }
                   }}
-                  disabled={isLocked}
+                  disabled={isLocked && !canPreOrder}
                   className={`flex-1 py-3 px-5 text-xs font-bold rounded-lg transition shadow-sm ${
-                    isLocked
-                      ? 'bg-brand-light text-brand-slate/60 border border-brand-slate/20 cursor-not-allowed'
-                      : 'bg-brand-accent hover:bg-brand-accentHover text-brand-dark'
+                    !isLocked
+                      ? 'bg-brand-accent hover:bg-brand-accentHover text-brand-dark'
+                      : canPreOrder
+                      ? 'bg-amber-500 hover:bg-amber-600 text-brand-dark font-extrabold border border-amber-600/30'
+                      : 'bg-brand-light text-brand-slate/60 border border-brand-slate/20 cursor-not-allowed'
                   }`}
                 >
                   {product.business_status === 'DISCONTINUED'
                     ? 'Ngừng kinh doanh'
                     : product.business_status === 'PAUSED'
                     ? 'Tạm ngưng bán'
-                    : product.stock <= 0
-                    ? 'Hết hàng'
+                    : effectiveChainStock <= 0
+                    ? canPreOrder
+                      ? 'Đặt trước sản phẩm (Hết hàng toàn chuỗi)'
+                      : 'Hết hàng'
                     : `Thêm vào giỏ hàng • ${formatCurrency(product.price * quantity)}`}
                 </button>
               </div>
@@ -716,7 +779,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                     <h4 className="text-xs font-bold text-brand-dark uppercase tracking-wider">
                       Tổng quan &amp; Trải nghiệm sử dụng
                     </h4>
-                    <p>{product.full_desc || product.brief_desc || 'Thông tin mô tả chi tiết đang được cập nhật.'}</p>
+                    <p className="whitespace-pre-line">{product.full_desc || product.brief_desc || 'Thông tin mô tả chi tiết đang được cập nhật.'}</p>
                   </div>
 
                   {product.specifications && product.specifications.length > 0 && (

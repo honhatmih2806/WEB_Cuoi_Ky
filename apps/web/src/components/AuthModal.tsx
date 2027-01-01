@@ -224,7 +224,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, initialMode = 'log
                 required
                 type="tel"
                 inputMode="numeric"
-                maxLength={10}
+                maxLength={15}
                 value={phone}
                 onChange={(e) => setPhone(sanitizePhoneInput(e.target.value))}
                 placeholder="Số điện thoại 10 số * (VD: 0912345678)"

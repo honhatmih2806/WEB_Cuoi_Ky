@@ -423,10 +423,20 @@ def shipper_orders(
         joinedload(Order.store),
         joinedload(Order.shipper),
     )
-    if user.role not in {ROLE_MANAGER, *ADMIN_ROLES}:
-        q = q.filter(Order.shipper_id == user.id)
-    else:
+    if user.role in ADMIN_ROLES:
         q = q.filter(Order.shipper_id.isnot(None))
+    elif user.role == ROLE_MANAGER:
+        if not user.store_id:
+            raise AppException(
+                code="ERR_AUTH_003",
+                message="Tài khoản Manager chưa được gán chi nhánh quản lý",
+                status_code=403,
+            )
+        q = q.filter(Order.store_id == user.store_id, Order.shipper_id.isnot(None))
+    else:
+        q = q.filter(Order.shipper_id == user.id)
+        if user.store_id:
+            q = q.filter(Order.store_id == user.store_id)
     if status:
         q = q.filter(Order.order_status == status.upper())
     rows = q.order_by(Order.created_at.desc()).all()
@@ -440,6 +450,8 @@ def shipper_update_status(
     db: Session = Depends(get_db),
     user: User = Depends(require_shipper),
 ):
+    from services.order_state import restore_order_inventory, validate_order_transition
+
     order = (
         db.query(Order)
         .options(
@@ -448,16 +460,34 @@ def shipper_update_status(
             joinedload(Order.shipper),
         )
         .filter(Order.id == order_id)
+        .with_for_update()
         .first()
     )
     if not order:
         raise AppException(code="ERR_ORD_404", message="Không tìm thấy đơn hàng", status_code=404)
-    if user.role not in {ROLE_MANAGER, *ADMIN_ROLES} and order.shipper_id != user.id:
-        raise AppException(code="ERR_AUTH_003", message="Đơn hàng này không được phân công cho bạn", status_code=403)
-    if order.order_status in {"CANCELLED", "RETURNED"}:
-        raise AppException(code="ERR_ORD_STATE", message="Không thể cập nhật đơn đã hủy hoặc đã hoàn trả", status_code=400)
 
-    order.order_status = payload.order_status
+    if user.role == ROLE_MANAGER:
+        if not user.store_id or order.store_id != user.store_id:
+            raise AppException(
+                code="ERR_AUTH_003",
+                message="Manager chỉ được cập nhật đơn hàng thuộc chi nhánh mình quản lý",
+                status_code=403,
+            )
+    elif user.role not in ADMIN_ROLES:
+        if order.shipper_id != user.id:
+            raise AppException(code="ERR_AUTH_003", message="Đơn hàng này không được phân công cho bạn", status_code=403)
+        if user.store_id and order.store_id and order.store_id != user.store_id:
+            raise AppException(code="ERR_AUTH_003", message="Đơn hàng này không thuộc chi nhánh của bạn", status_code=403)
+
+    prev_status = order.order_status
+    next_status = payload.order_status
+    actor = "staff" if user.role in {ROLE_MANAGER, *ADMIN_ROLES} else "shipper"
+    validate_order_transition(prev_status, next_status, actor=actor)
+
+    if prev_status != next_status and next_status == "RETURNED":
+        restore_order_inventory(db, order)
+
+    order.order_status = next_status
     if payload.note:
         order.notes = f"{order.notes + ' | ' if order.notes else ''}[Shipper]: {payload.note.strip()}"
     db.commit()
@@ -468,10 +498,20 @@ def shipper_update_status(
 @router.get("/stats")
 def shipper_stats(db: Session = Depends(get_db), user: User = Depends(require_shipper)):
     q = db.query(Order)
-    if user.role not in {ROLE_MANAGER, *ADMIN_ROLES}:
-        q = q.filter(Order.shipper_id == user.id)
-    else:
+    if user.role in ADMIN_ROLES:
         q = q.filter(Order.shipper_id.isnot(None))
+    elif user.role == ROLE_MANAGER:
+        if not user.store_id:
+            raise AppException(
+                code="ERR_AUTH_003",
+                message="Tài khoản Manager chưa được gán chi nhánh quản lý",
+                status_code=403,
+            )
+        q = q.filter(Order.store_id == user.store_id, Order.shipper_id.isnot(None))
+    else:
+        q = q.filter(Order.shipper_id == user.id)
+        if user.store_id:
+            q = q.filter(Order.store_id == user.store_id)
     rows = q.all()
     total = len(rows)
     waiting_pickup = sum(1 for o in rows if o.order_status in {"PENDING", "PROCESSING"})

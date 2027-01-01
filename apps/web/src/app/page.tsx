@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
+import { ChevronDown, ChevronUp, SlidersHorizontal, X } from 'lucide-react';
 
 import { Product, Category, CartItem, Order, StoreInfo } from '../types';
 import {
@@ -33,6 +34,9 @@ import { OrderTrackingModal } from '../components/OrderTrackingModal';
 import { SynergyAdvisorModal } from '../components/SynergyAdvisorModal';
 import { Footer } from '../components/Footer';
 import { AuthModal } from '../components/AuthModal';
+import { PreOrderModal } from '../components/PreOrderModal';
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
 
 export default function StoreHomePage() {
   const PAGE_SIZE = 20;
@@ -70,6 +74,14 @@ export default function StoreHomePage() {
   const [authInitialMode, setAuthInitialMode] = useState<'login' | 'register'>('login');
   const [isHotlineOpen, setIsHotlineOpen] = useState(false);
   const [copiedHotline, setCopiedHotline] = useState(false);
+  const [preOrderProduct, setPreOrderProduct] = useState<Product | null>(null);
+  const [pendingPreOrderProduct, setPendingPreOrderProduct] = useState<Product | null>(null);
+  const [preorderCheckout, setPreorderCheckout] = useState<{
+    code: string;
+    items: CartItem[];
+    storeId: string;
+    deadline?: string | null;
+  } | null>(null);
 
   const getCartStorageKey = (userId: string) => `utetech_cart_${userId}`;
 
@@ -93,6 +105,24 @@ export default function StoreHomePage() {
 
   // Toast notification state
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [isFilterCollapsed, setIsFilterCollapsed] = useState<boolean>(false);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem('utetech_storefront_filters_collapsed');
+      if (saved === '1') setIsFilterCollapsed(true);
+    } catch {}
+  }, []);
+
+  const toggleFilterCollapsed = () => {
+    setIsFilterCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem('utetech_storefront_filters_collapsed', next ? '1' : '0');
+      } catch {}
+      return next;
+    });
+  };
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -229,7 +259,11 @@ export default function StoreHomePage() {
   }, [selectedBrand, selectedCategory, selectedStoreId, priceRange, searchQuery, sortBy]);
 
   useEffect(() => {
-    loadData(currentPage);
+    const delay = searchQuery.trim() ? 250 : 0;
+    const timer = setTimeout(() => {
+      loadData(currentPage);
+    }, delay);
+    return () => clearTimeout(timer);
   }, [selectedBrand, selectedCategory, selectedStoreId, priceRange, searchQuery, sortBy, currentPage]);
 
   // Deep-link support: refreshing /?product=... reopens the product layer.
@@ -241,15 +275,79 @@ export default function StoreHomePage() {
     });
   }, []);
 
+  // Deep-link support for Pre-Order direct payment link: /?preorder=PRE-XXXX
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const preCode = new URLSearchParams(window.location.search).get('preorder');
+    if (!preCode) return;
+    if (!authUser?.access_token) {
+      setAuthInitialMode('login');
+      setIsLoginOpen(true);
+      showToast(`Vui lòng đăng nhập tài khoản đặt trước để thanh toán đơn ${preCode}`);
+      return;
+    }
+    let active = true;
+    fetch(`${API_BASE_URL}/preorders/by-code/${encodeURIComponent(preCode)}`, {
+      headers: { Authorization: `Bearer ${authUser.access_token}` },
+      cache: 'no-store',
+    })
+      .then((res) => res.json().then((json) => ({ ok: res.ok, json })))
+      .then(({ ok, json }) => {
+        if (!active) return;
+        if (!ok || !json?.success || !json?.data) {
+          showToast(json?.error?.message || `Không tìm thấy đơn đặt trước ${preCode}`);
+          return;
+        }
+        const d = json.data;
+        if (d.status === 'READY_TO_PAY' && d.product) {
+          setPreorderCheckout({
+            code: d.preorder_code,
+            items: [{ product: d.product as Product, quantity: Number(d.quantity || 1) }],
+            storeId: d.store_id,
+            deadline: d.payment_deadline_at || null,
+          });
+          setIsCheckoutOpen(true);
+        } else if (d.status === 'COMPLETED') {
+          showToast(`Đơn đặt trước ${preCode} đã được thanh toán hoàn tất.`);
+        } else {
+          showToast(`Đơn đặt trước ${preCode} hiện chưa sẵn sàng thanh toán (${d.status}).`);
+        }
+      })
+      .catch(() => {
+        if (active) showToast(`Không thể tải thông tin đơn đặt trước ${preCode}`);
+      });
+    return () => {
+      active = false;
+    };
+  }, [authUser?.access_token]);
+
   // Cart operations (require login so guest never pollutes another account's cart)
-  const mergeProductIntoCart = (items: CartItem[], product: Product, quantity: number): CartItem[] => {
+  const getMaxCartQty = (product: Product): number => {
+    const avail = Math.max(Number(product.chain_stock ?? 0), Number(product.stock ?? 0));
+    if (avail > 0) return Math.min(99, avail);
+    return 99;
+  };
+
+  const mergeProductIntoCart = (items: CartItem[], product: Product, quantity: number): { next: CartItem[]; capped: boolean; maxQty: number } => {
+    const maxQty = getMaxCartQty(product);
     const existing = items.find((item) => item.product.id === product.id);
     if (existing) {
-      return items.map((item) =>
-        item.product.id === product.id ? { ...item, quantity: item.quantity + quantity } : item
-      );
+      const desired = existing.quantity + quantity;
+      const clamped = Math.min(maxQty, desired);
+      return {
+        next: items.map((item) =>
+          item.product.id === product.id ? { ...item, quantity: clamped } : item
+        ),
+        capped: desired > maxQty,
+        maxQty,
+      };
     }
-    return [...items, { product, quantity }];
+    const clamped = Math.min(maxQty, Math.max(1, quantity));
+    return {
+      next: [...items, { product, quantity: clamped }],
+      capped: quantity > maxQty,
+      maxQty,
+    };
   };
 
   const handleAddToCart = (product: Product, quantity = 1) => {
@@ -261,13 +359,17 @@ export default function StoreHomePage() {
       showToast('Vui lòng đăng nhập để thêm sản phẩm vào giỏ hàng');
       return;
     }
-    const next = mergeProductIntoCart(cart, product, quantity);
+    const { next, capped, maxQty } = mergeProductIntoCart(cart, product, quantity);
     const updated = next.find((i) => i.product.id === product.id);
     setCart(next);
     if (updated) {
       upsertDbCartItem(product.id, updated.quantity);
     }
-    showToast(`Đã thêm "${product.title}" vào giỏ hàng`);
+    if (capped) {
+      showToast(`Đã đạt số lượng tối đa có thể mua (${maxQty} máy) cho "${product.title}"`);
+    } else {
+      showToast(`Đã thêm "${product.title}" vào giỏ hàng`);
+    }
   };
 
   const handleUpdateQuantity = (productId: string, quantity: number) => {
@@ -276,12 +378,18 @@ export default function StoreHomePage() {
       handleRemoveFromCart(productId);
       return;
     }
+    const existing = cart.find((item) => item.product.id === productId);
+    const maxQty = existing ? getMaxCartQty(existing.product) : 99;
+    const clamped = Math.min(maxQty, quantity);
+    if (quantity > maxQty) {
+      showToast(`Số lượng tối đa cho sản phẩm này là ${maxQty} máy.`);
+    }
     setCart((prev) =>
       prev.map((item) =>
-        item.product.id === productId ? { ...item, quantity } : item
+        item.product.id === productId ? { ...item, quantity: clamped } : item
       )
     );
-    upsertDbCartItem(productId, quantity);
+    upsertDbCartItem(productId, clamped);
   };
 
   const handleRemoveFromCart = (productId: string) => {
@@ -315,8 +423,21 @@ export default function StoreHomePage() {
     }
   };
 
+  const handleRequestPreOrder = (product: Product) => {
+    if (!authUser) {
+      setSelectedProduct(null);
+      setPendingPreOrderProduct(product);
+      setAuthInitialMode('login');
+      setIsLoginOpen(true);
+      showToast('Vui lòng đăng nhập để đặt trước sản phẩm');
+      return;
+    }
+    setPreOrderProduct(product);
+  };
+
   // Guest → AuthModal → Auto-redirect to CheckoutModal upon authentication
   const handleOpenCheckout = (voucher: string) => {
+    setPreorderCheckout(null);
     setCheckoutVoucher(voucher);
     setIsCartOpen(false);
     if (!authUser) {
@@ -328,6 +449,18 @@ export default function StoreHomePage() {
   };
 
   const handleOrderSuccess = (_order: Order) => {
+    if (preorderCheckout) {
+      const doneCode = preorderCheckout.code;
+      setPreorderCheckout(null);
+      if (typeof window !== 'undefined') {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('preorder');
+        window.history.replaceState({}, '', url.toString());
+      }
+      showToast(`Thanh toán đơn đặt trước ${doneCode} thành công!`);
+      loadData();
+      return;
+    }
     setCart([]);
     if (typeof window !== 'undefined' && authUser) {
       window.localStorage.removeItem(getCartStorageKey(authUser.user_id));
@@ -353,7 +486,7 @@ export default function StoreHomePage() {
     window.localStorage.setItem('utetech_auth', JSON.stringify(user));
     let nextCart = loadUserCart(user.user_id);
     if (pendingCartAdd) {
-      nextCart = mergeProductIntoCart(nextCart, pendingCartAdd.product, pendingCartAdd.quantity);
+      nextCart = mergeProductIntoCart(nextCart, pendingCartAdd.product, pendingCartAdd.quantity).next;
       saveUserCart(user.user_id, nextCart);
       showToast(`Xin chào ${user.full_name} — đã thêm "${pendingCartAdd.product.title}" vào giỏ hàng`);
       setPendingCartAdd(null);
@@ -364,6 +497,14 @@ export default function StoreHomePage() {
     setActiveCartOwnerId(user.user_id);
     setAuthUser(user);
     setIsLoginOpen(false);
+    if (pendingPreOrderProduct) {
+      setPreOrderProduct(pendingPreOrderProduct);
+      setPendingPreOrderProduct(null);
+    }
+    if (pendingCheckout) {
+      setPendingCheckout(false);
+      setIsCheckoutOpen(true);
+    }
     // Sync persistent DB cart, wishlist & recently viewed
     syncDbCart(nextCart.map((i) => ({ product_id: i.product.id, quantity: i.quantity }))).then((synced) => {
       if (Array.isArray(synced) && synced.length > 0) {
@@ -382,9 +523,17 @@ export default function StoreHomePage() {
     <div className="min-h-screen flex flex-col text-brand-dark font-sans">
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 bg-brand-dark text-white px-4 py-3 rounded-lg shadow-xl font-medium text-xs flex items-center gap-2 border border-brand-accent">
+        <div className="fixed bottom-6 right-6 z-50 bg-brand-dark text-white px-4 py-3 rounded-lg shadow-xl font-medium text-xs flex items-center gap-2.5 border border-brand-accent max-w-md">
           <span className="w-2 h-2 rounded-full bg-brand-accent shrink-0" />
-          <span>{toastMessage}</span>
+          <span className="flex-1">{toastMessage}</span>
+          <button
+            type="button"
+            onClick={() => setToastMessage(null)}
+            aria-label="Đóng thông báo"
+            className="p-0.5 rounded hover:bg-brand-navy text-brand-light/70 hover:text-white shrink-0 transition"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
         </div>
       )}
 
@@ -422,6 +571,45 @@ export default function StoreHomePage() {
         }}
         authUser={authUser}
         onLogout={handleLogout}
+        onNotificationAction={(notif) => {
+          const urlStr = notif.action_url || '';
+          if (urlStr.includes('preorder=') && authUser?.access_token) {
+            try {
+              const parsed = new URL(urlStr, window.location.origin);
+              const preCode = parsed.searchParams.get('preorder');
+              if (preCode) {
+                fetch(`${API_BASE_URL}/preorders/by-code/${encodeURIComponent(preCode)}`, {
+                  headers: { Authorization: `Bearer ${authUser.access_token}` },
+                  cache: 'no-store',
+                })
+                  .then((r) => r.json().then((j) => ({ ok: r.ok, j })))
+                  .then(({ ok, j }) => {
+                    if (!ok || !j?.success || !j?.data) {
+                      showToast(j?.error?.message || `Không thể mở đơn đặt trước ${preCode}`);
+                      return;
+                    }
+                    const d = j.data;
+                    if (d.status === 'READY_TO_PAY' && d.product) {
+                      setPreorderCheckout({
+                        code: d.preorder_code,
+                        items: [{ product: d.product as Product, quantity: Number(d.quantity || 1) }],
+                        storeId: d.store_id,
+                        deadline: d.payment_deadline_at || null,
+                      });
+                      setIsCheckoutOpen(true);
+                    } else {
+                      window.location.href = `/profile?tab=preorders${notif.related_id ? `&focus=${encodeURIComponent(notif.related_id)}` : ''}`;
+                    }
+                  })
+                  .catch(() => {
+                    window.location.href = urlStr;
+                  });
+                return true;
+              }
+            } catch {}
+          }
+          return false;
+        }}
       />
       <AuthModal
         isOpen={isLoginOpen}
@@ -461,118 +649,208 @@ export default function StoreHomePage() {
           </div>
         )}
 
-        {/* Store Branch Picker + Brand & Price Filter Bar */}
+        {/* Store Branch Picker + Brand & Price Filter Bar (Collapsible) */}
         <section
           id="catalog-section"
-          className="mb-8 scroll-mt-40 bg-white border border-brand-slate/20 border-t-4 border-t-brand-accent rounded-2xl px-5 py-4 shadow-md shadow-brand-dark/5 space-y-3"
+          className="mb-8 scroll-mt-40 bg-white border border-brand-slate/20 border-t-4 border-t-brand-accent rounded-2xl px-5 py-4 shadow-md shadow-brand-dark/5"
         >
-          {stores.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 pb-2.5 border-b border-brand-slate/10">
-              <span className="text-xs font-bold text-brand-dark uppercase tracking-wider whitespace-nowrap mr-1">
-                CHI NHÁNH MUA HÀNG:
-              </span>
+          {/* Compact Collapsible Header Row */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
               <button
-                onClick={() => handleSelectStore('')}
-                className={`whitespace-nowrap px-3.5 py-1.5 rounded-lg text-sm transition border ${
-                  selectedStoreId === ''
-                    ? 'bg-brand-dark text-white border-brand-dark font-semibold shadow-sm'
-                    : 'bg-brand-light text-brand-slate border-brand-slate/20 hover:border-brand-accent hover:text-brand-dark'
-                }`}
-                title="Xem tất cả sản phẩm của toàn chuỗi hệ thống"
+                type="button"
+                onClick={toggleFilterCollapsed}
+                className="inline-flex items-center gap-2 text-sm font-bold text-brand-dark hover:text-brand-navy transition"
+                aria-expanded={!isFilterCollapsed}
               >
-                Toàn chuỗi hệ thống
+                <SlidersHorizontal className="w-4 h-4 text-brand-accent" />
+                <span>Bộ lọc &amp; Chi nhánh</span>
               </button>
-              {stores.map((st) => {
-                const isSelected = selectedStoreId === st.id;
-                return (
+
+              {isFilterCollapsed && (
+                <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                  <span className="px-2.5 py-0.5 rounded-md bg-brand-dark text-brand-accent font-semibold">
+                    {selectedStoreId
+                      ? stores.find((s) => s.id === selectedStoreId)?.name || 'Chi nhánh đã chọn'
+                      : 'Toàn chuỗi hệ thống'}
+                  </span>
+                  {selectedBrand !== 'all' && (
+                    <span className="px-2.5 py-0.5 rounded-md bg-brand-light border border-brand-slate/20 text-brand-dark font-semibold">
+                      Hãng: {brandsList.find((b) => b.slug === selectedBrand)?.name || selectedBrand}
+                    </span>
+                  )}
+                  {priceRange !== 'all' && (
+                    <span className="px-2.5 py-0.5 rounded-md bg-teal-50 border border-teal-200 text-teal-800 font-semibold">
+                      {priceRange === 'under_20'
+                        ? 'Dưới 20 triệu'
+                        : priceRange === '20_50'
+                        ? 'Từ 20 - 50 triệu'
+                        : 'Trên 50 triệu'}
+                    </span>
+                  )}
+                  <span className="px-2.5 py-0.5 rounded-md bg-brand-light text-brand-slate font-medium">
+                    {sortBy === 'bestseller'
+                      ? '🔥 Bán chạy'
+                      : sortBy === 'newest'
+                      ? '✨ Mới nhất'
+                      : sortBy === 'rating'
+                      ? '⭐ Đánh giá cao'
+                      : sortBy === 'most_liked'
+                      ? '♥ Yêu thích nhất'
+                      : sortBy === 'price_asc'
+                      ? 'Giá tăng dần'
+                      : '💎 Cao cấp nhất'}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              {(selectedStoreId !== '' || selectedBrand !== 'all' || priceRange !== 'all') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleSelectStore('');
+                    setSelectedBrand('all');
+                    setPriceRange('all');
+                  }}
+                  className="px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold transition"
+                >
+                  Đặt lại lọc
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={toggleFilterCollapsed}
+                aria-expanded={!isFilterCollapsed}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-brand-slate/25 bg-brand-light hover:bg-white hover:border-brand-accent text-xs font-semibold text-brand-dark transition"
+              >
+                {isFilterCollapsed ? (
+                  <>
+                    <span>Mở bộ lọc</span>
+                    <ChevronDown className="w-4 h-4" />
+                  </>
+                ) : (
+                  <>
+                    <span>Thu gọn</span>
+                    <ChevronUp className="w-4 h-4" />
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+
+          {!isFilterCollapsed && (
+            <div className="mt-3 pt-3 border-t border-brand-slate/10 space-y-3">
+              {stores.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2 pb-2.5 border-b border-brand-slate/10">
+                  <span className="text-xs font-bold text-brand-dark uppercase tracking-wider whitespace-nowrap mr-1">
+                    CHI NHÁNH MUA HÀNG:
+                  </span>
                   <button
-                    key={st.id}
-                    onClick={() => handleSelectStore(st.id)}
+                    onClick={() => handleSelectStore('')}
                     className={`whitespace-nowrap px-3.5 py-1.5 rounded-lg text-sm transition border ${
-                      isSelected
+                      selectedStoreId === ''
                         ? 'bg-brand-dark text-white border-brand-dark font-semibold shadow-sm'
                         : 'bg-brand-light text-brand-slate border-brand-slate/20 hover:border-brand-accent hover:text-brand-dark'
                     }`}
-                    title={st.address}
+                    title="Xem tất cả sản phẩm của toàn chuỗi hệ thống"
                   >
-                    {st.name}
+                    Toàn chuỗi hệ thống
                   </button>
-                );
-              })}
+                  {stores.map((st) => {
+                    const isSelected = selectedStoreId === st.id;
+                    return (
+                      <button
+                        key={st.id}
+                        onClick={() => handleSelectStore(st.id)}
+                        className={`whitespace-nowrap px-3.5 py-1.5 rounded-lg text-sm transition border ${
+                          isSelected
+                            ? 'bg-brand-dark text-white border-brand-dark font-semibold shadow-sm'
+                            : 'bg-brand-light text-brand-slate border-brand-slate/20 hover:border-brand-accent hover:text-brand-dark'
+                        }`}
+                        title={st.address}
+                      >
+                        {st.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 border-b border-brand-slate/10">
+                <span className="text-xs font-bold text-brand-slate uppercase tracking-wider whitespace-nowrap mr-2">
+                  HÃNG SẢN XUẤT:
+                </span>
+                {brandsList.map((b) => {
+                  const isSelected = selectedBrand === b.slug;
+                  return (
+                    <button
+                      key={b.slug}
+                      onClick={() => setSelectedBrand(b.slug)}
+                      className={`whitespace-nowrap px-3.5 py-1.5 rounded-lg text-sm transition ${
+                        isSelected
+                          ? 'bg-brand-dark text-white font-semibold'
+                          : 'bg-brand-light text-brand-slate hover:text-brand-dark hover:bg-brand-slate/15'
+                      }`}
+                    >
+                      {b.name}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pt-0.5">
+                <span className="text-xs font-bold text-brand-slate uppercase tracking-wider whitespace-nowrap mr-2">
+                  MỨC GIÁ:
+                </span>
+                {[
+                  { id: 'all', label: 'Tất cả mức giá' },
+                  { id: 'under_20', label: 'Dưới 20 triệu' },
+                  { id: '20_50', label: 'Từ 20 - 50 triệu' },
+                  { id: 'above_50', label: 'Trên 50 triệu' },
+                ].map((pr) => (
+                  <button
+                    key={pr.id}
+                    onClick={() => setPriceRange(pr.id)}
+                    className={`whitespace-nowrap px-3.5 py-1.5 rounded-lg text-sm transition ${
+                      priceRange === pr.id
+                        ? 'bg-brand-accent text-white font-bold'
+                        : 'bg-brand-light text-brand-slate hover:text-brand-dark hover:bg-brand-slate/15'
+                    }`}
+                  >
+                    {pr.label}
+                  </button>
+                ))}
+              </div>
+              {/* Quick Showcase Tabs (20 sản phẩm/trang: Bán chạy >10, Mới nhất, Đánh giá cao, Yêu thích) */}
+              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-brand-slate/10">
+                <span className="text-xs font-bold text-brand-dark uppercase tracking-wider whitespace-nowrap mr-1">
+                  BỘ SƯU TẬP (20 SP/TRANG):
+                </span>
+                {[
+                  { id: 'bestseller', label: '🔥 Bán chạy (>10 lượt)' },
+                  { id: 'newest', label: '✨ Mới nhất' },
+                  { id: 'rating', label: '⭐ Đánh giá cao nhất' },
+                  { id: 'most_liked', label: '♥ Yêu thích nhất' },
+                  { id: 'price_desc', label: '💎 Cao cấp nhất' },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setSortBy(tab.id)}
+                    className={`whitespace-nowrap px-3.5 py-1.5 rounded-lg text-sm transition border ${
+                      sortBy === tab.id
+                        ? 'bg-brand-dark text-white border-brand-dark font-bold shadow-sm'
+                        : 'bg-brand-light text-brand-slate border-brand-slate/20 hover:border-brand-accent hover:text-brand-dark'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
-
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 border-b border-brand-slate/10">
-            <span className="text-xs font-bold text-brand-slate uppercase tracking-wider whitespace-nowrap mr-2">
-              HÃNG SẢN XUẤT:
-            </span>
-            {brandsList.map((b) => {
-              const isSelected = selectedBrand === b.slug;
-              return (
-                <button
-                  key={b.slug}
-                  onClick={() => setSelectedBrand(b.slug)}
-                  className={`whitespace-nowrap px-3.5 py-1.5 rounded-lg text-sm transition ${
-                    isSelected
-                      ? 'bg-brand-dark text-white font-semibold'
-                      : 'bg-brand-light text-brand-slate hover:text-brand-dark hover:bg-brand-slate/15'
-                  }`}
-                >
-                  {b.name}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pt-0.5">
-            <span className="text-xs font-bold text-brand-slate uppercase tracking-wider whitespace-nowrap mr-2">
-              MỨC GIÁ:
-            </span>
-            {[
-              { id: 'all', label: 'Tất cả mức giá' },
-              { id: 'under_20', label: 'Dưới 20 triệu' },
-              { id: '20_50', label: 'Từ 20 - 50 triệu' },
-              { id: 'above_50', label: 'Trên 50 triệu' },
-            ].map((pr) => (
-              <button
-                key={pr.id}
-                onClick={() => setPriceRange(pr.id)}
-                className={`whitespace-nowrap px-3.5 py-1.5 rounded-lg text-sm transition ${
-                  priceRange === pr.id
-                    ? 'bg-brand-accent text-white font-bold'
-                    : 'bg-brand-light text-brand-slate hover:text-brand-dark hover:bg-brand-slate/15'
-                }`}
-              >
-                {pr.label}
-              </button>
-            ))}
-          </div>
-          {/* Quick Showcase Tabs (20 sản phẩm/trang: Bán chạy >10, Mới nhất, Đánh giá cao, Yêu thích) */}
-          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-brand-slate/10">
-            <span className="text-xs font-bold text-brand-dark uppercase tracking-wider whitespace-nowrap mr-1">
-              BỘ SƯU TẬP (20 SP/TRANG):
-            </span>
-            {[
-              { id: 'bestseller', label: '🔥 Bán chạy (>10 lượt)' },
-              { id: 'newest', label: '✨ Mới nhất' },
-              { id: 'rating', label: '⭐ Đánh giá cao nhất' },
-              { id: 'most_liked', label: '♥ Yêu thích nhất' },
-              { id: 'price_desc', label: '💎 Cao cấp nhất' },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setSortBy(tab.id)}
-                className={`whitespace-nowrap px-3.5 py-1.5 rounded-lg text-sm transition border ${
-                  sortBy === tab.id
-                    ? 'bg-brand-dark text-white border-brand-dark font-bold shadow-sm'
-                    : 'bg-brand-light text-brand-slate border-brand-slate/20 hover:border-brand-accent hover:text-brand-dark'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
         </section>
 
         {/* Product Catalog Controls Header */}
@@ -639,6 +917,7 @@ export default function StoreHomePage() {
                   product={product}
                   onSelectProduct={handleSelectProduct}
                   onAddToCart={(p) => handleAddToCart(p, 1)}
+                  onPreOrder={handleRequestPreOrder}
                   isLiked={wishlistIds.includes(product.id)}
                   onToggleWishlist={handleToggleWishlist}
                 />
@@ -886,6 +1165,17 @@ export default function StoreHomePage() {
         onReviewSubmitted={() => loadData(currentPage)}
         onClose={() => setSelectedProduct(null)}
         onAddToCart={handleAddToCart}
+        onPreOrder={handleRequestPreOrder}
+      />
+
+      <PreOrderModal
+        isOpen={Boolean(preOrderProduct)}
+        product={preOrderProduct}
+        stores={stores}
+        selectedStoreId={selectedStoreId}
+        authUser={authUser}
+        onClose={() => setPreOrderProduct(null)}
+        onSuccess={(code) => showToast(`Đã gửi yêu cầu đặt trước ${code} tới chi nhánh!`)}
       />
 
       <CartDrawer
@@ -899,18 +1189,34 @@ export default function StoreHomePage() {
 
       <CheckoutModal
         isOpen={isCheckoutOpen}
-        onClose={() => setIsCheckoutOpen(false)}
-        items={cart}
+        onClose={() => {
+          setIsCheckoutOpen(false);
+          if (preorderCheckout && typeof window !== 'undefined') {
+            const url = new URL(window.location.href);
+            if (url.searchParams.has('preorder')) {
+              url.searchParams.delete('preorder');
+              window.history.replaceState({}, '', url.pathname + url.search);
+            }
+          }
+          setPreorderCheckout(null);
+        }}
+        items={preorderCheckout ? preorderCheckout.items : cart}
         voucherCode={checkoutVoucher}
         authUser={authUser}
         stores={stores}
-        selectedStoreId={selectedStoreId}
+        selectedStoreId={preorderCheckout ? preorderCheckout.storeId : selectedStoreId}
         onSelectStore={handleSelectStore}
         onOrderSuccess={handleOrderSuccess}
-        onEditCart={() => {
-          setIsCheckoutOpen(false);
-          setIsCartOpen(true);
-        }}
+        preorderCode={preorderCheckout?.code}
+        preorderDeadline={preorderCheckout?.deadline}
+        onEditCart={
+          preorderCheckout
+            ? undefined
+            : () => {
+                setIsCheckoutOpen(false);
+                setIsCartOpen(true);
+              }
+        }
       />
 
       <OrderTrackingModal

@@ -2,13 +2,15 @@ from datetime import datetime
 from typing import Optional
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
-from sqlalchemy import case, or_
+from sqlalchemy import case, func, or_
 from sqlalchemy.orm import Session, joinedload
 from core.database import get_db
 from core.envelope import ApiResponse
 from core.exceptions import AppException
 from core.security import ADMIN_ROLES, require_manager
-from models.entities import Product, RestockRequest, Store, StoreInventory, User, Order
+from models.entities import InventoryLog, Product, RestockRequest, Store, StoreInventory, User, Order
+from services.inventory_log_service import record_inventory_log
+from services.notification_service import notify_admins
 
 router = APIRouter(prefix="/manager", tags=["Manager"])
 
@@ -76,7 +78,15 @@ def inventory(
         .join(Product, StoreInventory.product_id == Product.id)
         .filter(StoreInventory.store_id == target_store_id)
     )
-    if status:
+    out_of_stock_count = (
+        db.query(StoreInventory)
+        .filter(StoreInventory.store_id == target_store_id, StoreInventory.stock <= 0)
+        .count()
+    )
+
+    if status == "OUT_OF_STOCK":
+        q = q.filter(StoreInventory.stock <= 0)
+    elif status:
         q = q.filter(StoreInventory.business_status == status)
     term = (query or "").strip()
     if term:
@@ -99,6 +109,7 @@ def inventory(
         ],
         meta={
             "total": total,
+            "out_of_stock_count": out_of_stock_count,
             "page": page,
             "page_size": page_size,
             "store_id": store.id if store else target_store_id,
@@ -115,24 +126,65 @@ def update_inventory(
     db: Session = Depends(get_db),
     user: User = Depends(require_manager),
 ):
+    from services.preorder_reservation import get_reserved_qty_for_store_product
+
     target_store_id = _resolve_target_store_id(db, user, store_id)
-    inv = db.query(StoreInventory).filter(StoreInventory.store_id == target_store_id, StoreInventory.product_id == product_id).first()
+    inv = (
+        db.query(StoreInventory)
+        .filter(StoreInventory.store_id == target_store_id, StoreInventory.product_id == product_id)
+        .with_for_update()
+        .first()
+    )
     if not inv:
         raise AppException(code="ERR_STOCK_001", message="Sản phẩm chưa có tại chi nhánh", status_code=404)
+    prev_stock = int(inv.stock or 0)
+    prev_status = inv.business_status
+    reserved_qty = get_reserved_qty_for_store_product(db, target_store_id, product_id)
     if payload.stock is not None:
-        if user.role not in ADMIN_ROLES and payload.stock > inv.stock:
+        if user.role not in ADMIN_ROLES and payload.stock > prev_stock:
             raise AppException(
                 code="ERR_STOCK_RESTOCK_REQUIRED",
                 message="Manager không thể tự tăng tồn kho trực tiếp. Vui lòng gửi Phiếu yêu cầu nhập hàng để Admin duyệt xuất từ Kho Tổng.",
                 status_code=403,
             )
+        if reserved_qty > 0 and payload.stock < reserved_qty:
+            raise AppException(
+                code="ERR_PREORDER_RESERVED",
+                message=f"Chi nhánh đang giữ {reserved_qty} máy cho khách Đặt trước chờ thanh toán. Không thể giảm tồn xuống dưới {reserved_qty} máy.",
+                status_code=409,
+            )
         inv.stock = payload.stock
     if payload.business_status is not None:
         if payload.business_status not in {"ACTIVE", "PAUSED", "DISCONTINUED"}:
             raise AppException(code="ERR_STOCK_002", message="Trạng thái không hợp lệ", status_code=400)
+        if reserved_qty > 0 and payload.business_status != "ACTIVE":
+            raise AppException(
+                code="ERR_PREORDER_RESERVED",
+                message=f"Chi nhánh đang giữ {reserved_qty} máy cho khách Đặt trước chờ thanh toán. Không thể tạm ngưng hoặc dừng bán sản phẩm này.",
+                status_code=409,
+            )
         # Branch-scoped only: never overwrite global Product.business_status across other branches
         inv.business_status = payload.business_status
     inv.updated_at = datetime.utcnow()
+
+    if inv.business_status != prev_status or int(inv.stock or 0) != prev_stock:
+        store_obj = db.query(Store).filter(Store.id == target_store_id).first()
+        prod_obj = db.query(Product).filter(Product.id == product_id).first()
+        notes_parts = []
+        if inv.business_status != prev_status:
+            notes_parts.append(f"Trạng thái KD: {prev_status} → {inv.business_status}")
+        if int(inv.stock or 0) != prev_stock:
+            notes_parts.append(f"Tồn cơ sở: {prev_stock} → {int(inv.stock or 0)}")
+        record_inventory_log(
+            db,
+            action_type="BRANCH_STATUS_CHANGE" if int(inv.stock or 0) == prev_stock else "STOCK_ADJUST",
+            actor=user,
+            product=prod_obj,
+            store=store_obj,
+            quantity_delta=int(inv.stock or 0) - prev_stock,
+            note=" · ".join(notes_parts),
+        )
+
     db.commit()
     return ApiResponse.ok(data={"product_id": product_id, "stock": inv.stock, "business_status": inv.business_status})
 
@@ -159,6 +211,10 @@ def list_restock(
                 "product_title": title,
                 "requested_qty": r.requested_qty,
                 "status": r.status,
+                "estimated_days": r.estimated_days,
+                "expected_arrival_at": r.expected_arrival_at.strftime("%d/%m/%Y") if r.expected_arrival_at else None,
+                "arrived_at": r.arrived_at.strftime("%d/%m/%Y %H:%M") if r.arrived_at else None,
+                "admin_note": r.admin_note,
                 "note": r.note,
                 "created_at": r.created_at.isoformat(),
             }
@@ -190,7 +246,7 @@ def customers(
             "order_status": order.order_status,
         })
         row["order_count"] += 1
-        if order.order_status != "CANCELLED":
+        if order.order_status not in {"CANCELLED", "RETURNED"}:
             row["total_spent"] += order.final_amount
     registered = db.query(User).filter(User.store_id == target_store_id, User.role == "USER").all()
     for customer in registered:
@@ -216,10 +272,141 @@ def create_restock(
     user: User = Depends(require_manager),
 ):
     target_store_id = _resolve_target_store_id(db, user, store_id)
-    if not db.query(Product).filter(Product.id == payload.product_id).first(): raise AppException(code="ERR_PROD_001", message="Không tìm thấy sản phẩm", status_code=404)
-    row = RestockRequest(store_id=target_store_id, manager_id=user.id, product_id=payload.product_id, requested_qty=payload.requested_qty, note=payload.note)
-    db.add(row); db.commit(); db.refresh(row)
+    prod = db.query(Product).filter(Product.id == payload.product_id).first()
+    if not prod:
+        raise AppException(code="ERR_PROD_001", message="Không tìm thấy sản phẩm", status_code=404)
+    store = db.query(Store).filter(Store.id == target_store_id).first()
+    row = RestockRequest(
+        store_id=target_store_id,
+        manager_id=user.id,
+        product_id=payload.product_id,
+        requested_qty=payload.requested_qty,
+        note=payload.note,
+    )
+    db.add(row)
+    record_inventory_log(
+        db,
+        action_type="RESTOCK_REQUEST",
+        actor=user,
+        product=prod,
+        store=store,
+        quantity_delta=int(payload.requested_qty),
+        note=(
+            f"Gửi phiếu yêu cầu nhập +{payload.requested_qty} máy về {store.name if store else 'chi nhánh'}"
+            + (f" (Ghi chú: {payload.note})" if payload.note else "")
+        ),
+    )
+    notify_admins(
+        db,
+        notif_type="RESTOCK_NEW",
+        title=f"Phiếu xin nhập hàng mới từ {store.code if store else 'chi nhánh'} (+{payload.requested_qty})",
+        message=(
+            f"Manager {user.full_name} ({store.name if store else ''}) yêu cầu nhập +{payload.requested_qty} × {prod.title}. "
+            f"Vui lòng duyệt & báo ngày dự kiến hàng về."
+        ),
+        action_url="/admin?tab=warehouse_hub&sub=restocks",
+        action_label="Mở Duyệt Nhập Hàng",
+        related_id=row.id,
+    )
+    db.commit()
+    db.refresh(row)
     return ApiResponse.ok(data={"id": row.id, "status": row.status})
+
+
+@router.get("/inventory-logs")
+def list_branch_inventory_logs(
+    action_type: Optional[str] = Query(default=None),
+    search: Optional[str] = Query(default=None),
+    store_id: Optional[str] = Query(default=None),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=25, ge=1, le=100),
+    db: Session = Depends(get_db),
+    user: User = Depends(require_manager),
+):
+    target_store_id = _resolve_target_store_id(db, user, store_id)
+    base_q = db.query(InventoryLog).filter(InventoryLog.store_id == target_store_id)
+
+    all_count = base_q.with_entities(func.count(InventoryLog.id)).scalar() or 0
+    received_count = (
+        base_q.filter(InventoryLog.action_type.in_(["RESTOCK_APPROVE", "PREORDER_ARRIVED", "STORE_ALLOCATE"]))
+        .with_entities(func.count(InventoryLog.id))
+        .scalar()
+        or 0
+    )
+    request_count = (
+        base_q.filter(InventoryLog.action_type.in_(["RESTOCK_REQUEST", "PREORDER_REQUEST"]))
+        .with_entities(func.count(InventoryLog.id))
+        .scalar()
+        or 0
+    )
+    other_count = (
+        base_q.filter(
+            InventoryLog.action_type.in_(
+                ["BRANCH_STATUS_CHANGE", "STORE_UNASSIGN", "RESTOCK_REJECT", "STOCK_ADJUST", "RESTOCK_ETA", "PREORDER_ETA"]
+            )
+        )
+        .with_entities(func.count(InventoryLog.id))
+        .scalar()
+        or 0
+    )
+
+    q = base_q
+    act = (action_type or "").strip().upper()
+    if act and act != "ALL":
+        q = q.filter(InventoryLog.action_type == act)
+    term = (search or "").strip()
+    if term:
+        like = f"%{term}%"
+        q = q.filter(
+            or_(
+                InventoryLog.product_sku.ilike(like),
+                InventoryLog.product_title.ilike(like),
+                InventoryLog.actor_name.ilike(like),
+                InventoryLog.note.ilike(like),
+            )
+        )
+
+    total = q.count()
+    rows = (
+        q.order_by(InventoryLog.created_at.desc())
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+        .all()
+    )
+
+    return ApiResponse.ok(
+        data=[
+            {
+                "id": r.id,
+                "action_type": r.action_type,
+                "actor_name": r.actor_name,
+                "actor_email": r.actor_email,
+                "product_id": r.product_id,
+                "product_sku": r.product_sku,
+                "product_title": r.product_title,
+                "store_id": r.store_id,
+                "store_code": r.store_code,
+                "store_name": r.store_name,
+                "quantity_delta": r.quantity_delta,
+                "prev_central_stock": r.prev_central_stock,
+                "new_central_stock": r.new_central_stock,
+                "note": r.note,
+                "created_at": r.created_at.strftime("%d/%m/%Y %H:%M:%S") if r.created_at else None,
+            }
+            for r in rows
+        ],
+        meta={
+            "total": total,
+            "page": page,
+            "page_size": page_size,
+            "summary": {
+                "total": int(all_count),
+                "received_count": int(received_count),
+                "request_count": int(request_count),
+                "other_count": int(other_count),
+            },
+        },
+    )
 
 
 @router.get("/orders")
@@ -243,7 +430,7 @@ def list_branch_orders(
     shipped_count = sum(1 for o in all_branch_orders if o.order_status == "SHIPPED")
     delivered_count = sum(1 for o in all_branch_orders if o.order_status == "DELIVERED")
     cancelled_count = sum(1 for o in all_branch_orders if o.order_status == "CANCELLED")
-    branch_revenue = sum(o.final_amount for o in all_branch_orders if o.order_status != "CANCELLED")
+    branch_revenue = sum(o.final_amount for o in all_branch_orders if o.order_status not in {"CANCELLED", "RETURNED"})
 
     q = (
         db.query(Order)
@@ -351,44 +538,18 @@ def update_branch_order_status(
             status_code=404,
         )
 
+    from services.order_state import restore_order_inventory, validate_order_transition
+
     prev_status = order.order_status
     next_status = payload.order_status
+    validate_order_transition(prev_status, next_status, actor="manager")
 
-    if prev_status == "CANCELLED" and next_status != "CANCELLED":
-        raise AppException(
-            code="ERR_ORD_004",
-            message="Đơn hàng đã hủy không thể chuyển sang trạng thái khác",
-            status_code=400,
-        )
-    if prev_status == "DELIVERED" and next_status == "CANCELLED":
-        raise AppException(
-            code="ERR_ORD_004",
-            message="Đơn hàng đã giao thành công không thể hủy",
-            status_code=400,
-        )
-
-    if prev_status != "CANCELLED" and next_status == "CANCELLED":
-        if order.store_id and order.items:
-            pids = sorted({i.product_id for i in order.items if i.product_id})
-            if pids:
-                invs = (
-                    db.query(StoreInventory)
-                    .filter(
-                        StoreInventory.store_id == order.store_id,
-                        StoreInventory.product_id.in_(pids),
-                    )
-                    .order_by(StoreInventory.product_id.asc())
-                    .with_for_update()
-                    .all()
-                )
-                inv_map = {inv.product_id: inv for inv in invs}
-                for item in order.items:
-                    if item.product_id and item.product_id in inv_map:
-                        inv_map[item.product_id].stock += item.quantity
-                        inv_map[item.product_id].updated_at = datetime.utcnow()
-        order.cancelled_at = datetime.utcnow()
-        reason = (payload.cancel_reason or "").strip()
-        order.cancel_reason = reason or order.cancel_reason or "Quản lý chi nhánh hủy đơn"
+    if prev_status != next_status and next_status in {"CANCELLED", "RETURNED"}:
+        restore_order_inventory(db, order)
+        if next_status == "CANCELLED":
+            order.cancelled_at = datetime.utcnow()
+            reason = (payload.cancel_reason or "").strip()
+            order.cancel_reason = reason or order.cancel_reason or "Quản lý chi nhánh hủy đơn"
 
     order.order_status = next_status
     db.commit()

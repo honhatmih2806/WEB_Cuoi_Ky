@@ -118,3 +118,112 @@ def send_shipper_application_decision(
         f"— Đội ngũ UteTechStore"
     )
     return send_code(to_email, "REJECTED", subject, body)
+
+
+def send_preorder_eta_email(
+    to_email: str,
+    customer_name: str,
+    preorder_code: str,
+    product_title: str,
+    store_name: str,
+    quantity: int,
+    estimated_days: int,
+    expected_date_str: str,
+    note: str | None = None,
+) -> bool:
+    note_line = f"Ghi chú từ cửa hàng: {note.strip()}\n\n" if note and note.strip() else ""
+    return send_code(
+        to_email,
+        preorder_code,
+        f"Đặt trước {preorder_code} đã được duyệt — Dự kiến về sau {estimated_days} ngày | UteTechStore",
+        (
+            f"Xin chào {customer_name},\n\n"
+            f"Yêu cầu đặt trước mã {preorder_code} của bạn đã được cửa hàng {store_name} xác nhận!\n"
+            f"- Sản phẩm: {product_title}\n"
+            f"- Số lượng đặt trước: {quantity}\n"
+            f"- Thời gian hàng về dự kiến: khoảng {estimated_days} ngày (dự kiến ngày {expected_date_str})\n\n"
+            f"{note_line}"
+            f"Ngay khi hàng về tới kho chi nhánh, chúng tôi sẽ gửi thông báo kèm link thanh toán trực tiếp cho bạn.\n"
+            f"— Đội ngũ UteTechStore"
+        ),
+    )
+
+
+def send_preorder_payment_link_email(
+    to_email: str,
+    customer_name: str,
+    preorder_code: str,
+    product_title: str,
+    store_name: str,
+    quantity: int,
+    payment_link: str,
+    payment_deadline_str: str | None = None,
+) -> bool:
+    deadline_line = (
+        f"Lưu ý quan trọng: Vui lòng hoàn tất thanh toán trong vòng 7 ngày (hạn chót: {payment_deadline_str}). "
+        f"Nếu quá 7 ngày không thanh toán, Quản lý chi nhánh có quyền hủy suất đặt trước và mở bán lại sản phẩm.\n\n"
+        if payment_deadline_str
+        else "Lưu ý: Vui lòng hoàn tất thanh toán trong vòng 7 ngày kể từ khi nhận thông báo này.\n\n"
+    )
+    return send_code(
+        to_email,
+        preorder_code,
+        f"Hàng đặt trước {preorder_code} đã về kho — Thanh toán trong 7 ngày | UteTechStore",
+        (
+            f"Xin chào {customer_name},\n\n"
+            f"Tin vui! Sản phẩm bạn đặt trước (mã {preorder_code}) đã về kho tại chi nhánh {store_name}:\n"
+            f"- Sản phẩm: {product_title}\n"
+            f"- Số lượng giữ riêng cho bạn: {quantity}\n\n"
+            f"Vui lòng bấm vào đường dẫn dưới đây để tiến hành thanh toán và xác nhận giao hàng:\n"
+            f"{payment_link}\n\n"
+            f"{deadline_line}"
+            f"Cảm ơn bạn đã tin tưởng mua sắm tại UteTechStore!\n"
+            f"— Đội ngũ UteTechStore"
+        ),
+    )
+
+
+def send_preorder_overdue_cancelled_email(
+    to_email: str,
+    customer_name: str,
+    preorder_code: str,
+    product_title: str,
+    store_name: str,
+    deadline_str: str | None = None,
+) -> bool:
+    dl_text = f" (hạn chót {deadline_str})" if deadline_str else ""
+    return send_code(
+        to_email,
+        preorder_code,
+        f"Đơn đặt trước {preorder_code} đã bị hủy do quá hạn thanh toán 7 ngày — UteTechStore",
+        (
+            f"Xin chào {customer_name},\n\n"
+            f"Đơn đặt trước mã {preorder_code} cho sản phẩm \"{product_title}\" tại chi nhánh {store_name} "
+            f"đã bị Quản lý chi nhánh hủy do quá thời hạn thanh toán 7 ngày{dl_text}.\n\n"
+            f"Số lượng giữ suất trước đó đã được mở bán tự do trở lại trên hệ thống. "
+            f"Nếu bạn vẫn có nhu cầu mua sản phẩm, vui lòng truy cập UteTechStore để đặt mua lại hoặc liên hệ hotline 1800-8899.\n"
+            f"— Đội ngũ UteTechStore"
+        ),
+    )
+
+
+def send_preorder_rejected_email(
+    to_email: str,
+    customer_name: str,
+    preorder_code: str,
+    product_title: str,
+    reason: str | None = None,
+) -> bool:
+    reason_line = f"Lý do: {reason.strip()}\n\n" if reason and reason.strip() else ""
+    return send_code(
+        to_email,
+        preorder_code,
+        f"Thông báo về yêu cầu đặt trước {preorder_code} — UteTechStore",
+        (
+            f"Xin chào {customer_name},\n\n"
+            f"Rất tiếc, yêu cầu đặt trước mã {preorder_code} cho sản phẩm \"{product_title}\" hiện chưa thể đáp ứng.\n"
+            f"{reason_line}"
+            f"Vui lòng liên hệ hotline 1800-8899 hoặc chọn sản phẩm tương đương trên UteTechStore.\n"
+            f"— Đội ngũ UteTechStore"
+        ),
+    )

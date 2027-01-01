@@ -273,6 +273,22 @@ def create_review_or_qa(
                 message=msg,
                 status_code=403,
             )
+        existing_star_review = (
+            db.query(Review)
+            .filter(
+                Review.product_id == product.id,
+                Review.store_id == store.id,
+                Review.user_id == user.id,
+                Review.rating.isnot(None),
+            )
+            .first()
+        )
+        if existing_star_review:
+            raise AppException(
+                code="ERR_REVIEW_DUP",
+                message=f"Bạn đã đánh giá sao cho sản phẩm này tại {store.name} rồi. Bạn vẫn có thể gửi thêm bình luận hỏi đáp (không chấm sao).",
+                status_code=409,
+            )
         review_type = "REVIEW"
         final_rating: Optional[int] = int(payload.rating)
     else:

@@ -3,7 +3,7 @@ import unicodedata
 import uuid
 from typing import Optional, List, Tuple, Dict
 from fastapi import APIRouter, Depends, Query, UploadFile, File
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 from sqlalchemy import func, or_
 
 from core.database import get_db
@@ -11,6 +11,7 @@ from core.envelope import ApiResponse, MetaPagination
 from core.exceptions import AppException
 from models.entities import Product, Brand, Category, ProductSpecification, StoreInventory, Store, Review, Wishlist
 from schemas.dtos import ProductListItemDTO, ProductDetailDTO, SpecificationDTO, ReviewDTO
+from services.preorder_reservation import get_reserved_stock_map
 
 router = APIRouter(prefix="/products", tags=["Products"])
 
@@ -51,7 +52,7 @@ def _get_branch_inventory_summary_map(
         return {}
 
     q = (
-        db.query(StoreInventory.product_id, StoreInventory.stock, StoreInventory.business_status)
+        db.query(StoreInventory.store_id, StoreInventory.product_id, StoreInventory.stock, StoreInventory.business_status)
         .join(Store, Store.id == StoreInventory.store_id)
         .filter(
             StoreInventory.product_id.in_(product_ids),
@@ -61,9 +62,12 @@ def _get_branch_inventory_summary_map(
     if store_id:
         q = q.filter(StoreInventory.store_id == store_id)
 
+    reserved_map = get_reserved_stock_map(db, product_ids, store_id=store_id)
+
     grouped: Dict[str, List[Tuple[int, str]]] = {pid: [] for pid in product_ids}
-    for pid, stk, bstat in q.all():
-        grouped.setdefault(pid, []).append((max(0, int(stk or 0)), (bstat or "ACTIVE").upper()))
+    for sid, pid, stk, bstat in q.all():
+        avail_stk = max(0, int(stk or 0) - reserved_map.get((sid, pid), 0))
+        grouped.setdefault(pid, []).append((avail_stk, (bstat or "ACTIVE").upper()))
 
     result: Dict[str, Tuple[int, Optional[str]]] = {}
     for pid in product_ids:
@@ -90,6 +94,7 @@ def format_product_list_item(
     store_inv: Optional[StoreInventory] = None,
     rating_override: Optional[Tuple[float, int]] = None,
     inventory_override: Optional[Tuple[int, Optional[str]]] = None,
+    chain_stock_override: Optional[int] = None,
 ) -> ProductListItemDTO:
     # Extract 2-3 key specs for fast badge display
     key_specs = {}
@@ -112,6 +117,7 @@ def format_product_list_item(
             else (store_inv.business_status if store_inv is not None else p.business_status)
         )
     eff_rating, eff_review_count = rating_override if rating_override is not None else (0.0, 0)
+    eff_chain_stock = chain_stock_override if chain_stock_override is not None else effective_stock
 
     return ProductListItemDTO(
         id=p.id,
@@ -124,6 +130,7 @@ def format_product_list_item(
         thumbnail=p.thumbnail,
         brief_desc=p.brief_desc,
         stock=effective_stock,
+        chain_stock=eff_chain_stock,
         sold_count=int(p.sold_count or 0),
         rating=eff_rating,
         review_count=eff_review_count,
@@ -195,7 +202,9 @@ def get_products(
     elif sort_by == "price_desc":
         q = q.order_by(Product.price.desc(), Product.id.desc())
     elif sort_by == "rating":
-        q = q.order_by(Product.rating.desc(), Product.review_count.desc())
+        from sqlalchemy import case
+        effective_rating = case((Product.review_count > 0, Product.rating), else_=0.0)
+        q = q.order_by(effective_rating.desc(), Product.review_count.desc(), Product.sold_count.desc())
     elif sort_by == "bestseller":
         if not query:
             q = q.filter(Product.sold_count > 10)
@@ -214,29 +223,52 @@ def get_products(
     else:
         q = q.order_by(Product.created_at.desc())
 
-    # Accent-insensitive & Vietnamese case-insensitive search (SQLite LIKE is case-sensitive for Unicode!)
+    # Fast accent-insensitive & Vietnamese (đ/d) case-insensitive search without loading 14k heavy ORM objects
     if query and query.strip():
         tokens = [_fold_vi(w) for w in query.strip().split() if w.strip()]
-        all_candidates = q.all()
-        matched = []
-        for p in all_candidates:
-            haystack = _fold_vi(
-                f"{p.title or ''} {p.sku or ''} {p.brief_desc or ''} "
-                f"{p.brand.name if p.brand else ''} {p.category.name if p.category else ''}"
-            )
+        # Lightweight tuple projection (single SQL query, 0 lazy loads, preserves exact ORDER BY)
+        BrandSearch = aliased(Brand)
+        CategorySearch = aliased(Category)
+        light_q = (
+            q.outerjoin(BrandSearch, Product.brand_id == BrandSearch.id)
+            .outerjoin(CategorySearch, Product.category_id == CategorySearch.id)
+            .with_entities(Product.id, Product.title, Product.sku, Product.brief_desc, BrandSearch.name, CategorySearch.name)
+        )
+        matched_ids: List[str] = []
+        for pid, title, sku, brief_desc, bname, cname in light_q.all():
+            haystack = _fold_vi(f"{title or ''} {sku or ''} {brief_desc or ''} {bname or ''} {cname or ''}")
             if all(tok in haystack for tok in tokens):
-                matched.append(p)
-        total = len(matched)
-        items = matched[(page - 1) * page_size : page * page_size]
+                matched_ids.append(pid)
+        total = len(matched_ids)
+        page_ids = matched_ids[(page - 1) * page_size : page * page_size]
+        if page_ids:
+            fetched_map = {
+                p.id: p
+                for p in db.query(Product).filter(Product.id.in_(page_ids)).all()
+            }
+            items = [fetched_map[pid] for pid in page_ids if pid in fetched_map]
+        else:
+            items = []
     else:
         total = q.order_by(None).count()
         items = q.offset((page - 1) * page_size).limit(page_size).all()
 
     item_ids = [p.id for p in items]
     inv_summary_map = _get_branch_inventory_summary_map(db, item_ids, store_id=store_id)
+    chain_summary_map = (
+        _get_branch_inventory_summary_map(db, item_ids, store_id=None)
+        if store_id
+        else inv_summary_map
+    )
     rating_map = _get_rating_stats_map(db, item_ids, store_id=store_id)
     dto_list = [
-        format_product_list_item(p, None, rating_map.get(p.id, (0.0, 0)), inv_summary_map.get(p.id))
+        format_product_list_item(
+            p,
+            None,
+            rating_map.get(p.id, (0.0, 0)),
+            inv_summary_map.get(p.id),
+            chain_stock_override=(chain_summary_map.get(p.id) or (0, None))[0],
+        )
         for p in items
     ]
     return ApiResponse.ok(
@@ -251,7 +283,13 @@ def get_featured_products(limit: int = 8, db: Session = Depends(get_db)):
     inv_summary_map = _get_branch_inventory_summary_map(db, pids)
     rating_map = _get_rating_stats_map(db, pids)
     dto_list = [
-        format_product_list_item(p, None, rating_map.get(p.id, (0.0, 0)), inv_summary_map.get(p.id))
+        format_product_list_item(
+            p,
+            None,
+            rating_map.get(p.id, (0.0, 0)),
+            inv_summary_map.get(p.id),
+            chain_stock_override=(inv_summary_map.get(p.id) or (0, None))[0],
+        )
         for p in products
     ]
     return ApiResponse.ok(data=dto_list)
@@ -267,7 +305,13 @@ def get_product_by_slug(
         raise AppException(code="ERR_PROD_001", message="Không tìm thấy sản phẩm yêu cầu", status_code=404, details={"slug": slug})
 
     inv_summary = _get_branch_inventory_summary_map(db, [p.id], store_id=store_id).get(p.id, (0, "PAUSED"))
+    chain_summary = (
+        _get_branch_inventory_summary_map(db, [p.id], store_id=None).get(p.id, (0, "PAUSED"))
+        if store_id
+        else inv_summary
+    )
     effective_stock = inv_summary[0]
+    effective_chain_stock = chain_summary[0]
     effective_status = (
         "DISCONTINUED"
         if p.business_status == "DISCONTINUED"
@@ -345,6 +389,7 @@ def get_product_by_slug(
         brief_desc=p.brief_desc,
         full_desc=p.full_desc,
         stock=effective_stock,
+        chain_stock=effective_chain_stock,
         sold_count=int(p.sold_count or 0),
         rating=eff_rating,
         review_count=eff_review_count,
@@ -384,19 +429,32 @@ UPLOAD_MEDIA_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 os.makedirs(UPLOAD_MEDIA_DIR, exist_ok=True)
 
 
+ALLOWED_REVIEW_IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
+ALLOWED_REVIEW_VIDEO_EXTS = {".mp4", ".webm", ".mov"}
+
+
 @router.post("/reviews/upload-media")
 async def upload_review_media(
     file: UploadFile = File(...),
     user: User = Depends(get_current_user),
 ):
-    allowed_prefixes = ("image/", "video/")
     ctype = (file.content_type or "").lower()
-    if not any(ctype.startswith(p) for p in allowed_prefixes):
+    is_img = ctype.startswith("image/")
+    is_vid = ctype.startswith("video/")
+    if not (is_img or is_vid):
         raise AppException(code="ERR_MEDIA_TYPE", message="Chỉ hỗ trợ tải lên tệp hình ảnh hoặc video", status_code=400)
+    raw_ext = os.path.splitext(file.filename or "")[1].lower()
+    allowed_exts = ALLOWED_REVIEW_VIDEO_EXTS if is_vid else ALLOWED_REVIEW_IMAGE_EXTS
+    if raw_ext and raw_ext not in allowed_exts:
+        raise AppException(
+            code="ERR_MEDIA_TYPE",
+            message=f"Định dạng tệp '{raw_ext}' không được phép. Chỉ hỗ trợ ảnh (jpg, png, webp, gif) và video (mp4, webm, mov).",
+            status_code=400,
+        )
+    ext = raw_ext or (".mp4" if is_vid else ".jpg")
     content = await file.read()
     if len(content) > 15 * 1024 * 1024:
         raise AppException(code="ERR_MEDIA_SIZE", message="Dung lượng tệp tối đa 15MB", status_code=400)
-    ext = os.path.splitext(file.filename or "")[1].lower() or (".mp4" if ctype.startswith("video/") else ".jpg")
     fname = f"{uuid.uuid4().hex}{ext}"
     fpath = os.path.join(UPLOAD_MEDIA_DIR, fname)
     with open(fpath, "wb") as f:
@@ -442,6 +500,20 @@ def create_product_review(
         )
 
     resolved_store_id = payload.store_id or (delivered_row[1] if delivered_row else None)
+    if payload.rating is not None:
+        dup_q = db.query(Review).filter(
+            Review.product_id == product.id,
+            Review.user_id == user.id,
+            Review.rating.isnot(None),
+        )
+        if resolved_store_id:
+            dup_q = dup_q.filter(Review.store_id == resolved_store_id)
+        if dup_q.first():
+            raise AppException(
+                code="ERR_REVIEW_DUP",
+                message="Bạn đã đánh giá sao cho sản phẩm này tại chi nhánh này rồi.",
+                status_code=409,
+            )
 
     review = Review(
         product_id=product.id,

@@ -67,6 +67,7 @@ export interface Product {
   brief_desc?: string;
   full_desc?: string;
   stock: number;
+  chain_stock?: number;
   sold_count?: number;
   rating: number;
   review_count: number;

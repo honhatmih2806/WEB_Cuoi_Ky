@@ -25,7 +25,10 @@ class User(Base):
     store_id = Column(String(36), ForeignKey("stores.id", ondelete="SET NULL"), nullable=True)
     is_verified = Column(Boolean, nullable=False, default=False)
     otp_code = Column(String(6), nullable=True)
+    otp_purpose = Column(String(32), nullable=True)
     otp_expires_at = Column(DateTime, nullable=True)
+    otp_attempts = Column(Integer, nullable=False, default=0)
+    otp_sent_at = Column(DateTime, nullable=True)
     is_active = Column(Boolean, nullable=False, default=True)
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
     store = relationship("Store", back_populates="users", foreign_keys=[store_id])
@@ -90,7 +93,7 @@ class Product(Base):
     
     stock = Column(Integer, default=10)
     sold_count = Column(Integer, default=0)
-    rating = Column(Float, default=5.0)
+    rating = Column(Float, default=0.0)
     review_count = Column(Integer, default=0)
     
     is_featured = Column(Boolean, default=False)
@@ -220,8 +223,12 @@ class RestockRequest(Base):
     manager_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     product_id = Column(String(36), ForeignKey("products.id", ondelete="CASCADE"), nullable=False)
     requested_qty = Column(Integer, nullable=False)
-    status = Column(String(20), nullable=False, default="PENDING", index=True)
+    status = Column(String(20), nullable=False, default="PENDING", index=True)  # PENDING | IN_TRANSIT | APPROVED | REJECTED
     note = Column(Text, nullable=True)
+    estimated_days = Column(Integer, nullable=True)
+    expected_arrival_at = Column(DateTime, nullable=True)
+    arrived_at = Column(DateTime, nullable=True)
+    admin_note = Column(Text, nullable=True)
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
 
 
@@ -376,3 +383,75 @@ class ShipperApplication(Base):
 
     user = relationship("User", foreign_keys=[user_id])
     store = relationship("Store", foreign_keys=[store_id])
+
+
+class InventoryLog(Base):
+    __tablename__ = "inventory_logs"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    action_type = Column(String(40), nullable=False, index=True)  # CREATE_PRODUCT, STOCK_IN, STOCK_ADJUST, RESTOCK_APPROVE, RESTOCK_REJECT, STORE_ALLOCATE, STORE_UNASSIGN, DELETE_PRODUCT, AUTO_IMPORT
+    actor_id = Column(String(36), nullable=True)
+    actor_name = Column(String(150), nullable=True)
+    actor_email = Column(String(255), nullable=True)
+    product_id = Column(String(36), ForeignKey("products.id", ondelete="SET NULL"), nullable=True, index=True)
+    product_sku = Column(String(64), nullable=True, index=True)
+    product_title = Column(String(512), nullable=True)
+    store_id = Column(String(36), ForeignKey("stores.id", ondelete="SET NULL"), nullable=True, index=True)
+    store_code = Column(String(30), nullable=True)
+    store_name = Column(String(150), nullable=True)
+    quantity_delta = Column(Integer, nullable=False, default=0)
+    prev_central_stock = Column(Integer, nullable=True)
+    new_central_stock = Column(Integer, nullable=True)
+    prev_price = Column(BigInteger, nullable=True)
+    new_price = Column(BigInteger, nullable=True)
+    note = Column(Text, nullable=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow, index=True)
+
+
+class PreOrder(Base):
+    __tablename__ = "pre_orders"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    preorder_code = Column(String(40), unique=True, nullable=False, index=True)
+    user_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    store_id = Column(String(36), ForeignKey("stores.id", ondelete="CASCADE"), nullable=False, index=True)
+    product_id = Column(String(36), ForeignKey("products.id", ondelete="CASCADE"), nullable=False, index=True)
+    quantity = Column(Integer, nullable=False, default=1)
+    customer_name = Column(String(150), nullable=False)
+    customer_email = Column(String(255), nullable=False)
+    customer_phone = Column(String(30), nullable=True)
+    note = Column(Text, nullable=True)
+    status = Column(String(32), nullable=False, default="PENDING_MANAGER", index=True)
+    # PENDING_MANAGER -> FORWARDED_TO_ADMIN -> ADMIN_APPROVED_ETA -> CUSTOMER_NOTIFIED_ETA -> ARRIVED_AT_BRANCH -> READY_TO_PAY -> COMPLETED | REJECTED | CANCELLED
+    estimated_days = Column(Integer, nullable=True)
+    expected_arrival_at = Column(DateTime, nullable=True)
+    arrived_at = Column(DateTime, nullable=True)
+    payment_link_sent_at = Column(DateTime, nullable=True)
+    payment_deadline_at = Column(DateTime, nullable=True)
+    payment_token = Column(String(64), nullable=True, index=True)
+    converted_order_id = Column(String(36), ForeignKey("orders.id", ondelete="SET NULL"), nullable=True)
+    converted_order_code = Column(String(50), nullable=True)
+    manager_note = Column(Text, nullable=True)
+    admin_note = Column(Text, nullable=True)
+    reject_reason = Column(Text, nullable=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow, index=True)
+    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    user = relationship("User", foreign_keys=[user_id])
+    store = relationship("Store", foreign_keys=[store_id])
+    product = relationship("Product", foreign_keys=[product_id])
+
+
+class Notification(Base):
+    __tablename__ = "notifications"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    user_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    notif_type = Column(String(40), nullable=False, default="INFO", index=True)
+    title = Column(String(255), nullable=False)
+    message = Column(Text, nullable=False)
+    action_url = Column(String(500), nullable=True)
+    action_label = Column(String(120), nullable=True)
+    related_id = Column(String(36), nullable=True)
+    is_read = Column(Boolean, nullable=False, default=False, index=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow, index=True)

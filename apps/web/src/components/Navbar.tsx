@@ -1,10 +1,11 @@
 'use client';
 
 import React from 'react';
-import { ShoppingBag, Search } from 'lucide-react';
+import { RefreshCw, ShoppingBag, Search } from 'lucide-react';
 import { AuthUser } from '../services/api';
 import { usePortalUrls } from '../services/portalUrls';
 import { UserAvatar } from './UserAvatar';
+import { AppNotification, NotificationBell } from './NotificationBell';
 
 interface NavbarProps {
   cartCount: number;
@@ -20,6 +21,7 @@ interface NavbarProps {
   onOpenRegister: () => void;
   authUser: AuthUser | null;
   onLogout: () => void;
+  onNotificationAction?: (notif: AppNotification) => boolean | void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -36,6 +38,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenRegister,
   authUser,
   onLogout,
+  onNotificationAction,
 }) => {
   const portalUrls = usePortalUrls();
   const categoriesList = [
@@ -105,6 +108,13 @@ export const Navbar: React.FC<NavbarProps> = ({
             {authUser && (
               <>
                 <a
+                  href="/profile?tab=preorders"
+                  className="text-amber-300 hover:text-white transition font-semibold"
+                >
+                  Đặt trước của tôi
+                </a>
+                <span className="text-brand-slate">•</span>
+                <a
                   href="/profile?tab=qa"
                   className="text-brand-light hover:text-brand-accent transition font-medium"
                 >
@@ -169,6 +179,23 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Action Controls */}
         <div className="flex items-center gap-2 sm:gap-2.5">
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-brand-slate/25 px-2.5 py-2 text-xs font-medium text-brand-slate hover:border-brand-accent hover:text-brand-dark hover:bg-brand-light transition shrink-0"
+            title="Tải lại trang"
+            aria-label="Tải lại trang"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span className="hidden xl:inline">Tải lại</span>
+          </button>
+          {authUser?.access_token && (
+            <NotificationBell
+              token={authUser.access_token}
+              variant="light"
+              onActionClick={onNotificationAction}
+            />
+          )}
           {authUser ? (
             <div className="flex items-center gap-1.5">
               <a

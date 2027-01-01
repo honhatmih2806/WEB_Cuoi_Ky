@@ -1,7 +1,29 @@
 'use client';
 
 import React, { useEffect, useState, useMemo } from 'react';
-import { Camera } from 'lucide-react';
+import {
+  BarChart3,
+  CalendarClock,
+  Camera,
+  ClipboardCheck,
+  EyeOff,
+  History,
+  Menu,
+  MessageSquare,
+  Package,
+  PanelLeftClose,
+  PanelLeftOpen,
+  RefreshCw,
+  ShoppingBag,
+  Sliders,
+  Truck,
+  Users,
+  X,
+} from 'lucide-react';
+import { AdminRevenueDashboard } from '../../components/AdminRevenueDashboard';
+import { BranchInventoryLogsPanel } from '../../components/BranchInventoryLogsPanel';
+import { NotificationBell } from '../../components/NotificationBell';
+import { PreOrdersManagementPanel } from '../../components/PreOrdersManagementPanel';
 import { OpsManagementPanel } from '../../components/OpsManagementPanel';
 import { opsAssignShipper, opsFetchShippers } from '../../services/api';
 import { formatCurrency } from '../../components/ProductCard';
@@ -75,6 +97,10 @@ interface RestockRequestRow {
   requested_qty: number;
   status: string;
   note: string | null;
+  estimated_days?: number | null;
+  expected_arrival_at?: string | null;
+  arrived_at?: string | null;
+  admin_note?: string | null;
   created_at: string;
 }
 
@@ -99,13 +125,22 @@ export default function ManagerPage() {
   const [forbiddenRole, setForbiddenRole] = useState<string>('');
   const [managedStoreId, setManagedStoreId] = useState<string>('');
   const [adminStores, setAdminStores] = useState<{ id: string; code: string; name: string; address: string; manager_name?: string | null }[]>([]);
-  const [activeTab, setActiveTab] = useState<'orders' | 'inventory' | 'restocks' | 'customers' | 'reviews' | 'ops' | 'shipper_apps'>('orders');
+  const [sidebarMode, setSidebarMode] = useState<'expanded' | 'collapsed' | 'hidden'>('expanded');
+  const [activeTab, setActiveTab] = useState<'revenue' | 'orders' | 'inventory' | 'restocks' | 'preorders' | 'customers' | 'reviews' | 'ops' | 'shipper_apps'>('revenue');
+  const [preorderCounts, setPreorderCounts] = useState<{ total: number; action_needed: number }>({ total: 0, action_needed: 0 });
+  const [focusItemId, setFocusItemId] = useState<string>('');
+  const [preorderRefreshKey, setPreorderRefreshKey] = useState<number>(0);
+  const [inventorySubTab, setInventorySubTab] = useState<'stock' | 'logs'>('stock');
+  const [branchLogCount, setBranchLogCount] = useState<number>(0);
+  const [branchLogRefreshKey, setBranchLogRefreshKey] = useState<number>(0);
   const [reviewCounts, setReviewCounts] = useState<{ total: number; unreplied: number }>({ total: 0, unreplied: 0 });
   const [shipperAppCounts, setShipperAppCounts] = useState<{ total: number; pending: number }>({ total: 0, pending: 0 });
   const [shippers, setShippers] = useState<{ id: string; full_name: string; email: string; store_id?: string | null; store_code?: string | null; store_name?: string | null }[]>([]);
   const [rows, setRows] = useState<ManagerInventoryItem[]>([]);
   const [invPage, setInvPage] = useState<number>(1);
   const [invTotal, setInvTotal] = useState<number>(0);
+  const [outOfStockCount, setOutOfStockCount] = useState<number>(0);
+  const [dismissedOosBanner, setDismissedOosBanner] = useState<boolean>(false);
   const [storeMeta, setStoreMeta] = useState<{ code?: string | null; name?: string | null }>({});
   const [requests, setRequests] = useState<RestockRequestRow[]>([]);
   const [customers, setCustomers] = useState<ManagerCustomer[]>([]);
@@ -154,16 +189,46 @@ export default function ManagerPage() {
     }
   };
 
+  const updateSidebarMode = (nextMode: 'expanded' | 'collapsed' | 'hidden') => {
+    setSidebarMode(nextMode);
+    try {
+      window.localStorage.setItem('utetech_manager_sidebar_mode', nextMode);
+    } catch {}
+  };
+
+  useEffect(() => {
+    try {
+      const savedMode = window.localStorage.getItem('utetech_manager_sidebar_mode');
+      if (savedMode === 'expanded' || savedMode === 'collapsed' || savedMode === 'hidden') {
+        setSidebarMode(savedMode);
+      }
+    } catch {}
+  }, []);
+
   const isAdminMode = authUser?.role === 'ADMIN' || authUser?.role === 'SUPERADMIN';
   const effectiveStoreId = isAdminMode ? managedStoreId : (authUser?.store_id || '');
 
   useEffect(() => {
     let active = true;
-    const urlStoreId =
-      typeof window !== 'undefined'
-        ? new URLSearchParams(window.location.search).get('store_id') || ''
-        : '';
+    const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+    const urlStoreId = params?.get('store_id') || '';
+    const urlTab = params?.get('tab') || '';
+    const urlFocus = params?.get('focus') || '';
     if (urlStoreId) setManagedStoreId(urlStoreId);
+    if (urlFocus) setFocusItemId(urlFocus);
+    if (
+      urlTab === 'revenue' ||
+      urlTab === 'orders' ||
+      urlTab === 'inventory' ||
+      urlTab === 'restocks' ||
+      urlTab === 'preorders' ||
+      urlTab === 'customers' ||
+      urlTab === 'reviews' ||
+      urlTab === 'ops' ||
+      urlTab === 'shipper_apps'
+    ) {
+      setActiveTab(urlTab);
+    }
 
     const stored = getStoredAuth();
     if (!stored) return;
@@ -284,15 +349,18 @@ export default function ManagerPage() {
 
       const reqUrl = new URL(`${API_BASE_URL}/manager/restock-requests`);
       const custUrl = new URL(`${API_BASE_URL}/manager/customers`);
+      const preUrl = new URL(`${API_BASE_URL}/preorders/manager`);
 
-      const [invRes, reqRes, customerRes] = await Promise.all([
+      const [invRes, reqRes, customerRes, preRes] = await Promise.all([
         fetch(appendStoreParam(invUrl), { headers: { Authorization: `Bearer ${authToken}` }, cache: 'no-store' }),
         fetch(appendStoreParam(reqUrl), { headers: { Authorization: `Bearer ${authToken}` }, cache: 'no-store' }),
         fetch(appendStoreParam(custUrl), { headers: { Authorization: `Bearer ${authToken}` }, cache: 'no-store' }),
+        fetch(appendStoreParam(preUrl), { headers: { Authorization: `Bearer ${authToken}` }, cache: 'no-store' }).catch(() => null),
       ]);
       const invJson = await invRes.json();
       const reqJson = await reqRes.json();
       const customerJson = await customerRes.json();
+      const preJson = preRes && preRes.ok ? await preRes.json().catch(() => null) : null;
       if (invRes.status === 401) {
         clearStoredAuth();
         setToken('');
@@ -302,11 +370,25 @@ export default function ManagerPage() {
       if (!invRes.ok) throw new Error(invJson?.error?.message || 'Không thể tải kho cơ sở');
       setRows(invJson.data || []);
       setInvTotal(invJson.meta?.total ?? (invJson.data || []).length);
+      setOutOfStockCount(invJson.meta?.out_of_stock_count ?? 0);
       if (invJson.meta?.store_name || invJson.meta?.store_code) {
         setStoreMeta({ code: invJson.meta.store_code, name: invJson.meta.store_name });
       }
       setRequests(reqJson.data || []);
       setCustomers(customerJson.data || []);
+      if (preJson?.meta) {
+        const m = preJson.meta;
+        setPreorderCounts({
+          total: Number(m.total || 0),
+          action_needed: Number(
+            m.action_needed ??
+              (Number(m.pending_manager || 0) +
+                Number(m.need_notify_eta || 0) +
+                Number(m.need_send_paylink || 0) +
+                Number(m.overdue_unpaid || 0))
+          ),
+        });
+      }
     } catch (err: any) {
       notify(err.message || 'Lỗi tải dữ liệu Manager', true);
     } finally {
@@ -343,8 +425,19 @@ export default function ManagerPage() {
         }
       })
       .catch(() => {});
+
+    const logUrl = new URL(`${API_BASE_URL}/manager/inventory-logs`);
+    logUrl.searchParams.set('page_size', '1');
+    fetch(appendStoreParam(logUrl), { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' })
+      .then((r) => r.json())
+      .then((json) => {
+        if (json?.success && json.meta?.summary) {
+          setBranchLogCount(Number(json.meta.summary.total || 0));
+        }
+      })
+      .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, isAdminMode, managedStoreId]);
+  }, [token, isAdminMode, managedStoreId, branchLogRefreshKey]);
 
   useEffect(() => {
     if (!token || (isAdminMode && !managedStoreId)) return;
@@ -405,7 +498,7 @@ export default function ManagerPage() {
       });
       const json = await res.json();
       if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Đăng nhập thất bại');
-      if (json.data.role !== 'MANAGER' && json.data.role !== 'ADMIN') {
+      if (json.data.role !== 'MANAGER' && json.data.role !== 'ADMIN' && json.data.role !== 'SUPERADMIN') {
         throw new Error('Tài khoản này không có quyền Manager');
       }
       localStorage.removeItem('utetech_admin_token');
@@ -436,6 +529,7 @@ export default function ManagerPage() {
           ? `Đã cập nhật ${row.sku}: tồn ${row.stock} · ${row.business_status}`
           : `Đã cập nhật trạng thái chi nhánh cho ${row.sku}: ${row.business_status}`
       );
+      setBranchLogRefreshKey((k) => k + 1);
       loadData(token, statusFilter, invPage, appliedSearch);
     } catch (err: any) {
       notify(err.message, true);
@@ -462,6 +556,7 @@ export default function ManagerPage() {
       setRestockQty(10);
       setRestockNote('');
       notify(`Đã gửi phiếu yêu cầu nhập ${restockQty} máy cho Admin!`);
+      setBranchLogRefreshKey((k) => k + 1);
       loadData(token, statusFilter);
     } catch (err: any) {
       notify(err.message, true);
@@ -568,13 +663,42 @@ export default function ManagerPage() {
   return (
     <main className="min-h-screen text-brand-dark">
       <header className="bg-white border-b border-brand-slate/15 sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-4">
+        <div className="max-w-[1440px] mx-auto px-4 lg:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() =>
+                updateSidebarMode(
+                  sidebarMode === 'hidden'
+                    ? 'expanded'
+                    : sidebarMode === 'expanded'
+                    ? 'collapsed'
+                    : 'hidden'
+                )
+              }
+              className="p-2 rounded-lg border border-brand-slate/25 bg-brand-light hover:bg-white hover:border-brand-accent text-brand-dark transition"
+              title={
+                sidebarMode === 'expanded'
+                  ? 'Thu gọn thanh danh mục'
+                  : sidebarMode === 'collapsed'
+                  ? 'Ẩn hoàn toàn thanh danh mục'
+                  : 'Hiện thanh danh mục Manager'
+              }
+              aria-label="Đổi chế độ thanh danh mục"
+            >
+              {sidebarMode === 'hidden' ? (
+                <Menu className="w-4 h-4 text-brand-dark" />
+              ) : sidebarMode === 'collapsed' ? (
+                <PanelLeftOpen className="w-4 h-4 text-brand-dark" />
+              ) : (
+                <PanelLeftClose className="w-4 h-4 text-brand-slate" />
+              )}
+            </button>
             <a
               href={portalUrls.shop}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-8 h-8 rounded bg-brand-dark text-white font-black text-sm flex items-center justify-center"
+              className="w-8 h-8 rounded bg-brand-dark text-white font-black text-sm flex items-center justify-center shrink-0"
               title="Mở Cửa Hàng Khách Hàng ở tab mới"
             >
               UTE
@@ -630,7 +754,79 @@ export default function ManagerPage() {
                 ← Về Quản Trị Chuỗi
               </a>
             )}
-            <a href="/analytics" className="px-3 py-1.5 text-sm font-bold bg-brand-accent text-white rounded-lg hover:bg-brand-accentHover transition">Biểu Đồ Doanh Thu</a>
+            {sidebarMode === 'hidden' && (
+              <button
+                type="button"
+                onClick={() => updateSidebarMode('expanded')}
+                className="px-3 py-1.5 text-sm font-bold bg-brand-accent text-white rounded-lg hover:bg-brand-accentHover transition inline-flex items-center gap-1.5"
+              >
+                <Menu className="w-4 h-4" />
+                Hiện Menu
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium border border-brand-slate/25 rounded-lg hover:bg-brand-light text-brand-dark transition"
+              title="Tải lại trang"
+            >
+              <RefreshCw className="w-4 h-4" />
+              <span>Tải lại</span>
+            </button>
+            <NotificationBell
+              token={token}
+              variant="light"
+              onActionClick={(notif) => {
+                const t = (notif.notif_type || '').toUpperCase();
+                const url = (notif.action_url || '').trim();
+                // Allow cross-portal notifications (e.g. Admin viewing /manager clicking an /admin notification, or personal checkout link) to navigate cleanly
+                if (
+                  url.startsWith('/admin') ||
+                  url.startsWith('/profile') ||
+                  url.startsWith('/shipper') ||
+                  url.startsWith('/?') ||
+                  t === 'PREORDER_PAY_LINK'
+                ) {
+                  return false;
+                }
+                if (url.includes('tab=preorders') || t.startsWith('PREORDER_')) {
+                  setActiveTab('preorders');
+                  setPreorderRefreshKey((k) => k + 1);
+                  if (notif.related_id) setFocusItemId(notif.related_id);
+                  return true;
+                }
+                if (url.includes('tab=restocks') || t.startsWith('RESTOCK_')) {
+                  setActiveTab('restocks');
+                  if (notif.related_id) {
+                    setFocusItemId(notif.related_id);
+                    setTimeout(() => {
+                      document.getElementById(`manager-restock-${notif.related_id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }, 250);
+                    setTimeout(() => setFocusItemId(''), 4000);
+                  }
+                  loadData(token, statusFilter, invPage, appliedSearch);
+                  return true;
+                }
+                if (url.includes('tab=orders') || t.startsWith('ORDER_')) {
+                  setActiveTab('orders');
+                  loadOrders(token, orderStatusFilter, orderPriorityFilter, appliedOrderSearch);
+                  return true;
+                }
+                if (url.includes('tab=reviews') || t.startsWith('REVIEW_') || t.startsWith('QA_')) {
+                  setActiveTab('reviews');
+                  return true;
+                }
+                if (url.includes('tab=shipper_apps') || t.startsWith('SHIPPER_')) {
+                  setActiveTab('shipper_apps');
+                  return true;
+                }
+                if (url.includes('tab=inventory')) {
+                  setActiveTab('inventory');
+                  return true;
+                }
+                return false;
+              }}
+            />
             <a
               href={portalUrls.shop}
               target="_blank"
@@ -652,83 +848,306 @@ export default function ManagerPage() {
             </button>
           </div>
         </div>
-
-        {/* Navigation Tabs */}
-        <div className="max-w-7xl mx-auto px-4 border-t border-gray-100 flex flex-nowrap overflow-x-auto no-scrollbar gap-1 text-sm font-semibold">
-          {[
-            {
-              id: 'orders' as const,
-              label: '01. Duyệt Đơn Hàng',
-              badge: orderStats.pending_count > 0 ? `${orderStats.pending_count} chờ duyệt` : String(orderStats.all_orders_count),
-              alert: orderStats.pending_count > 0,
-            },
-            {
-              id: 'inventory' as const,
-              label: '02. Kho Hàng Cơ Sở',
-              badge: invTotal.toLocaleString('vi-VN'),
-              alert: false,
-            },
-            {
-              id: 'restocks' as const,
-              label: '03. Phiếu Nhập Hàng',
-              badge: String(requests.length),
-              alert: false,
-            },
-            {
-              id: 'customers' as const,
-              label: '04. Khách Hàng Chi Nhánh',
-              badge: String(customers.length),
-              alert: false,
-            },
-            {
-              id: 'reviews' as const,
-              label: '05. Đánh Giá & Hỏi Đáp',
-              badge: reviewCounts.unreplied > 0 ? `${reviewCounts.unreplied} chờ trả lời` : String(reviewCounts.total),
-              alert: reviewCounts.unreplied > 0,
-            },
-            {
-              id: 'ops' as const,
-              label: '06. Danh Mục · KM · Vận Chuyển',
-              badge: 'CRUD',
-              alert: false,
-            },
-            {
-              id: 'shipper_apps' as const,
-              label: '07. Duyệt Shipper Chi Nhánh',
-              badge: shipperAppCounts.pending > 0 ? `${shipperAppCounts.pending} chờ duyệt` : String(shipperAppCounts.total),
-              alert: shipperAppCounts.pending > 0,
-            },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`px-3.5 py-3 border-b-2 transition inline-flex items-center gap-2 whitespace-nowrap shrink-0 ${
-                activeTab === tab.id
-                  ? 'border-brand-accent text-brand-dark'
-                  : 'border-transparent text-brand-slate hover:text-brand-dark'
-              }`}
-            >
-              <span>{tab.label}</span>
-              <span
-                className={`text-xs font-bold px-1.5 py-0.5 rounded-full ${
-                  tab.alert
-                    ? 'bg-amber-100 text-amber-900 border border-amber-300'
-                    : activeTab === tab.id
-                    ? 'bg-brand-dark text-white'
-                    : 'bg-gray-100 text-brand-slate'
-                }`}
-              >
-                {tab.badge}
-              </span>
-            </button>
-          ))}
-        </div>
       </header>
 
-      <div className="max-w-7xl mx-auto px-4 py-8 space-y-6">
-        {message && <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-sm text-emerald-800 font-medium">{message}</div>}
-        {errorMsg && <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-700 font-medium">{errorMsg}</div>}
+      <div className="max-w-[1440px] mx-auto px-4 lg:px-6 py-6 flex flex-col lg:flex-row gap-6 items-start">
+        {/* Left Vertical Collapsible Sidebar Navigation (Expanded / Collapsed Icon Rail / Hidden) */}
+        {sidebarMode !== 'hidden' && (
+          <aside
+            className={`shrink-0 bg-white border border-brand-slate/15 rounded-2xl shadow-sm lg:sticky lg:top-20 transition-all duration-200 ${
+              sidebarMode === 'collapsed'
+                ? 'w-full lg:w-[76px] p-2'
+                : 'w-full lg:w-64 xl:w-72 p-3'
+            }`}
+          >
+            <div
+              className={`pb-2.5 mb-2 border-b border-brand-slate/10 flex items-center ${
+                sidebarMode === 'collapsed' ? 'justify-center gap-1 pt-1' : 'justify-between px-2 pt-1'
+              }`}
+            >
+              {sidebarMode === 'expanded' && (
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-brand-slate truncate">
+                    Danh Mục Cơ Sở
+                  </span>
+                  <span className="text-[10px] font-semibold text-teal-700 bg-teal-50 border border-teal-200/70 px-1.5 py-0.5 rounded shrink-0">
+                    9 mục
+                  </span>
+                </div>
+              )}
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => updateSidebarMode(sidebarMode === 'expanded' ? 'collapsed' : 'expanded')}
+                  className="p-1.5 rounded-lg text-brand-slate hover:text-brand-dark hover:bg-brand-light transition"
+                  title={sidebarMode === 'expanded' ? 'Thu gọn chỉ hiện icon' : 'Mở rộng thanh danh mục'}
+                  aria-label={sidebarMode === 'expanded' ? 'Thu gọn menu' : 'Mở rộng menu'}
+                >
+                  {sidebarMode === 'expanded' ? (
+                    <PanelLeftClose className="w-3.5 h-3.5" />
+                  ) : (
+                    <PanelLeftOpen className="w-3.5 h-3.5" />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => updateSidebarMode('hidden')}
+                  className="p-1.5 rounded-lg text-brand-slate hover:text-rose-700 hover:bg-rose-50 transition"
+                  title="Ẩn hoàn toàn thanh danh mục"
+                  aria-label="Ẩn thanh danh mục"
+                >
+                  <EyeOff className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+
+            <nav
+              className={
+                sidebarMode === 'collapsed'
+                  ? 'flex flex-row lg:flex-col gap-1 overflow-x-auto lg:overflow-visible no-scrollbar justify-start lg:items-center'
+                  : 'flex flex-col gap-1'
+              }
+              aria-label="Điều hướng quản lý cơ sở"
+            >
+              {[
+                {
+                  id: 'revenue' as const,
+                  index: '01',
+                  label: 'Biểu Đồ Doanh Thu',
+                  subtitle: 'Doanh thu · Bán chạy · Vùng tiêu thụ',
+                  icon: BarChart3,
+                  badge: 'Live',
+                  badgeType: 'accent' as const,
+                },
+                {
+                  id: 'orders' as const,
+                  index: '02',
+                  label: 'Duyệt Đơn Hàng',
+                  subtitle: 'Xác nhận, đóng gói & giao Shipper',
+                  icon: ShoppingBag,
+                  badge:
+                    orderStats.pending_count > 0
+                      ? `${orderStats.pending_count} chờ duyệt`
+                      : String(orderStats.all_orders_count),
+                  badgeType: orderStats.pending_count > 0 ? ('warn' as const) : ('neutral' as const),
+                },
+                {
+                  id: 'inventory' as const,
+                  index: '03',
+                  label: 'Kho Hàng Cơ Sở',
+                  subtitle: 'Tồn kho chi nhánh & hàng hết hàng',
+                  icon: Package,
+                  badge:
+                    outOfStockCount > 0
+                      ? `${outOfStockCount} hết hàng`
+                      : invTotal.toLocaleString('vi-VN'),
+                  badgeType: outOfStockCount > 0 ? ('warn' as const) : ('neutral' as const),
+                },
+                {
+                  id: 'restocks' as const,
+                  index: '04',
+                  label: 'Phiếu Nhập Hàng',
+                  subtitle: 'Yêu cầu bổ sung từ Kho Tổng',
+                  icon: ClipboardCheck,
+                  badge:
+                    requests.filter((r) => r.status === 'IN_TRANSIT').length > 0
+                      ? `${requests.filter((r) => r.status === 'IN_TRANSIT').length} đang về`
+                      : String(requests.length),
+                  badgeType:
+                    requests.filter((r) => r.status === 'IN_TRANSIT').length > 0
+                      ? ('accent' as const)
+                      : ('neutral' as const),
+                },
+                {
+                  id: 'preorders' as const,
+                  index: '05',
+                  label: 'Đặt Trước (Pre-Order)',
+                  subtitle: 'Duyệt đơn đặt trước & gửi Link TT',
+                  icon: CalendarClock,
+                  badge:
+                    preorderCounts.action_needed > 0
+                      ? `${preorderCounts.action_needed} cần xử lý`
+                      : String(preorderCounts.total),
+                  badgeType: preorderCounts.action_needed > 0 ? ('warn' as const) : ('neutral' as const),
+                },
+                {
+                  id: 'customers' as const,
+                  index: '06',
+                  label: 'Khách Hàng Chi Nhánh',
+                  subtitle: 'Lịch sử mua sắm tại cửa hàng',
+                  icon: Users,
+                  badge: String(customers.length),
+                  badgeType: 'neutral' as const,
+                },
+                {
+                  id: 'reviews' as const,
+                  index: '07',
+                  label: 'Đánh Giá & Hỏi Đáp',
+                  subtitle: 'Sao vàng & bình luận tại chi nhánh',
+                  icon: MessageSquare,
+                  badge:
+                    reviewCounts.unreplied > 0
+                      ? `${reviewCounts.unreplied} chờ trả lời`
+                      : String(reviewCounts.total),
+                  badgeType: reviewCounts.unreplied > 0 ? ('warn' as const) : ('neutral' as const),
+                },
+                {
+                  id: 'ops' as const,
+                  index: '08',
+                  label: 'Danh Mục, KM & Vận Chuyển',
+                  subtitle: 'CRUD danh mục, mã giảm & đối tác',
+                  icon: Sliders,
+                  badge: 'CRUD',
+                  badgeType: 'neutral' as const,
+                },
+                {
+                  id: 'shipper_apps' as const,
+                  index: '09',
+                  label: 'Duyệt Shipper Chi Nhánh',
+                  subtitle: 'Xét duyệt hồ sơ tài xế đăng ký',
+                  icon: Truck,
+                  badge:
+                    shipperAppCounts.pending > 0
+                      ? `${shipperAppCounts.pending} chờ duyệt`
+                      : String(shipperAppCounts.total),
+                  badgeType: shipperAppCounts.pending > 0 ? ('warn' as const) : ('neutral' as const),
+                },
+              ].map((item) => {
+                const Icon = item.icon;
+                const isActive = activeTab === item.id;
+                const hasAlertDot = item.badgeType === 'warn' && item.badge && item.badge !== '0';
+
+                if (sidebarMode === 'collapsed') {
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setActiveTab(item.id)}
+                      title={`${item.index}. ${item.label}${item.badge ? ` (${item.badge})` : ''}`}
+                      aria-label={`${item.index}. ${item.label}`}
+                      className={`relative w-11 h-11 rounded-xl transition flex items-center justify-center shrink-0 ${
+                        isActive
+                          ? 'bg-brand-dark text-brand-accent shadow-sm'
+                          : 'text-brand-slate hover:bg-brand-light hover:text-brand-dark'
+                      }`}
+                    >
+                      <Icon className="w-4 h-4" />
+                      {hasAlertDot && (
+                        <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-500 ring-2 ring-white" />
+                      )}
+                    </button>
+                  );
+                }
+
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setActiveTab(item.id)}
+                    className={`w-full text-left px-3 py-2.5 rounded-xl transition flex items-center gap-3 group ${
+                      isActive
+                        ? 'bg-brand-dark text-white shadow-sm'
+                        : 'text-brand-dark hover:bg-brand-light'
+                    }`}
+                  >
+                    <div
+                      className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition ${
+                        isActive
+                          ? 'bg-brand-accent text-brand-dark'
+                          : 'bg-brand-light text-brand-slate group-hover:bg-white group-hover:text-brand-dark'
+                      }`}
+                    >
+                      <Icon className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className={`text-xs font-bold truncate ${isActive ? 'text-white' : 'text-brand-dark'}`}>
+                          {item.index}. {item.label}
+                        </span>
+                        {item.badge !== undefined && (
+                          <span
+                            className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full shrink-0 ${
+                              isActive
+                                ? 'bg-brand-accent/20 text-brand-accent'
+                                : item.badgeType === 'accent'
+                                ? 'bg-teal-50 text-teal-700 border border-teal-200/70'
+                                : item.badgeType === 'warn'
+                                ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                                : 'bg-gray-100 text-brand-slate'
+                            }`}
+                          >
+                            {item.badge}
+                          </span>
+                        )}
+                      </div>
+                      <p className={`text-[10px] truncate mt-0.5 ${isActive ? 'text-brand-light/75' : 'text-brand-slate'}`}>
+                        {item.subtitle}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+            </nav>
+          </aside>
+        )}
+
+        {/* Main Content */}
+        <div className="flex-1 min-w-0 w-full space-y-6">
+        {message && (
+          <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-sm text-emerald-800 font-medium flex items-center justify-between gap-3">
+            <span>{message}</span>
+            <button
+              type="button"
+              onClick={() => setMessage('')}
+              aria-label="Đóng thông báo"
+              className="p-1 rounded hover:bg-emerald-200/60 text-emerald-800 shrink-0 transition"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+        {errorMsg && (
+          <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-700 font-medium flex items-center justify-between gap-3">
+            <span>{errorMsg}</span>
+            <button
+              type="button"
+              onClick={() => setErrorMsg('')}
+              aria-label="Đóng cảnh báo"
+              className="p-1 rounded hover:bg-red-200/60 text-red-700 shrink-0 transition"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
+        {/* TAB 01: BRANCH REVENUE & ANALYTICS CHARTS */}
+        {activeTab === 'revenue' && (
+          <AdminRevenueDashboard
+            token={token}
+            mode="manager"
+            lockedStoreId={effectiveStoreId || undefined}
+            onNavigateTab={(tabId) => {
+              if (tabId === 'inventory' || tabId === 'inventory_oos' || tabId === 'warehouse_hub') {
+                setInventorySubTab('stock');
+                setStatusFilter('OUT_OF_STOCK');
+                setInvPage(1);
+                setActiveTab('inventory');
+              } else if (tabId === 'restocks') {
+                setActiveTab('restocks');
+              } else if (
+                tabId === 'revenue' ||
+                tabId === 'orders' ||
+                tabId === 'preorders' ||
+                tabId === 'customers' ||
+                tabId === 'reviews' ||
+                tabId === 'ops' ||
+                tabId === 'shipper_apps'
+              ) {
+                setActiveTab(tabId);
+              }
+            }}
+          />
+        )}
 
         {/* TAB 01: DUYỆT ĐƠN HÀNG CHI NHÁNH */}
         {activeTab === 'orders' && (
@@ -979,7 +1398,10 @@ export default function ManagerPage() {
                               Đã hủy{ord.cancelled_at ? ` (${ord.cancelled_at})` : ''}
                             </span>
                           )}
-                          {shippers.length > 0 && ord.order_status !== 'CANCELLED' && ord.order_status !== 'RETURNED' && (
+                          {shippers.length > 0 &&
+                            ord.order_status !== 'DELIVERED' &&
+                            ord.order_status !== 'CANCELLED' &&
+                            ord.order_status !== 'RETURNED' && (
                             <select
                               value={(ord as any).shipper_id || ''}
                               onChange={async (e) => {
@@ -1052,31 +1474,147 @@ export default function ManagerPage() {
           </div>
         )}
 
-        {/* TAB 02: KHO HÀNG CƠ SỞ */}
+        {/* TAB 03: KHO HÀNG CƠ SỞ (2 SUBTABS: TỒN KHO & LOG NHẬP HÀNG) */}
         {activeTab === 'inventory' && (
-          <div className="space-y-6">
+          <div className="space-y-5">
+            {/* Horizontal 2-Subtab Switcher inside Kho Hàng Cơ Sở */}
+            <div className="bg-white border border-brand-slate/15 rounded-2xl p-2 shadow-sm">
+              <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Danh mục con Kho Hàng Cơ Sở">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={inventorySubTab === 'stock'}
+                  onClick={() => setInventorySubTab('stock')}
+                  className={`px-3.5 py-2.5 rounded-xl text-xs font-bold inline-flex items-center gap-2 transition ${
+                    inventorySubTab === 'stock'
+                      ? 'bg-brand-dark text-white shadow-sm'
+                      : 'text-brand-slate hover:text-brand-dark hover:bg-brand-light'
+                  }`}
+                >
+                  <Package className={`w-3.5 h-3.5 ${inventorySubTab === 'stock' ? 'text-brand-accent' : ''}`} />
+                  <span>1. Tồn Kho Cơ Sở</span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                      inventorySubTab === 'stock'
+                        ? 'bg-brand-accent/20 text-brand-accent'
+                        : outOfStockCount > 0
+                        ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                        : 'bg-brand-light text-brand-slate'
+                    }`}
+                  >
+                    {outOfStockCount > 0 ? `${outOfStockCount} hết hàng` : invTotal.toLocaleString('vi-VN')}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={inventorySubTab === 'logs'}
+                  onClick={() => setInventorySubTab('logs')}
+                  className={`px-3.5 py-2.5 rounded-xl text-xs font-bold inline-flex items-center gap-2 transition ${
+                    inventorySubTab === 'logs'
+                      ? 'bg-brand-dark text-white shadow-sm'
+                      : 'text-brand-slate hover:text-brand-dark hover:bg-brand-light'
+                  }`}
+                >
+                  <History className={`w-3.5 h-3.5 ${inventorySubTab === 'logs' ? 'text-brand-accent' : ''}`} />
+                  <span>2. Log Nhập Hàng Cơ Sở</span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                      inventorySubTab === 'logs'
+                        ? 'bg-brand-accent/20 text-brand-accent'
+                        : 'bg-teal-50 text-teal-700 border border-teal-200/70'
+                    }`}
+                  >
+                    {branchLogCount}
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            {inventorySubTab === 'stock' && (
+              <div className="space-y-6">
+            {/* Out-of-stock branch alert banner */}
+            {outOfStockCount > 0 && statusFilter !== 'OUT_OF_STOCK' && !dismissedOosBanner && (
+              <div className="bg-rose-50 border border-rose-200 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div className="flex items-center gap-2 text-rose-900">
+                  <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-rose-600 text-white font-extrabold text-[11px] shrink-0">
+                    !
+                  </span>
+                  <span>
+                    Chi nhánh hiện có <strong>{outOfStockCount.toLocaleString('vi-VN')} sản phẩm hết hàng</strong> (tồn cơ sở = 0). Bấm xem để cập nhật trạng thái hoặc gửi phiếu yêu cầu nhập hàng cho Admin.
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStatusFilter('OUT_OF_STOCK');
+                      setInvPage(1);
+                    }}
+                    className="px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold transition"
+                  >
+                    Xem sản phẩm hết hàng ({outOfStockCount}) →
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDismissedOosBanner(true)}
+                    aria-label="Tắt thông báo sản phẩm hết hàng"
+                    title="Tắt thông báo này"
+                    className="p-1.5 rounded-lg text-rose-700 hover:bg-rose-200/70 transition"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* Filter & Search Bar */}
             <div className="bg-white border border-brand-slate/15 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap gap-2 text-sm">
                 {[
-                  { id: 'ALL', label: 'Tất cả sản phẩm' },
-                  { id: 'ACTIVE', label: 'Đang bán (ACTIVE)' },
-                  { id: 'PAUSED', label: 'Tạm ngưng (PAUSED)' },
-                  { id: 'DISCONTINUED', label: 'Dừng bán / Ngừng KD (DISCONTINUED)' },
-                ].map((f) => (
-                  <button
-                    key={f.id}
-                    onClick={() => {
-                      setStatusFilter(f.id);
-                      setInvPage(1);
-                    }}
-                    className={`px-3 py-1.5 rounded-lg font-semibold transition ${
-                      statusFilter === f.id ? 'bg-brand-dark text-white' : 'bg-gray-100 text-brand-navy hover:bg-gray-200'
-                    }`}
-                  >
-                    {f.label}
-                  </button>
-                ))}
+                  { id: 'ALL', label: 'Tất cả sản phẩm', badge: null as number | null },
+                  { id: 'OUT_OF_STOCK', label: 'Sản phẩm hết hàng', badge: outOfStockCount },
+                  { id: 'ACTIVE', label: 'Đang bán (ACTIVE)', badge: null as number | null },
+                  { id: 'PAUSED', label: 'Tạm ngưng (PAUSED)', badge: null as number | null },
+                  { id: 'DISCONTINUED', label: 'Dừng bán / Ngừng KD (DISCONTINUED)', badge: null as number | null },
+                ].map((f) => {
+                  const isActive = statusFilter === f.id;
+                  const isOos = f.id === 'OUT_OF_STOCK';
+                  return (
+                    <button
+                      key={f.id}
+                      onClick={() => {
+                        setStatusFilter(f.id);
+                        setInvPage(1);
+                      }}
+                      className={`px-3 py-1.5 rounded-lg font-semibold transition inline-flex items-center gap-1.5 ${
+                        isActive
+                          ? isOos
+                            ? 'bg-rose-600 text-white'
+                            : 'bg-brand-dark text-white'
+                          : isOos && outOfStockCount > 0
+                          ? 'bg-rose-50 text-rose-800 border border-rose-200 hover:bg-rose-100'
+                          : 'bg-gray-100 text-brand-navy hover:bg-gray-200'
+                      }`}
+                    >
+                      <span>{f.label}</span>
+                      {isOos && (
+                        <span
+                          className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
+                            isActive
+                              ? 'bg-white/20 text-white'
+                              : outOfStockCount > 0
+                              ? 'bg-rose-600 text-white'
+                              : 'bg-gray-200 text-brand-slate'
+                          }`}
+                        >
+                          {outOfStockCount}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
 
               <form
@@ -1259,23 +1797,37 @@ export default function ManagerPage() {
                 </div>
               )}
             </div>
+              </div>
+            )}
+
+            {inventorySubTab === 'logs' && (
+              <BranchInventoryLogsPanel
+                token={token}
+                storeId={isAdminMode ? managedStoreId : undefined}
+                refreshKey={branchLogRefreshKey}
+                onTotalChange={setBranchLogCount}
+              />
+            )}
           </div>
         )}
 
-        {/* TAB 03: PHIẾU YÊU CẦU NHẬP HÀNG */}
+        {/* TAB 04: PHIẾU YÊU CẦU NHẬP HÀNG */}
         {activeTab === 'restocks' && (
           <div className="bg-white border border-brand-slate/15 rounded-xl overflow-hidden">
             <div className="p-4 border-b border-brand-slate/15">
               <h2 className="text-base font-bold text-brand-dark">Phiếu Yêu Cầu Nhập Hàng Đã Gửi ({requests.length})</h2>
+              <p className="text-xs text-brand-slate mt-0.5">
+                Theo dõi phản hồi từ Admin Kho Tổng: số ngày hàng về dự kiến và thông báo ngay khi hàng đã về chi nhánh.
+              </p>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead className="bg-brand-light border-b border-brand-slate/15 text-brand-slate uppercase text-xs">
                   <tr>
                     <th className="px-4 py-3">Sản phẩm</th>
-                    <th className="px-4 py-3 text-center">Số lượng xin nhập</th>
-                    <th className="px-4 py-3">Ghi chú</th>
-                    <th className="px-4 py-3">Trạng thái duyệt</th>
+                    <th className="px-4 py-3 text-center">SL xin nhập</th>
+                    <th className="px-4 py-3">Ghi chú &amp; Phản hồi Kho Tổng</th>
+                    <th className="px-4 py-3">Trạng thái &amp; Dự kiến về</th>
                     <th className="px-4 py-3">Ngày tạo</th>
                   </tr>
                 </thead>
@@ -1286,28 +1838,60 @@ export default function ManagerPage() {
                     </tr>
                   ) : (
                     requests.map((req) => (
-                      <tr key={req.id}>
+                      <tr
+                        key={req.id}
+                        id={`manager-restock-${req.id}`}
+                        className={focusItemId === req.id ? 'bg-teal-50 ring-2 ring-inset ring-brand-accent transition' : ''}
+                      >
                         <td className="px-4 py-3 font-medium text-brand-dark">
                           {req.product_sku && req.product_title
                             ? `${req.product_sku} — ${req.product_title}`
                             : productTitleMap[req.product_id] || req.product_id}
                         </td>
                         <td className="px-4 py-3 text-center font-bold">{req.requested_qty}</td>
-                        <td className="px-4 py-3 text-brand-slate">{req.note || '—'}</td>
-                        <td className="px-4 py-3">
+                        <td className="px-4 py-3 text-xs space-y-1">
+                          <div className="text-brand-slate">{req.note || '—'}</div>
+                          {req.admin_note && (
+                            <div className="text-brand-navy font-medium">
+                              Admin: {req.admin_note}
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 space-y-1">
                           <span
-                            className={`px-2 py-0.5 rounded text-xs font-bold ${
+                            className={`inline-block px-2 py-0.5 rounded text-xs font-bold ${
                               req.status === 'APPROVED'
                                 ? 'bg-emerald-100 text-emerald-800'
+                                : req.status === 'IN_TRANSIT'
+                                ? 'bg-sky-100 text-sky-800'
                                 : req.status === 'REJECTED'
                                 ? 'bg-red-100 text-red-800'
                                 : 'bg-amber-100 text-amber-800'
                             }`}
                           >
-                            {req.status}
+                            {req.status === 'APPROVED'
+                              ? 'Hàng đã về kho (+' + req.requested_qty + ')'
+                              : req.status === 'IN_TRANSIT'
+                              ? 'Admin đã duyệt · Đang về kho'
+                              : req.status === 'REJECTED'
+                              ? 'Từ chối'
+                              : 'Chờ Admin duyệt'}
                           </span>
+                          {req.estimated_days && (
+                            <div className="text-[11px] font-semibold text-sky-900">
+                              Dự kiến: {req.estimated_days} ngày
+                              {req.expected_arrival_at ? ` (${req.expected_arrival_at})` : ''}
+                            </div>
+                          )}
+                          {req.arrived_at && (
+                            <div className="text-[11px] font-semibold text-emerald-800">
+                              Đã nhập kho lúc: {req.arrived_at}
+                            </div>
+                          )}
                         </td>
-                        <td className="px-4 py-3 text-brand-slate">{req.created_at.slice(0, 16).replace('T', ' ')}</td>
+                        <td className="px-4 py-3 text-brand-slate whitespace-nowrap">
+                          {req.created_at.slice(0, 16).replace('T', ' ')}
+                        </td>
                       </tr>
                     ))
                   )}
@@ -1315,6 +1899,23 @@ export default function ManagerPage() {
               </table>
             </div>
           </div>
+        )}
+
+        {/* TAB 05: QUẢN LÝ ĐẶT TRƯỚC (PRE-ORDER) */}
+        {activeTab === 'preorders' && (
+          <PreOrdersManagementPanel
+            token={token}
+            mode="manager"
+            storeId={isAdminMode ? managedStoreId : undefined}
+            focusId={focusItemId}
+            refreshKey={preorderRefreshKey}
+            onNotify={notify}
+            onCountsChange={setPreorderCounts}
+            onInventoryUpdated={() => {
+              setBranchLogRefreshKey((k) => k + 1);
+              loadData(token, statusFilter, invPage, appliedSearch);
+            }}
+          />
         )}
 
         {/* TAB 05: DANH MỤC, KHUYẾN MÃI & VẬN CHUYỂN */}
@@ -1381,7 +1982,7 @@ export default function ManagerPage() {
           />
         )}
 
-        {/* TAB 07: BRANCH SHIPPER APPLICATIONS REVIEW */}
+        {/* TAB 08: BRANCH SHIPPER APPLICATIONS REVIEW */}
         {activeTab === 'shipper_apps' && (
           <ShipperApplicationsPanel
             token={token}
@@ -1397,6 +1998,7 @@ export default function ManagerPage() {
             onCountsChange={setShipperAppCounts}
           />
         )}
+        </div>
       </div>
 
       <AvatarUploadModal

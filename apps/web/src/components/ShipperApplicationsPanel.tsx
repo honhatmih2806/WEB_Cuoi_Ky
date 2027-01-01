@@ -81,6 +81,13 @@ export const ShipperApplicationsPanel: React.FC<ShipperApplicationsPanelProps> =
   const [rejectTarget, setRejectTarget] = useState<ShipperApplicationDTO | null>(null);
   const [rejectReason, setRejectReason] = useState<string>('');
 
+  const onNotifyRef = React.useRef(onNotify);
+  const onCountsChangeRef = React.useRef(onCountsChange);
+  useEffect(() => {
+    onNotifyRef.current = onNotify;
+    onCountsChangeRef.current = onCountsChange;
+  }, [onNotify, onCountsChange]);
+
   const loadApplications = useCallback(async () => {
     if (!token) return;
     setLoading(true);
@@ -103,15 +110,15 @@ export const ShipperApplicationsPanel: React.FC<ShipperApplicationsPanelProps> =
       setItems(json.data?.items || []);
       const sum = json.data?.summary || { total: 0, pending: 0, approved: 0, rejected: 0 };
       setSummary(sum);
-      if (onCountsChange) {
-        onCountsChange({ total: sum.total, pending: sum.pending });
+      if (onCountsChangeRef.current) {
+        onCountsChangeRef.current({ total: sum.total, pending: sum.pending });
       }
     } catch (err: any) {
-      onNotify(err.message || 'Lỗi tải hồ sơ Shipper', true);
+      onNotifyRef.current(err.message || 'Lỗi tải hồ sơ Shipper', true);
     } finally {
       setLoading(false);
     }
-  }, [token, statusFilter, storeFilter, mode, storeId, onNotify, onCountsChange]);
+  }, [token, statusFilter, storeFilter, mode, storeId]);
 
   useEffect(() => {
     loadApplications();
