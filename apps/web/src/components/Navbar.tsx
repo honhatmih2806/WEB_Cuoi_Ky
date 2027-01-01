@@ -145,20 +145,22 @@ export const Navbar: React.FC<NavbarProps> = ({
           }}
           className="cursor-pointer group flex items-center gap-2.5 sm:gap-3 select-none shrink-0"
         >
-          <div className="w-9 h-9 rounded-lg bg-brand-dark border-b-2 border-brand-accent flex items-center justify-center text-white font-black text-xs tracking-tighter">
-            UTE
-          </div>
+          <img
+            src="/images/logo-p.jpg"
+            alt="ProtechStore Logo"
+            className="w-10 h-10 rounded-xl object-cover border border-brand-accent/40 shadow-sm shrink-0 group-hover:scale-105 transition-transform"
+          />
           <div>
             <div className="flex items-center gap-2">
               <span className="text-base sm:text-lg font-bold tracking-tight text-brand-dark group-hover:text-brand-slate transition-colors">
-                UteTechStore
+                ProtechStore
               </span>
               <span className="hidden xs:inline-block sm:inline-block text-xs font-bold tracking-widest px-1.5 py-0.5 bg-brand-navy text-white uppercase rounded">
                 PREMIUM
               </span>
             </div>
             <p className="text-xs text-brand-slate tracking-wider font-medium uppercase hidden sm:block">
-              Hệ Thống Thiết Bị Công Nghệ Cao Cấp
+              Bảo vệ trải nghiệm công nghệ của bạn
             </p>
           </div>
         </div>

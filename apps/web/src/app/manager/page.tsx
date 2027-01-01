@@ -652,9 +652,6 @@ export default function ManagerPage() {
               notify('Đặt lại mật khẩu thành công! Vui lòng đăng nhập bằng mật khẩu mới.');
             }}
           />
-          <div className="pt-3 border-t border-gray-100 text-xs text-brand-slate">
-            Mẫu: <code>manager.q1@utetechstore.com</code> / <code>123456</code> hoặc <code>manager.td@utetechstore.com</code> / <code>123456</code>
-          </div>
         </div>
       </main>
     );
@@ -698,10 +695,14 @@ export default function ManagerPage() {
               href={portalUrls.shop}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-8 h-8 rounded bg-brand-dark text-white font-black text-sm flex items-center justify-center shrink-0"
-              title="Mở Cửa Hàng Khách Hàng ở tab mới"
+              className="inline-flex items-center hover:scale-105 transition-transform shrink-0"
+              title="Mở Cửa Hàng ProtechStore ở tab mới"
             >
-              UTE
+              <img
+                src="/images/logo-p.jpg"
+                alt="ProtechStore Logo"
+                className="w-9 h-9 rounded-lg object-cover border border-brand-accent/40 shadow-sm"
+              />
             </a>
             <button
               type="button"

@@ -8,7 +8,7 @@ type PolicyKey = 'terms' | 'privacy' | 'shipping' | 'return' | 'about';
 const POLICY_DOCS: Record<PolicyKey, { title: string; subtitle: string; sections: { heading: string; body: string }[] }> = {
   terms: {
     title: 'Điều Khoản & Điều Kiện Sử Dụng',
-    subtitle: 'Quy định chung khi mua sắm và sử dụng hệ thống UteTechStore',
+    subtitle: 'Quy định chung khi mua sắm và sử dụng hệ thống ProtechStore',
     sections: [
       {
         heading: '1. Tài khoản & Xác thực',
@@ -70,7 +70,7 @@ const POLICY_DOCS: Record<PolicyKey, { title: string; subtitle: string; sections
       },
       {
         heading: '2. Bảo hành chính hãng 12 – 24 tháng',
-        body: 'Khách hàng có thể mang sản phẩm kèm mã đơn hàng đến bất kỳ chi nhánh nào thuộc chuỗi UteTechStore (Quận 1, Thủ Đức, Hà Nội) để được tiếp nhận bảo hành.',
+        body: 'Khách hàng có thể mang sản phẩm kèm mã đơn hàng đến bất kỳ chi nhánh nào thuộc chuỗi ProtechStore (Quận 1, Thủ Đức, Hà Nội) để được tiếp nhận bảo hành.',
       },
       {
         heading: '3. Điều kiện tiếp nhận',
@@ -79,12 +79,12 @@ const POLICY_DOCS: Record<PolicyKey, { title: string; subtitle: string; sections
     ],
   },
   about: {
-    title: 'Giới Thiệu Hệ Thống UteTechStore',
+    title: 'Giới Thiệu Hệ Thống ProtechStore',
     subtitle: 'Nền tảng chuỗi bán lẻ thiết bị & linh kiện công nghệ minh bạch thông số',
     sections: [
       {
         heading: '1. Sứ mệnh minh bạch dữ liệu',
-        body: 'UteTechStore chuẩn hóa thông số kỹ thuật, giá bán, nguồn tham chiếu và tồn kho theo từng chi nhánh giúp khách hàng dễ dàng đối chiếu trước khi mua.',
+        body: 'ProtechStore chuẩn hóa thông số kỹ thuật, giá bán, nguồn tham chiếu và tồn kho theo từng chi nhánh giúp khách hàng dễ dàng đối chiếu trước khi mua.',
       },
       {
         heading: '2. Hệ thống chuỗi chi nhánh',
@@ -145,11 +145,13 @@ export const Footer: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 py-12 grid grid-cols-1 md:grid-cols-12 gap-8">
           <div className="md:col-span-7 space-y-3">
             <div className="flex items-center gap-2.5">
-              <span className="w-8 h-8 rounded bg-brand-accent text-brand-dark font-black text-xs flex items-center justify-center">
-                UTE
-              </span>
+              <img
+                src="/images/logo-p.jpg"
+                alt="ProtechStore Logo"
+                className="w-9 h-9 rounded-lg object-cover border border-brand-accent/40 shadow-sm shrink-0"
+              />
               <span className="text-base font-bold text-white tracking-tight">
-                UteTechStore (UTE TECH STORE VIETNAM)
+                ProtechStore (PROTECH STORE VIETNAM)
               </span>
             </div>
 
@@ -175,7 +177,7 @@ export const Footer: React.FC = () => {
                 { key: 'privacy' as PolicyKey, label: 'Chính sách bảo mật thông tin' },
                 { key: 'shipping' as PolicyKey, label: 'Quy định vận chuyển & Giao nhận' },
                 { key: 'return' as PolicyKey, label: 'Chính sách bảo hành & Đổi trả 30 ngày' },
-                { key: 'about' as PolicyKey, label: 'Giới thiệu UteTechStore' },
+                { key: 'about' as PolicyKey, label: 'Giới thiệu ProtechStore' },
               ].map((item) => (
                 <li key={item.key}>
                   <button
@@ -194,7 +196,7 @@ export const Footer: React.FC = () => {
         {/* Bottom Bar */}
         <div className="border-t border-brand-navy py-6 px-4 bg-brand-dark text-xs text-brand-light/70">
           <div className="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-3">
-            <div>© 2026 UteTechStore • Tất cả quyền được bảo lưu.</div>
+            <div>© 2026 ProtechStore • Tất cả quyền được bảo lưu.</div>
             <div className="flex items-center gap-3 text-brand-light/80 font-medium">
               <span>Phương thức thanh toán hỗ trợ:</span>
               <span className="text-white font-semibold">VietQR</span>

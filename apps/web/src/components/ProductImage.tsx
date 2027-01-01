@@ -34,7 +34,7 @@ const FALLBACK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height
   <rect x="164" y="134" width="72" height="52" rx="8" fill="#1E293B" stroke="#2DD4BF" stroke-width="2"/>
   <circle cx="200" cy="160" r="14" fill="#2DD4BF" fill-opacity="0.22" stroke="#2DD4BF" stroke-width="2"/>
   <circle cx="200" cy="160" r="5" fill="#2DD4BF"/>
-  <text x="200" y="242" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="800" fill="#0F172A" letter-spacing="2">UTETECHSTORE</text>
+  <text x="200" y="242" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="800" fill="#0F172A" letter-spacing="2">PROTECHSTORE</text>
   <text x="200" y="266" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="500" fill="#64748B">Đang cập nhật hình ảnh sản phẩm</text>
 </svg>`;
 

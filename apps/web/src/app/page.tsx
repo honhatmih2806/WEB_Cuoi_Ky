@@ -1070,7 +1070,7 @@ export default function StoreHomePage() {
               Cần Báo Giá Cấu Hình Dự Án Hoặc Mua Số Lượng Lớn?
             </h3>
             <p className="text-sm text-brand-light/80 leading-relaxed">
-              UteTechStore cung cấp hợp đồng thương mại trọn gói: Hóa đơn điện tử VAT, chính sách chiết khấu theo khối lượng đơn hàng, và hỗ trợ bảo hành tận nơi cho doanh nghiệp trên toàn quốc.
+              ProtechStore cung cấp hợp đồng thương mại trọn gói: Hóa đơn điện tử VAT, chính sách chiết khấu theo khối lượng đơn hàng, và hỗ trợ bảo hành tận nơi cho doanh nghiệp trên toàn quốc.
             </p>
           </div>
 

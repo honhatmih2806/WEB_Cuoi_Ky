@@ -627,7 +627,7 @@ export default function UserProfilePage() {
           </span>
           <h1 className="text-xl font-extrabold text-brand-dark">Vui lòng đăng nhập</h1>
           <p className="text-sm text-brand-slate leading-relaxed">
-            Đăng nhập tài khoản UteTechStore để xem thông tin cá nhân, theo dõi toàn bộ đơn hàng đã đặt và hủy đơn khi cần.
+            Đăng nhập tài khoản ProtechStore để xem thông tin cá nhân, theo dõi toàn bộ đơn hàng đã đặt và hủy đơn khi cần.
           </p>
           <a
             href="/"
@@ -677,9 +677,14 @@ export default function UserProfilePage() {
             </button>
             <a
               href="/"
-              className="w-8 h-8 rounded-lg bg-brand-accent text-white font-black text-sm flex items-center justify-center shrink-0"
+              className="inline-flex items-center hover:scale-105 transition-transform shrink-0"
+              title="Về trang chủ ProtechStore"
             >
-              UTE
+              <img
+                src="/images/logo-p.jpg"
+                alt="ProtechStore Logo"
+                className="w-9 h-9 rounded-lg object-cover border border-brand-accent/40 shadow-sm"
+              />
             </a>
             <button
               type="button"
@@ -1612,7 +1617,7 @@ export default function UserProfilePage() {
                             )}
                             <div className="min-w-0">
                               <p className="font-bold text-brand-dark truncate">
-                                {item.product_title || 'Sản phẩm UteTechStore'}
+                                {item.product_title || 'Sản phẩm ProtechStore'}
                               </p>
                               <div className="flex flex-wrap items-center gap-2 mt-1">
                                 <span className="inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded bg-brand-light text-brand-dark border border-brand-slate/15">

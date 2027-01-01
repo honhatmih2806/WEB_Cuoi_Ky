@@ -10,10 +10,14 @@ const beVietnamPro = Be_Vietnam_Pro({
 });
 
 export const metadata = {
-  title: 'UteTechStore — Siêu Thị Thiết Bị Điện Tử & Công Nghệ Cao Cấp',
+  title: 'ProtechStore — Bảo vệ trải nghiệm công nghệ của bạn',
   description:
     'Danh mục thiết bị công nghệ với thông số, nguồn tham chiếu, giá và tình trạng kho được trình bày rõ ràng.',
-  keywords: 'UteTechStore, thiết bị công nghệ, MacBook, iPhone, NVIDIA, laptop, linh kiện, thông số kỹ thuật',
+  keywords: 'ProtechStore, thiết bị công nghệ, MacBook, iPhone, NVIDIA, laptop, linh kiện, thông số kỹ thuật',
+  icons: {
+    icon: '/images/logo-p.jpg',
+    apple: '/images/logo-p.jpg',
+  },
 };
 
 export default function RootLayout({
