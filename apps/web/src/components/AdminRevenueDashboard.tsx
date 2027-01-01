@@ -153,7 +153,7 @@ function formatDateVi(isoDate: string): string {
 }
 
 const MACRO_COLORS: Record<string, string> = {
-  'Miền Nam': '#0D9488',
+  'Miền Nam': '#6A1E55',
   'Miền Bắc': '#0F172A',
   'Miền Trung': '#F59E0B',
   Khác: '#94A3B8',
@@ -762,7 +762,7 @@ export const AdminRevenueDashboard: React.FC<{
                 onClick={() => setActiveChapter(ch.id)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition inline-flex items-center gap-1.5 ${
                   active
-                    ? 'bg-brand-accent text-brand-dark shadow-sm'
+                    ? 'bg-brand-accent text-white shadow-sm'
                     : 'bg-white/10 text-brand-light/90 hover:bg-white/20'
                 }`}
               >
@@ -814,7 +814,7 @@ export const AdminRevenueDashboard: React.FC<{
                 <p className="text-xs text-brand-light/75 truncate">
                   {summary.active_orders} đơn hợp lệ · {summary.cancelled_orders} hủy
                 </p>
-                <MiniSparkline values={trend.map((t) => t.revenue)} color="#2DD4BF" />
+                <MiniSparkline values={trend.map((t) => t.revenue)} color="#A64D79" />
               </div>
             </div>
 
@@ -836,7 +836,7 @@ export const AdminRevenueDashboard: React.FC<{
                 <p className="text-xs text-teal-700 font-semibold truncate">
                   Biên LN: {summary.profit_margin_pct}%
                 </p>
-                <MiniSparkline values={trend.map((t) => t.profit)} color="#0D9488" />
+                <MiniSparkline values={trend.map((t) => t.profit)} color="#6A1E55" />
               </div>
             </div>
 
@@ -1018,7 +1018,7 @@ export const AdminRevenueDashboard: React.FC<{
                               width="30"
                               height={revH}
                               rx="6"
-                              fill={isLeader || isSelected ? '#0B132B' : isHovered ? '#334155' : '#64748B'}
+                              fill={isLeader || isSelected ? '#1A1A1D' : isHovered ? '#334155' : '#64748B'}
                             />
                             <rect
                               x={cx + 4}
@@ -1026,7 +1026,7 @@ export const AdminRevenueDashboard: React.FC<{
                               width="26"
                               height={profH}
                               rx="6"
-                              fill={isLeader || isSelected ? '#0D9488' : isHovered ? '#14B8A6' : '#5EEAD4'}
+                              fill={isLeader || isSelected ? '#6A1E55' : isHovered ? '#A64D79' : '#5EEAD4'}
                             />
                             <text
                               x={cx}
@@ -1180,8 +1180,8 @@ export const AdminRevenueDashboard: React.FC<{
                   >
                     <defs>
                       <linearGradient id="storyAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#0D9488" stopOpacity="0.24" />
-                        <stop offset="100%" stopColor="#0D9488" stopOpacity="0.02" />
+                        <stop offset="0%" stopColor="#6A1E55" stopOpacity="0.24" />
+                        <stop offset="100%" stopColor="#6A1E55" stopOpacity="0.02" />
                       </linearGradient>
                     </defs>
 
@@ -1236,7 +1236,7 @@ export const AdminRevenueDashboard: React.FC<{
                         <polyline
                           points={mainPolyline}
                           fill="none"
-                          stroke="#0B132B"
+                          stroke="#1A1A1D"
                           strokeWidth="2.6"
                           strokeLinecap="round"
                           strokeLinejoin="round"
@@ -1245,7 +1245,7 @@ export const AdminRevenueDashboard: React.FC<{
                           <polyline
                             points={profPolyline}
                             fill="none"
-                            stroke="#14B8A6"
+                            stroke="#A64D79"
                             strokeWidth="2"
                             strokeDasharray="4 3"
                             strokeLinecap="round"
@@ -1282,7 +1282,7 @@ export const AdminRevenueDashboard: React.FC<{
                                 width="24"
                                 height={chartBottomY - pt.mainY}
                                 rx="6"
-                                fill="#0B132B"
+                                fill="#1A1A1D"
                               />
                               {trendMetric === 'revenue' && (
                                 <rect
@@ -1291,7 +1291,7 @@ export const AdminRevenueDashboard: React.FC<{
                                   width="20"
                                   height={chartBottomY - pt.profY}
                                   rx="6"
-                                  fill="#14B8A6"
+                                  fill="#A64D79"
                                 />
                               )}
                             </>
@@ -1312,7 +1312,7 @@ export const AdminRevenueDashboard: React.FC<{
                                   cx={pt.cx}
                                   cy={pt.mainY}
                                   r="9"
-                                  fill="#14B8A6"
+                                  fill="#A64D79"
                                   fillOpacity="0.22"
                                 />
                               )}
@@ -1320,7 +1320,7 @@ export const AdminRevenueDashboard: React.FC<{
                                 cx={pt.cx}
                                 cy={pt.mainY}
                                 r={isHovered || isPeak ? 6 : 4.5}
-                                fill={isPeak ? '#0D9488' : '#0B132B'}
+                                fill={isPeak ? '#6A1E55' : '#1A1A1D'}
                                 stroke="#FFFFFF"
                                 strokeWidth="2"
                               />
@@ -1329,7 +1329,7 @@ export const AdminRevenueDashboard: React.FC<{
                                   cx={pt.cx}
                                   cy={pt.profY}
                                   r={isHovered ? 4.5 : 3.5}
-                                  fill="#14B8A6"
+                                  fill="#A64D79"
                                   stroke="#FFFFFF"
                                   strokeWidth="1.5"
                                 />
@@ -1623,7 +1623,7 @@ export const AdminRevenueDashboard: React.FC<{
                             <div
                               style={{
                                 width: `${pct}%`,
-                                backgroundColor: MACRO_COLORS[r.macro_region] || '#0D9488',
+                                backgroundColor: MACRO_COLORS[r.macro_region] || '#6A1E55',
                               }}
                               className="h-full rounded-full transition-all duration-300"
                             />

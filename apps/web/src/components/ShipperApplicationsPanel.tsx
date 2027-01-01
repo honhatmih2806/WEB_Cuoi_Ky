@@ -156,11 +156,11 @@ export const ShipperApplicationsPanel: React.FC<ShipperApplicationsPanelProps> =
       <div className="bg-white border border-brand-slate/15 rounded-2xl p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-brand-dark text-brand-accent">
+            <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-brand-dark text-white">
               TUYỂN DỤNG SHIPPER
             </span>
             {mode === 'manager' && storeLabel && (
-              <span className="text-xs font-semibold text-teal-800 bg-teal-50 border border-teal-200 px-2 py-0.5 rounded">
+              <span className="text-xs font-semibold text-[#6A1E55] bg-[#F6EEF3] border border-brand-accent/40 px-2 py-0.5 rounded">
                 Phạm vi: {storeLabel}
               </span>
             )}
@@ -355,7 +355,7 @@ export const ShipperApplicationsPanel: React.FC<ShipperApplicationsPanelProps> =
                     ) : (
                       <div className="text-right text-xs text-brand-slate pl-1">
                         <div className="inline-flex items-center gap-1 font-semibold text-brand-dark">
-                          <ShieldCheck className="w-3.5 h-3.5 text-teal-700" />
+                          <ShieldCheck className="w-3.5 h-3.5 text-[#6A1E55]" />
                           {app.reviewed_by_role === 'ADMIN' ? 'Admin' : 'Manager'}: {app.reviewed_by_name || '—'}
                         </div>
                         {app.reviewed_at && <div>Lúc: {app.reviewed_at}</div>}
@@ -379,7 +379,7 @@ export const ShipperApplicationsPanel: React.FC<ShipperApplicationsPanelProps> =
                     </span>
                     <p className="font-bold text-brand-dark">
                       {app.vehicle_type === 'TRUCK' ? 'Xe tải nhỏ / Bán tải' : 'Xe máy'} ·{' '}
-                      <span className="font-mono text-teal-800">{app.vehicle_plate}</span>
+                      <span className="font-mono text-[#6A1E55]">{app.vehicle_plate}</span>
                     </p>
                   </div>
                   <div className="space-y-0.5">
@@ -405,7 +405,7 @@ export const ShipperApplicationsPanel: React.FC<ShipperApplicationsPanelProps> =
                 <div className="text-xs text-brand-slate flex justify-between items-center pt-1 border-t border-brand-slate/10">
                   <span>Nộp hồ sơ lúc: {app.created_at || '—'}</span>
                   {mode === 'admin' && app.status === 'APPROVED' && (
-                    <span className="text-teal-700 font-medium">
+                    <span className="text-[#6A1E55] font-medium">
                       Muốn đổi chi nhánh trực thuộc? Chỉnh trực tiếp tại bảng Quản Lý Tài Khoản.
                     </span>
                   )}
@@ -468,7 +468,7 @@ export const ShipperApplicationsPanel: React.FC<ShipperApplicationsPanelProps> =
                           alt={`Ảnh chân dung ${selectedApp.full_name}`}
                           className="w-28 h-28 rounded-2xl object-cover border-2 border-brand-accent shadow-md group-hover:opacity-90 transition"
                         />
-                        <span className="inline-block mt-1 text-xs font-semibold text-teal-700 group-hover:underline">
+                        <span className="inline-block mt-1 text-xs font-semibold text-[#6A1E55] group-hover:underline">
                           Mở ảnh gốc ↗
                         </span>
                       </a>
@@ -516,8 +516,8 @@ export const ShipperApplicationsPanel: React.FC<ShipperApplicationsPanelProps> =
                       )}
                     </div>
 
-                    <div className="p-3 rounded-xl bg-white border border-teal-200 space-y-0.5">
-                      <div className="text-xs font-bold uppercase text-teal-800 inline-flex items-center gap-1">
+                    <div className="p-3 rounded-xl bg-white border border-brand-accent/40 space-y-0.5">
+                      <div className="text-xs font-bold uppercase text-[#6A1E55] inline-flex items-center gap-1">
                         <StoreIcon className="w-3.5 h-3.5" /> Chi nhánh đăng ký làm việc
                       </div>
                       <div className="text-base font-extrabold text-brand-dark">
@@ -551,7 +551,7 @@ export const ShipperApplicationsPanel: React.FC<ShipperApplicationsPanelProps> =
                     </span>
                     <p className="text-lg font-extrabold text-brand-dark">
                       {selectedApp.vehicle_type === 'TRUCK' ? 'Xe bán tải / Tải nhỏ' : 'Xe máy'} ·{' '}
-                      <span className="font-mono text-teal-800">{selectedApp.vehicle_plate}</span>
+                      <span className="font-mono text-[#6A1E55]">{selectedApp.vehicle_plate}</span>
                     </p>
                   </div>
                 </div>

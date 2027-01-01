@@ -443,7 +443,7 @@ export const ReviewManagementPanel: React.FC<ReviewManagementPanelProps> = ({
                     <span
                       className={`text-xs font-bold px-2 py-1 rounded ${
                         item.reply_content
-                          ? 'bg-teal-50 text-teal-800 border border-teal-200'
+                          ? 'bg-[#F6EEF3] text-[#6A1E55] border border-brand-accent/40'
                           : 'bg-amber-50 text-amber-800 border border-amber-200'
                       }`}
                     >
@@ -492,10 +492,10 @@ export const ReviewManagementPanel: React.FC<ReviewManagementPanelProps> = ({
 
                 {/* Existing Reply Display */}
                 {item.reply_content && !isReplying && (
-                  <div className="ml-4 pl-3.5 border-l-2 border-brand-accent bg-teal-50/40 rounded-r-xl p-3 space-y-1">
+                  <div className="ml-4 pl-3.5 border-l-2 border-brand-accent bg-[#F6EEF3] rounded-r-xl p-3 space-y-1">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-bold uppercase px-2 py-0.5 rounded bg-brand-dark text-brand-accent">
+                        <span className="text-xs font-bold uppercase px-2 py-0.5 rounded bg-brand-dark text-white">
                           {item.replied_by_role === 'ADMIN' ? 'Admin' : 'Quản lý chi nhánh'}
                         </span>
                         <span className="font-semibold text-brand-dark">{item.replied_by_name}</span>

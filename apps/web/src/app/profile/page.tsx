@@ -600,7 +600,7 @@ export default function UserProfilePage() {
     return (
       <main className="min-h-screen flex items-center justify-center p-4">
         <div className="w-full max-w-md bg-white border border-brand-slate/20 rounded-2xl p-8 text-center space-y-4 shadow-sm">
-          <span className="inline-block text-xs font-bold tracking-widest uppercase px-2.5 py-1 bg-brand-dark text-brand-accent rounded">
+          <span className="inline-block text-xs font-bold tracking-widest uppercase px-2.5 py-1 bg-brand-dark text-white rounded">
             TÀI KHOẢN KHÁCH HÀNG
           </span>
           <h1 className="text-xl font-extrabold text-brand-dark">Vui lòng đăng nhập</h1>
@@ -609,7 +609,7 @@ export default function UserProfilePage() {
           </p>
           <a
             href="/"
-            className="inline-block w-full py-2.5 bg-brand-accent hover:bg-brand-accentHover text-brand-dark text-sm font-bold rounded-lg transition"
+            className="inline-block w-full py-2.5 bg-brand-accent hover:bg-brand-accentHover text-white text-sm font-bold rounded-lg transition"
           >
             Quay về Trang Chủ để Đăng Nhập
           </a>
@@ -655,7 +655,7 @@ export default function UserProfilePage() {
             </button>
             <a
               href="/"
-              className="w-8 h-8 rounded-lg bg-brand-accent text-brand-dark font-black text-sm flex items-center justify-center shrink-0"
+              className="w-8 h-8 rounded-lg bg-brand-accent text-white font-black text-sm flex items-center justify-center shrink-0"
             >
               UTE
             </a>
@@ -666,7 +666,7 @@ export default function UserProfilePage() {
               title="Bấm để thay đổi ảnh đại diện"
             >
               <UserAvatar name={profile.full_name} avatarUrl={profile.avatar_url} size="md" />
-              <span className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-brand-accent text-brand-dark flex items-center justify-center shadow">
+              <span className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-brand-accent text-white flex items-center justify-center shadow">
                 <Camera className="w-2.5 h-2.5" />
               </span>
             </button>
@@ -683,7 +683,7 @@ export default function UserProfilePage() {
               <button
                 type="button"
                 onClick={() => updateSidebarMode('expanded')}
-                className="px-3 py-1.5 text-xs font-bold bg-brand-accent text-brand-dark rounded-lg hover:bg-brand-accentHover transition inline-flex items-center gap-1.5"
+                className="px-3 py-1.5 text-xs font-bold bg-brand-accent text-white rounded-lg hover:bg-brand-accentHover transition inline-flex items-center gap-1.5"
               >
                 <Menu className="w-3.5 h-3.5" />
                 Hiện Menu
@@ -694,7 +694,7 @@ export default function UserProfilePage() {
                 href={portalUrls.admin}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-3 py-1.5 text-sm font-semibold bg-brand-navy text-brand-accent border border-brand-slate/40 rounded-lg hover:bg-brand-slate/40"
+                className="px-3 py-1.5 text-sm font-semibold bg-brand-navy text-white border border-brand-slate/40 rounded-lg hover:bg-brand-slate/40"
               >
                 Trang Admin
               </a>
@@ -704,7 +704,7 @@ export default function UserProfilePage() {
                 href={portalUrls.manager}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-3 py-1.5 text-sm font-semibold bg-brand-navy text-brand-accent border border-brand-slate/40 rounded-lg hover:bg-brand-slate/40"
+                className="px-3 py-1.5 text-sm font-semibold bg-brand-navy text-white border border-brand-slate/40 rounded-lg hover:bg-brand-slate/40"
               >
                 Trang Manager
               </a>
@@ -714,7 +714,7 @@ export default function UserProfilePage() {
                 href={portalUrls.shipper}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-3 py-1.5 text-sm font-semibold bg-brand-navy text-brand-accent border border-brand-slate/40 rounded-lg hover:bg-brand-slate/40"
+                className="px-3 py-1.5 text-sm font-semibold bg-brand-navy text-white border border-brand-slate/40 rounded-lg hover:bg-brand-slate/40"
               >
                 Cổng Shipper
               </a>
@@ -799,7 +799,7 @@ export default function UserProfilePage() {
                   <span className="text-[10px] font-bold uppercase tracking-wider text-brand-slate truncate">
                     Danh Mục Tài Khoản
                   </span>
-                  <span className="text-[10px] font-semibold text-teal-700 bg-teal-50 border border-teal-200/70 px-1.5 py-0.5 rounded shrink-0">
+                  <span className="text-[10px] font-semibold text-[#6A1E55] bg-[#F6EEF3] border border-brand-accent/40 px-1.5 py-0.5 rounded shrink-0">
                     7 mục
                   </span>
                 </div>
@@ -966,7 +966,7 @@ export default function UserProfilePage() {
                       <div
                         className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition ${
                           isActive
-                            ? 'bg-brand-accent text-brand-dark'
+                            ? 'bg-brand-accent text-white'
                             : 'bg-brand-light text-brand-slate group-hover:bg-white group-hover:text-brand-dark'
                         }`}
                       >
@@ -1240,7 +1240,7 @@ export default function UserProfilePage() {
                   onClick={() => setOrderStatusFilter(st.id)}
                   className={`px-3 py-1.5 rounded-lg font-semibold transition ${
                     orderStatusFilter === st.id
-                      ? 'bg-brand-dark text-brand-accent'
+                      ? 'bg-brand-dark text-white'
                       : 'bg-brand-light text-brand-slate hover:text-brand-dark'
                   }`}
                 >
@@ -1263,7 +1263,7 @@ export default function UserProfilePage() {
                 </p>
                 <a
                   href="/"
-                  className="inline-block px-5 py-2.5 bg-brand-accent hover:bg-brand-accentHover text-brand-dark text-sm font-bold rounded-lg transition"
+                  className="inline-block px-5 py-2.5 bg-brand-accent hover:bg-brand-accentHover text-white text-sm font-bold rounded-lg transition"
                 >
                   Khám phá sản phẩm ngay
                 </a>
@@ -1403,7 +1403,7 @@ export default function UserProfilePage() {
                                       setReviewRating(5);
                                       setReviewComment('');
                                     }}
-                                    className="px-3 py-1 rounded-lg bg-brand-accent/15 hover:bg-brand-accent border border-brand-accent/40 text-brand-dark text-xs font-bold transition"
+                                    className="px-3 py-1 rounded-lg bg-brand-accent/15 hover:bg-brand-accent border border-brand-accent/40 text-white text-xs font-bold transition"
                                   >
                                     ★ Đánh giá
                                   </button>
@@ -1494,12 +1494,12 @@ export default function UserProfilePage() {
                     {myReviewSummary.reviews_count} đánh giá sao · {myReviewSummary.qa_count} hỏi đáp
                   </p>
                 </div>
-                <div className="bg-teal-50/70 border border-teal-200 rounded-xl p-4 shadow-sm">
-                  <span className="text-xs font-bold uppercase tracking-wider text-teal-800">
+                <div className="bg-[#F6EEF3] border border-brand-accent/40 rounded-xl p-4 shadow-sm">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#6A1E55]">
                     Đã nhận phản hồi từ cửa hàng
                   </span>
-                  <p className="text-xl font-extrabold text-teal-900 mt-1">{myReviewSummary.replied_count}</p>
-                  <p className="text-xs text-teal-700 mt-0.5">
+                  <p className="text-xl font-extrabold text-[#6A1E55] mt-1">{myReviewSummary.replied_count}</p>
+                  <p className="text-xs text-[#6A1E55] mt-0.5">
                     Tin nhắn trả lời từ Admin / Manager
                   </p>
                 </div>
@@ -1553,7 +1553,7 @@ export default function UserProfilePage() {
                   {myReviewSummary.total === 0 && (
                     <a
                       href="/"
-                      className="inline-block px-5 py-2.5 bg-brand-accent hover:bg-brand-accentHover text-brand-dark text-sm font-bold rounded-lg transition"
+                      className="inline-block px-5 py-2.5 bg-brand-accent hover:bg-brand-accentHover text-white text-sm font-bold rounded-lg transition"
                     >
                       Khám phá sản phẩm
                     </a>
@@ -1609,7 +1609,7 @@ export default function UserProfilePage() {
                             <span
                               className={`text-xs font-bold px-2 py-1 rounded ${
                                 hasReply
-                                  ? 'bg-teal-50 text-teal-800 border border-teal-200'
+                                  ? 'bg-[#F6EEF3] text-[#6A1E55] border border-brand-accent/40'
                                   : 'bg-amber-50 text-amber-800 border border-amber-200'
                               }`}
                             >
@@ -1666,10 +1666,10 @@ export default function UserProfilePage() {
 
                         {/* Admin / Manager Reply Box */}
                         {hasReply ? (
-                          <div className="ml-3 sm:ml-5 pl-3.5 border-l-2 border-brand-accent bg-teal-50/50 rounded-r-xl p-3.5 space-y-1.5">
+                          <div className="ml-3 sm:ml-5 pl-3.5 border-l-2 border-brand-accent bg-[#F6EEF3] rounded-r-xl p-3.5 space-y-1.5">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <div className="flex items-center gap-1.5">
-                                <span className="text-xs font-bold uppercase px-2 py-0.5 rounded bg-brand-dark text-brand-accent">
+                                <span className="text-xs font-bold uppercase px-2 py-0.5 rounded bg-brand-dark text-white">
                                   {item.replied_by_role === 'ADMIN'
                                     ? 'Phản hồi từ Admin'
                                     : 'Phản hồi từ Quản lý chi nhánh'}
@@ -1785,7 +1785,7 @@ export default function UserProfilePage() {
               <button
                 type="submit"
                 disabled={busy}
-                className="px-5 py-2.5 bg-brand-accent hover:bg-brand-accentHover text-brand-dark font-bold rounded-lg transition disabled:opacity-50"
+                className="px-5 py-2.5 bg-brand-accent hover:bg-brand-accentHover text-white font-bold rounded-lg transition disabled:opacity-50"
               >
                 {busy ? 'Đang lưu...' : 'Lưu Thay Đổi'}
               </button>
@@ -1836,7 +1836,7 @@ export default function UserProfilePage() {
               <button
                 type="submit"
                 disabled={busy}
-                className="px-5 py-2.5 bg-brand-accent hover:bg-brand-accentHover text-brand-dark font-bold rounded-lg transition disabled:opacity-50"
+                className="px-5 py-2.5 bg-brand-accent hover:bg-brand-accentHover text-white font-bold rounded-lg transition disabled:opacity-50"
               >
                 {busy ? 'Đang cập nhật...' : 'Cập Nhật Mật Khẩu'}
               </button>
@@ -1947,7 +1947,7 @@ export default function UserProfilePage() {
                         {a.recipient_name} · {a.phone}
                       </span>
                       {a.is_default && (
-                        <span className="px-2 py-0.5 rounded bg-brand-dark text-brand-accent text-xs font-bold">
+                        <span className="px-2 py-0.5 rounded bg-brand-dark text-white text-xs font-bold">
                           Mặc định
                         </span>
                       )}
@@ -1962,7 +1962,7 @@ export default function UserProfilePage() {
                             setAddresses(await fetchUserAddresses());
                             notify('Đã đặt làm địa chỉ mặc định');
                           }}
-                          className="px-2.5 py-1 rounded border border-teal-300 text-teal-800 hover:bg-teal-50 text-xs font-semibold"
+                          className="px-2.5 py-1 rounded border border-brand-accent/40 text-[#6A1E55] hover:bg-[#F6EEF3] text-xs font-semibold"
                         >
                           Đặt mặc định
                         </button>
@@ -1999,10 +1999,10 @@ export default function UserProfilePage() {
                     <div key={p.id} className="p-3 rounded-xl border border-brand-slate/15 flex gap-3 items-center">
                       <ProductImage src={p.thumbnail} alt={p.title} className="w-16 h-16 object-contain bg-brand-light rounded p-1 shrink-0" />
                       <div className="min-w-0 flex-1 text-sm">
-                        <a href={`/?product=${p.slug}`} className="font-bold text-brand-dark hover:text-teal-700 line-clamp-2">
+                        <a href={`/?product=${p.slug}`} className="font-bold text-brand-dark hover:text-[#6A1E55] line-clamp-2">
                           {p.title}
                         </a>
-                        <div className="font-extrabold text-teal-700 mt-1">{formatCurrency(p.price)}</div>
+                        <div className="font-extrabold text-[#6A1E55] mt-1">{formatCurrency(p.price)}</div>
                         <button
                           type="button"
                           onClick={async () => {
@@ -2035,7 +2035,7 @@ export default function UserProfilePage() {
                     >
                       <ProductImage src={p.thumbnail} alt={p.title} className="w-full h-24 object-contain mb-2" />
                       <div className="font-semibold text-brand-dark line-clamp-2">{p.title}</div>
-                      <div className="font-bold text-teal-700 mt-1">{formatCurrency(p.price)}</div>
+                      <div className="font-bold text-[#6A1E55] mt-1">{formatCurrency(p.price)}</div>
                     </a>
                   ))}
                 </div>
@@ -2134,7 +2134,7 @@ export default function UserProfilePage() {
                   onChange={handleUploadReviewFile}
                   className="block w-full text-xs text-brand-slate file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-brand-dark file:text-white file:font-semibold"
                 />
-                {uploadingMedia && <p className="text-xs text-teal-700 mt-1">Đang tải ảnh/video lên...</p>}
+                {uploadingMedia && <p className="text-xs text-[#6A1E55] mt-1">Đang tải ảnh/video lên...</p>}
                 {reviewMediaUrls.length > 0 && (
                   <div className="flex flex-wrap gap-2 mt-2">
                     {reviewMediaUrls.map((u, idx) => {
@@ -2172,7 +2172,7 @@ export default function UserProfilePage() {
                 <button
                   type="submit"
                   disabled={busy}
-                  className="px-5 py-2 bg-brand-accent hover:bg-brand-accentHover text-brand-dark font-bold rounded-lg disabled:opacity-50"
+                  className="px-5 py-2 bg-brand-accent hover:bg-brand-accentHover text-white font-bold rounded-lg disabled:opacity-50"
                 >
                   {busy ? 'Đang gửi...' : 'Gửi Đánh Giá'}
                 </button>

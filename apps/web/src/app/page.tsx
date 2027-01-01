@@ -723,7 +723,7 @@ export default function StoreHomePage() {
                     onClick={() => handleSelectStore('')}
                     className={`whitespace-nowrap px-3.5 py-1.5 rounded-lg text-sm transition border ${
                       selectedStoreId === ''
-                        ? 'bg-brand-dark text-brand-accent border-brand-dark font-semibold shadow-sm'
+                        ? 'bg-brand-dark text-white border-brand-dark font-semibold shadow-sm'
                         : 'bg-brand-light text-brand-slate border-brand-slate/20 hover:border-brand-accent hover:text-brand-dark'
                     }`}
                     title="Xem tất cả sản phẩm của toàn chuỗi hệ thống"
@@ -738,7 +738,7 @@ export default function StoreHomePage() {
                         onClick={() => handleSelectStore(st.id)}
                         className={`whitespace-nowrap px-3.5 py-1.5 rounded-lg text-sm transition border ${
                           isSelected
-                            ? 'bg-brand-dark text-brand-accent border-brand-dark font-semibold shadow-sm'
+                            ? 'bg-brand-dark text-white border-brand-dark font-semibold shadow-sm'
                             : 'bg-brand-light text-brand-slate border-brand-slate/20 hover:border-brand-accent hover:text-brand-dark'
                         }`}
                         title={st.address}
@@ -787,7 +787,7 @@ export default function StoreHomePage() {
                     onClick={() => setPriceRange(pr.id)}
                     className={`whitespace-nowrap px-3.5 py-1.5 rounded-lg text-sm transition ${
                       priceRange === pr.id
-                        ? 'bg-brand-accent text-brand-dark font-bold'
+                        ? 'bg-brand-accent text-white font-bold'
                         : 'bg-brand-light text-brand-slate hover:text-brand-dark hover:bg-brand-slate/15'
                     }`}
                   >
@@ -813,7 +813,7 @@ export default function StoreHomePage() {
                     onClick={() => setSortBy(tab.id)}
                     className={`whitespace-nowrap px-3.5 py-1.5 rounded-lg text-sm transition border ${
                       sortBy === tab.id
-                        ? 'bg-brand-dark text-brand-accent border-brand-dark font-bold shadow-sm'
+                        ? 'bg-brand-dark text-white border-brand-dark font-bold shadow-sm'
                         : 'bg-brand-light text-brand-slate border-brand-slate/20 hover:border-brand-accent hover:text-brand-dark'
                     }`}
                   >
@@ -832,7 +832,7 @@ export default function StoreHomePage() {
             <h2 className="text-2xl font-extrabold text-brand-dark tracking-tight">
               Danh Mục Sản Phẩm Điện Tử
             </h2>
-            <span className="text-sm bg-brand-dark text-brand-accent px-3.5 py-1 rounded-full font-bold shadow-sm">
+            <span className="text-sm bg-brand-dark text-white px-3.5 py-1 rounded-full font-bold shadow-sm">
               {totalProducts.toLocaleString('vi-VN')} sản phẩm
             </span>
           </div>
@@ -875,7 +875,7 @@ export default function StoreHomePage() {
                 setPriceRange('all');
                 setSearchQuery('');
               }}
-              className="px-4 py-2 bg-brand-accent hover:bg-brand-accentHover text-xs font-bold text-brand-dark rounded-lg transition"
+              className="px-4 py-2 bg-brand-accent hover:bg-brand-accentHover text-xs font-bold text-white rounded-lg transition"
             >
               Xem tất cả sản phẩm
             </button>
@@ -913,7 +913,7 @@ export default function StoreHomePage() {
                     >
                       <img src={rp.thumbnail} alt={rp.title} className="w-full h-20 object-contain mb-2" />
                       <div className="text-[11px] font-semibold text-brand-dark line-clamp-2">{rp.title}</div>
-                      <div className="text-xs font-bold text-teal-700 mt-1">
+                      <div className="text-xs font-bold text-[#6A1E55] mt-1">
                         {new Intl.NumberFormat('vi-VN').format(rp.price)} ₫
                       </div>
                     </button>
@@ -968,7 +968,7 @@ export default function StoreHomePage() {
                           onClick={() => goToPage(item)}
                           className={`min-w-8 px-2.5 py-1.5 rounded-lg border font-semibold transition ${
                             item === currentPage
-                              ? 'bg-brand-dark text-brand-accent border-brand-dark'
+                              ? 'bg-brand-dark text-white border-brand-dark'
                               : 'bg-white text-brand-dark border-brand-slate/25 hover:border-brand-accent'
                           }`}
                         >
@@ -1035,7 +1035,7 @@ export default function StoreHomePage() {
         {/* Corporate Consultation Callout Banner */}
         <section className="mt-16 p-8 sm:p-10 rounded-2xl bg-brand-dark border border-brand-navy text-white flex flex-col md:flex-row items-center justify-between gap-6 shadow-md">
           <div className="space-y-2.5 max-w-2xl">
-            <span className="text-xs font-bold px-3 py-1 rounded bg-brand-navy text-brand-accent uppercase tracking-wider inline-block">
+            <span className="text-xs font-bold px-3 py-1 rounded bg-brand-navy text-white uppercase tracking-wider inline-block">
               DÀNH CHO DOANH NGHIỆP &amp; DỰ ÁN
             </span>
             <h3 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
@@ -1052,7 +1052,7 @@ export default function StoreHomePage() {
               setCopiedHotline(false);
               setIsHotlineOpen(true);
             }}
-            className="px-6 py-3.5 bg-brand-accent hover:bg-brand-accentHover text-brand-dark text-sm font-bold rounded-xl transition shadow-sm flex-shrink-0"
+            className="px-6 py-3.5 bg-brand-accent hover:bg-brand-accentHover text-white text-sm font-bold rounded-xl transition shadow-sm flex-shrink-0"
           >
             Liên Hệ Tư Vấn Cấu Hình
           </button>
@@ -1105,7 +1105,7 @@ export default function StoreHomePage() {
                 <div className="flex flex-col sm:flex-row gap-2 pt-1">
                   <a
                     href="tel:18008899"
-                    className="flex-1 py-2.5 bg-brand-accent hover:bg-brand-accentHover text-brand-dark text-xs font-bold rounded-lg transition"
+                    className="flex-1 py-2.5 bg-brand-accent hover:bg-brand-accentHover text-white text-xs font-bold rounded-lg transition"
                   >
                     Gọi Ngay 1800-8899
                   </a>

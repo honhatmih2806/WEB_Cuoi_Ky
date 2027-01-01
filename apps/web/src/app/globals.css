@@ -3,15 +3,15 @@
 @tailwind utilities;
 
 :root {
-  --brand-dark: #0B132B;
-  --brand-navy: #1C2541;
-  --brand-slate: #3A506B;
-  --brand-accent: #5BC0BE;
-  --brand-light: #F4F7FA;
-  --foreground-rgb: 11, 19, 43;
-  --background-rgb: 244, 247, 250;
-  --surface-muted-rgb: 244, 247, 250;
-  --border-color-rgb: 214, 222, 232;
+  --brand-dark: #1A1A1D;
+  --brand-navy: #3B1C32;
+  --brand-slate: #3F3F46;
+  --brand-accent: #A64D79;
+  --brand-light: #F5F3F5;
+  --foreground-rgb: 26, 26, 29;
+  --background-rgb: 237, 227, 233;
+  --surface-muted-rgb: 246, 239, 243;
+  --border-color-rgb: 218, 200, 211;
 }
 
 html {
@@ -32,13 +32,9 @@ html {
 
 body {
   color: var(--brand-dark);
-  background-color: #E6EDF5;
-  background-image:
-    radial-gradient(circle at 18% 0%, rgba(91, 192, 190, 0.14), transparent 42%),
-    radial-gradient(circle at 86% 12%, rgba(28, 37, 65, 0.08), transparent 38%);
-  background-attachment: fixed;
+  background-color: #F2F1F3;
   min-height: 100vh;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "DM Sans", Roboto, Helvetica, Arial, sans-serif;
+  font-family: var(--font-be-vietnam), "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -49,14 +45,14 @@ body {
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #F4F7FA;
+  background: #F6EFF3;
 }
 ::-webkit-scrollbar-thumb {
-  background: #3A506B;
+  background: #6A1E55;
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #1C2541;
+  background: #3B1C32;
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -70,32 +66,32 @@ body {
 /* Subtle luxury card styling */
 .tech-card {
   background: #ffffff;
-  border: 1px solid rgba(58, 80, 107, 0.16);
+  border: 1px solid rgba(106, 30, 85, 0.16);
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .tech-card:hover {
-  border-color: #5BC0BE;
-  box-shadow: 0 8px 24px -4px rgba(11, 19, 43, 0.1);
+  border-color: #A64D79;
+  box-shadow: 0 8px 24px -4px rgba(26, 26, 29, 0.12);
 }
 
 /* Crisp button */
 .btn-primary {
-  background-color: #5BC0BE;
-  color: #0B132B;
+  background-color: #A64D79;
+  color: #FFFFFF;
   transition: all 0.15s ease-in-out;
 }
 .btn-primary:hover {
-  background-color: #48ACA9;
+  background-color: #6A1E55;
 }
 
 .btn-secondary {
   background-color: #ffffff;
-  color: #0B132B;
-  border: 1px solid rgba(58, 80, 107, 0.3);
+  color: #1A1A1D;
+  border: 1px solid rgba(106, 30, 85, 0.3);
   transition: all 0.15s ease-in-out;
 }
 .btn-secondary:hover {
-  border-color: #1C2541;
-  background-color: #F4F7FA;
+  border-color: #3B1C32;
+  background-color: #F6EFF3;
 }

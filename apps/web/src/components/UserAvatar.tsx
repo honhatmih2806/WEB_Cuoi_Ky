@@ -64,7 +64,7 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
 
   return (
     <span
-      className={`${SIZE_CLASSES[size]} rounded-full bg-brand-navy text-brand-accent border border-brand-accent/40 font-extrabold inline-flex items-center justify-center shrink-0 select-none ${className}`}
+      className={`${SIZE_CLASSES[size]} rounded-full bg-brand-navy text-white border border-brand-accent/40 font-extrabold inline-flex items-center justify-center shrink-0 select-none ${className}`}
       aria-hidden="true"
     >
       {getInitials(name)}

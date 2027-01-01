@@ -122,7 +122,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
               className="w-full rounded-xl border border-brand-slate/25 bg-brand-light px-4 py-3 text-base text-brand-dark focus:bg-white focus:border-brand-accent focus:outline-none"
             />
             {error && <p className="rounded-xl bg-red-50 border border-red-200 px-4 py-2.5 text-red-700">{error}</p>}
-            <button disabled={busy} className="w-full rounded-xl bg-brand-accent hover:bg-brand-accentHover py-3.5 text-base font-bold text-brand-dark transition disabled:opacity-50">
+            <button disabled={busy} className="w-full rounded-xl bg-brand-accent hover:bg-brand-accentHover py-3.5 text-base font-bold text-white transition disabled:opacity-50">
               {busy ? 'Đang gửi mã OTP…' : 'Gửi mã OTP đặt lại mật khẩu'}
             </button>
           </form>
@@ -165,7 +165,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
             )}
             {info && <p className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-2.5 text-emerald-800">{info}</p>}
             {error && <p className="rounded-xl bg-red-50 border border-red-200 px-4 py-2.5 text-red-700">{error}</p>}
-            <button disabled={busy} className="w-full rounded-xl bg-brand-accent hover:bg-brand-accentHover py-3.5 text-base font-bold text-brand-dark transition disabled:opacity-50">
+            <button disabled={busy} className="w-full rounded-xl bg-brand-accent hover:bg-brand-accentHover py-3.5 text-base font-bold text-white transition disabled:opacity-50">
               {busy ? 'Đang cập nhật…' : 'Xác nhận đổi mật khẩu'}
             </button>
             <div className="flex items-center justify-between pt-1">

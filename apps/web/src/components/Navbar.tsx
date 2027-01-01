@@ -145,7 +145,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           }}
           className="cursor-pointer group flex items-center gap-2.5 sm:gap-3 select-none shrink-0"
         >
-          <div className="w-9 h-9 rounded-lg bg-brand-dark border-b-2 border-brand-accent flex items-center justify-center text-brand-accent font-black text-xs tracking-tighter">
+          <div className="w-9 h-9 rounded-lg bg-brand-dark border-b-2 border-brand-accent flex items-center justify-center text-white font-black text-xs tracking-tighter">
             UTE
           </div>
           <div>
@@ -153,7 +153,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <span className="text-base sm:text-lg font-bold tracking-tight text-brand-dark group-hover:text-brand-slate transition-colors">
                 UteTechStore
               </span>
-              <span className="hidden xs:inline-block sm:inline-block text-xs font-bold tracking-widest px-1.5 py-0.5 bg-brand-navy text-brand-accent uppercase rounded">
+              <span className="hidden xs:inline-block sm:inline-block text-xs font-bold tracking-widest px-1.5 py-0.5 bg-brand-navy text-white uppercase rounded">
                 PREMIUM
               </span>
             </div>
@@ -205,7 +205,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               >
                 <UserAvatar name={authUser.full_name} avatarUrl={authUser.avatar_url} size="xs" />
                 <span className="truncate">{authUser.full_name}</span>
-                <span className="hidden sm:inline text-xs px-1.5 py-0.5 rounded bg-brand-dark text-brand-accent font-bold">
+                <span className="hidden sm:inline text-xs px-1.5 py-0.5 rounded bg-brand-dark text-white font-bold">
                   {authUser.role}
                 </span>
               </a>
@@ -264,7 +264,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       </div>
 
       {/* Category Navigation Bar */}
-      <nav className="border-t border-brand-slate/15 bg-[#ECEFF4]">
+      <nav className="border-t border-brand-slate/15 bg-[#EFE6EC]">
         <div className="max-w-7xl mx-auto px-4 flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1.5">
           {categoriesList.map((cat) => {
             const isActive = selectedCategory === cat.slug;

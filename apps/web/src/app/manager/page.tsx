@@ -707,7 +707,7 @@ export default function ManagerPage() {
               title="Bấm để thêm / đổi ảnh đại diện"
             >
               <UserAvatar name={authUser?.full_name} avatarUrl={authUser?.avatar_url} size="md" />
-              <span className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-brand-accent text-brand-dark flex items-center justify-center shadow">
+              <span className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-brand-accent text-white flex items-center justify-center shadow">
                 <Camera className="w-2.5 h-2.5" />
               </span>
             </button>
@@ -715,7 +715,7 @@ export default function ManagerPage() {
               <div className="flex items-center gap-2 flex-wrap">
                 <h1 className="text-base font-bold text-brand-dark">Cổng Quản Lý Cơ Sở (Manager)</h1>
                 {isAdminMode && (
-                  <span className="text-xs font-bold uppercase px-2 py-0.5 rounded bg-teal-50 border border-teal-200 text-teal-800">
+                  <span className="text-xs font-bold uppercase px-2 py-0.5 rounded bg-[#F6EEF3] border border-brand-accent/40 text-[#6A1E55]">
                     Chế độ Admin điều hành cơ sở
                   </span>
                 )}
@@ -755,7 +755,7 @@ export default function ManagerPage() {
               <button
                 type="button"
                 onClick={() => updateSidebarMode('expanded')}
-                className="px-3 py-1.5 text-sm font-bold bg-brand-accent text-brand-dark rounded-lg hover:bg-brand-accentHover transition inline-flex items-center gap-1.5"
+                className="px-3 py-1.5 text-sm font-bold bg-brand-accent text-white rounded-lg hover:bg-brand-accentHover transition inline-flex items-center gap-1.5"
               >
                 <Menu className="w-4 h-4" />
                 Hiện Menu
@@ -1387,7 +1387,7 @@ export default function ManagerPage() {
                                   notify(err.message || 'Lỗi phân công shipper', true);
                                 }
                               }}
-                              className="px-2.5 py-1.5 rounded-lg border border-teal-200 bg-teal-50/50 text-xs font-semibold text-teal-900"
+                              className="px-2.5 py-1.5 rounded-lg border border-brand-accent/40 bg-[#F6EEF3] text-xs font-semibold text-[#6A1E55]"
                             >
                               <option value="">-- Giao Shipper --</option>
                               {shippers.map((sp) => (

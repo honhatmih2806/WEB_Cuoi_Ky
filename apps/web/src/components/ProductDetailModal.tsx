@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Check, ChevronDown, Cpu, Layers, MessageSquare, Play, Search, ShieldCheck, Star, Store as StoreIcon, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Cpu, Layers, MessageSquare, Play, Search, ShieldCheck, Star, Store as StoreIcon, X } from 'lucide-react';
 import { Product, Review, StoreInfo, StoreRatingSummary } from '../types';
 import { formatCurrency } from './ProductCard';
 import { isVideoMediaUrl, ProductImage, resolveMediaUrl } from './ProductImage';
@@ -238,7 +238,8 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
         if (cancelled) return;
         if (fullData) {
           setProduct(fullData);
-          if (fullData.thumbnail) setActiveImage(fullData.thumbnail);
+          const firstMedia = (fullData.gallery && fullData.gallery[0]) || fullData.thumbnail;
+          if (firstMedia) setActiveImage(firstMedia);
         }
         setLoading(false);
       });
@@ -379,7 +380,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
         {/* Modal Body */}
         <div className="p-5 sm:p-8 overflow-y-auto space-y-8 flex-1">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
-            {/* Gallery Left Column (Supports Images + Videos simultaneously) */}
+            {/* Gallery Left Column (Slide 1: Video if present, Swipe / Arrows -> Layer 2+: Static Images & Uploaded Videos) */}
             {(() => {
               const rawGallery = Array.isArray(product.gallery) ? product.gallery : [];
               const mediaItems: string[] = [];
@@ -391,22 +392,36 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                   mediaItems.push(clean);
                 }
               };
-              pushMedia(product.thumbnail);
+              // Preserve gallery order first so Slide 1 video (e.g. /videos/vd_review_laptop.mp4 or uploaded video) stays Slide 1
               rawGallery.forEach((u) => pushMedia(u));
-              const currentMedia = activeImage || mediaItems[0] || product.thumbnail;
+              pushMedia(product.thumbnail);
+
+              const curIdx = Math.max(0, mediaItems.indexOf(activeImage));
+              const currentMedia = mediaItems[curIdx] || product.thumbnail;
               const currentIsVideo = isVideoMediaUrl(currentMedia);
               const videoCount = mediaItems.filter((u) => isVideoMediaUrl(u)).length;
+              const goPrev = () => setActiveImage(mediaItems[curIdx <= 0 ? mediaItems.length - 1 : curIdx - 1]);
+              const goNext = () => setActiveImage(mediaItems[curIdx >= mediaItems.length - 1 ? 0 : curIdx + 1]);
 
               return (
                 <div className="md:col-span-5 space-y-3">
-                  <div className="relative aspect-square rounded-xl bg-brand-light border border-brand-slate/15 p-4 sm:p-6 flex items-center justify-center overflow-hidden">
+                  <div className="relative aspect-square rounded-xl bg-brand-light border border-brand-slate/15 p-3 sm:p-4 flex items-center justify-center overflow-hidden select-none">
+                    <div className="absolute top-3 left-3 z-10 px-2.5 py-1 rounded-full bg-brand-dark/80 text-white text-[10px] font-bold flex items-center gap-1.5 backdrop-blur-sm">
+                      {currentIsVideo && <Play className="w-3 h-3 text-brand-accent fill-brand-accent" />}
+                      <span>
+                        {curIdx + 1} / {mediaItems.length} · {currentIsVideo ? 'Video sản phẩm' : 'Ảnh sản phẩm'}
+                      </span>
+                    </div>
+
                     {currentIsVideo ? (
                       <video
                         key={currentMedia}
                         src={resolveMediaUrl(currentMedia)}
+                        poster={resolveMediaUrl(product.thumbnail)}
                         controls
                         playsInline
-                        className="max-h-full max-w-full w-full h-full object-contain rounded-lg bg-black"
+                        preload="metadata"
+                        className="w-full h-full rounded-lg bg-black object-contain"
                       />
                     ) : (
                       <ProductImage
@@ -415,6 +430,28 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                         className="max-h-full max-w-full object-contain"
                       />
                     )}
+
+                    {mediaItems.length > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={goPrev}
+                          aria-label="Trang trước"
+                          className="absolute left-2.5 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-white/90 hover:bg-white border border-brand-slate/25 text-brand-dark shadow flex items-center justify-center transition"
+                        >
+                          <ChevronLeft className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={goNext}
+                          aria-label="Trang tiếp theo"
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-white/90 hover:bg-white border border-brand-slate/25 text-brand-dark shadow flex items-center justify-center transition"
+                        >
+                          <ChevronRight className="w-4 h-4" />
+                        </button>
+                      </>
+                    )}
+
                     {videoCount > 0 && !currentIsVideo && (
                       <button
                         type="button"
@@ -422,7 +459,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                           const firstVid = mediaItems.find((u) => isVideoMediaUrl(u));
                           if (firstVid) setActiveImage(firstVid);
                         }}
-                        className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-brand-dark/90 hover:bg-brand-dark text-white text-[11px] font-bold shadow-md transition"
+                        className="absolute bottom-3 right-3 z-10 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-brand-dark/90 hover:bg-brand-dark text-white text-[11px] font-bold shadow-md transition"
                       >
                         <Play className="w-3.5 h-3.5 text-brand-accent fill-brand-accent" />
                         Xem Video ({videoCount})
@@ -435,7 +472,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                     <div className="flex gap-2 overflow-x-auto pb-1">
                       {mediaItems.map((mediaUrl, idx) => {
                         const isVid = isVideoMediaUrl(mediaUrl);
-                        const isSelected = currentMedia === mediaUrl;
+                        const isSelected = curIdx === idx;
                         return (
                           <button
                             key={`${mediaUrl}-${idx}`}
@@ -446,21 +483,20 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                               isVid ? 'bg-brand-dark' : 'bg-brand-light p-1'
                             } ${
                               isSelected
-                                ? 'border-brand-accent ring-2 ring-brand-accent'
+                                ? 'border-brand-accent ring-2 ring-brand-accent/60'
                                 : 'border-brand-slate/20 hover:border-brand-slate'
                             }`}
                           >
                             {isVid ? (
                               <div className="w-full h-full relative flex items-center justify-center">
-                                <video
-                                  src={resolveMediaUrl(mediaUrl)}
-                                  muted
-                                  preload="metadata"
-                                  className="w-full h-full object-cover opacity-70"
+                                <ProductImage
+                                  src={product.thumbnail}
+                                  alt="Video sản phẩm"
+                                  className="w-full h-full object-contain opacity-65"
                                 />
-                                <span className="absolute inset-0 flex flex-col items-center justify-center text-white">
-                                  <Play className="w-4 h-4 fill-brand-accent text-brand-accent" />
-                                  <span className="text-[9px] font-extrabold tracking-wider mt-0.5">VIDEO</span>
+                                <span className="absolute inset-0 flex flex-col items-center justify-center bg-brand-dark/45 text-white">
+                                  <Play className="w-4 h-4 fill-white" />
+                                  <span className="text-[8px] font-extrabold tracking-wider mt-0.5">VIDEO</span>
                                 </span>
                               </div>
                             ) : (
@@ -1256,7 +1292,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                                   <div className="ml-4 pl-3.5 border-l-2 border-brand-accent bg-brand-light/80 rounded-r-xl p-3 space-y-1">
                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                       <div className="flex items-center gap-1.5">
-                                        <span className="text-xs font-bold uppercase px-2 py-0.5 rounded bg-brand-dark text-brand-accent">
+                                        <span className="text-xs font-bold uppercase px-2 py-0.5 rounded bg-brand-dark text-white">
                                           {rev.replied_by_role === 'ADMIN'
                                             ? 'Phản hồi từ Admin'
                                             : 'Phản hồi từ Quản lý chi nhánh'}
@@ -1336,7 +1372,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
             };
 
             return (
-              <div className="min-h-full bg-[#E6EDF5]">
+              <div className="min-h-full bg-[#F2F1F3]">
                 <div className="mx-auto max-w-6xl space-y-6 px-5 py-6 sm:px-8 lg:py-8">
                   {/* Product Summary & Quick Search Header Card */}
                   <div className="rounded-2xl border border-brand-slate/15 bg-white p-5 shadow-sm sm:p-6">
